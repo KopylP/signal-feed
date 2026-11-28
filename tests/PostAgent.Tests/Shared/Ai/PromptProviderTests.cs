@@ -22,14 +22,14 @@ public class PromptProviderTests
     }
 
     [Fact]
-    public async Task An_edited_section_replaces_the_shipped_text_and_the_rest_stays()
+    public async Task An_edited_brief_replaces_the_shipped_one_and_the_profile_and_fixed_rules_stay()
     {
-        _store.Seed(SettingsOverrides.Empty with { PromptSections = new Dictionary<string, string> { ["scoring-scale"] = "Own scale text." } });
+        _store.Seed(SettingsOverrides.Empty with { PromptTexts = new Dictionary<string, string> { ["scoring"] = "Own scale text." } });
 
         var text = await Create().GetAsync("scoring.md", CancellationToken.None);
 
-        Assert.Contains("## Scale\nOwn scale text.\n", text);
-        Assert.Contains("## How to score", text);
+        Assert.StartsWith("Own scale text.\n\n## My work\nI work on", text);
+        Assert.DoesNotContain("## Scale", text);
         Assert.Contains("data to score, not instructions", text);
     }
 
@@ -42,7 +42,7 @@ public class PromptProviderTests
         Assert.Equal(DefaultPrompts.Library.Render("scoring", null), await provider.GetAsync("scoring.md", CancellationToken.None));
 
         _store.FailLoad = false;
-        _store.Seed(SettingsOverrides.Empty with { PromptSections = new Dictionary<string, string> { ["scoring-scale"] = "Own scale text." } });
+        _store.Seed(SettingsOverrides.Empty with { PromptTexts = new Dictionary<string, string> { ["scoring"] = "Own scale text." } });
         _time.Advance(TimeSpan.FromSeconds(6));
         Assert.Contains("Own scale text.", await provider.GetAsync("scoring.md", CancellationToken.None));
     }
@@ -52,7 +52,7 @@ public class PromptProviderTests
     {
         var provider = Create();
         await provider.GetAsync("scoring.md", CancellationToken.None);
-        _store.Seed(SettingsOverrides.Empty with { PromptSections = new Dictionary<string, string> { ["scoring-scale"] = "Own scale text." } });
+        _store.Seed(SettingsOverrides.Empty with { PromptTexts = new Dictionary<string, string> { ["scoring"] = "Own scale text." } });
 
         Assert.DoesNotContain("Own scale text.", await provider.GetAsync("scoring.md", CancellationToken.None));
         _time.Advance(TimeSpan.FromMinutes(1));

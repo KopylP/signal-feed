@@ -27,7 +27,7 @@ public sealed class SettingsEditor(
     // Everything the bot set goes back to the App Settings. The way out when the stored settings cannot be read.
     public Task<EditResult> ResetAllAsync(CancellationToken ct) =>
         UpdateCoreAsync(
-            o => o with { Values = new Dictionary<string, string>(), Sources = null, AlertSources = null, Watches = null, Pending = null, PromptSections = null, Proposals = null },
+            o => o with { Values = new Dictionary<string, string>(), Sources = null, AlertSources = null, Watches = null, Pending = null, PromptTexts = null, Proposals = null },
             validate: false,
             replaceUnreadable: true,
             ct);

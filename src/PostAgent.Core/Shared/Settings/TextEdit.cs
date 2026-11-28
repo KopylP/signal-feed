@@ -6,7 +6,7 @@ public static class TextEdit
 {
     public const int MaxSnippet = 1500;
 
-    // A whole section, so a rewrite can be as long as the longest shipped one with room to grow.
+    // A whole editable text, so a rewrite can be as long as the longest shipped one with room to grow.
     public const int MaxText = 6000;
 
     // Edits and rewrites together: each one is shown to the owner as its own before and after.
@@ -63,31 +63,33 @@ public static class TextEdit
         return true;
     }
 
-    // The text of a section as it is stored and compared: LF line ends, no leading or trailing blank space.
+    // An editable text as it is stored and compared: LF line ends, no leading or trailing blank space.
     public static string Normalize(string? text) => (text ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).Trim();
 
-    // A section keeps its place in the prompt: no new headings, no markers, never empty (reset it instead).
-    public static string? CheckSection(string text)
+    // An editable text is never empty (reset it instead) and never carries the labels get_prompt wraps around the parts of a prompt,
+    // nor a line that names the contract ("## Fixed rules", "Fixed rules" over "===", "**Fixed rules**"), so neither the agent nor the model is misled about where the fixed rules begin.
+    public static string? CheckText(string text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
-            return "Секція не може бути порожньою. Скинь її до стандартної.";
+            return "Текст промпта не може бути порожнім. Скинь його до стандартного.";
         }
 
-        var lines = text.Replace("\r\n", "\n").Split('\n', '\r', '\u2028', '\u2029', '\u0085');
-        var markers = new[] { "<!--", "[editable section", "[end of section]" };
-        if (markers.Any(m => text.Contains(m, StringComparison.Ordinal)) || lines.Any(l => l.TrimStart().StartsWith('#') || IsRule(l)))
+        var labels = new[] { "[editable text", "[end of editable text", "[fixed rules" };
+        var lines = text.Split('\n', '\r', '\u2028', '\u2029', '\u0085');
+        if (labels.Any(m => text.Contains(m, StringComparison.OrdinalIgnoreCase)) || lines.Any(NamesTheContract))
         {
-            return "У секції не можна додавати заголовки (#, ===, ---) та службові маркери.";
+            return "У тексті промпта не можна використовувати службові позначки get_prompt чи заголовок фіксованих правил.";
         }
 
         return null;
     }
 
-    // A line of only "=" or "-" turns the line above it into a heading, or draws a rule.
-    private static bool IsRule(string line)
+    // The words of a line without Markdown marks and with any kind of space collapsed.
+    private static bool NamesTheContract(string line)
     {
-        var trimmed = line.Trim();
-        return trimmed.Length >= 3 && trimmed.All(c => c is '=' or '-');
+        var words = new string(line.Select(c => char.IsLetter(c) ? char.ToLowerInvariant(c) : ' ').ToArray())
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return string.Join(' ', words) == "fixed rules";
     }
 }

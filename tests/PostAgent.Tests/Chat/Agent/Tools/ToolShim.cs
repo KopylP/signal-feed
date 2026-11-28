@@ -44,13 +44,13 @@ public sealed class ToolShim(IReadOnlyList<AIFunction> tools)
 
     public Task<string> GetPrompt(string name, CancellationToken ct) => Call("get_prompt", ct, ("name", name));
 
-    public Task<string> ProposePromptEdit(string section, string oldText, string newText, CancellationToken ct) =>
-        Call("propose_prompt_edit", ct, ("section", section), ("old_text", oldText), ("new_text", newText));
+    public Task<string> ProposePromptEdit(string prompt, string oldText, string newText, CancellationToken ct) =>
+        Call("propose_prompt_edit", ct, ("prompt", prompt), ("old_text", oldText), ("new_text", newText));
 
-    public Task<string> ProposePromptRewrite(string section, string newText, CancellationToken ct) =>
-        Call("propose_prompt_rewrite", ct, ("section", section), ("new_text", newText));
+    public Task<string> ProposePromptRewrite(string prompt, string newText, CancellationToken ct) =>
+        Call("propose_prompt_rewrite", ct, ("prompt", prompt), ("new_text", newText));
 
-    public Task<string> ProposePromptReset(string section, CancellationToken ct) => Call("propose_prompt_reset", ct, ("section", section));
+    public Task<string> ProposePromptReset(string prompt, CancellationToken ct) => Call("propose_prompt_reset", ct, ("prompt", prompt));
 
     public Task<string> SaveMemory(string? note, string title, string[] keywords, string[] facts, CancellationToken ct) =>
         Call("save_memory", ct, ("note", note), ("title", title), ("keywords", keywords), ("facts", facts));

@@ -11,14 +11,15 @@ public static class SettingsProposalMessage
         "⚙️ <b>Агент пропонує змінити налаштування</b>\n\n" + Lines(proposal, current) + "\n\nЗастосувати?";
 
     // The lines each rewrite in the plan changes, as messages sent before the confirmation: a rewrite is far longer than the 4096 characters of one message.
-    // promptSections: what is in force now, so the owner sees the change against the text the prompt really has.
-    public static IReadOnlyList<string> RewriteDiffs(SettingsProposal proposal, IReadOnlyDictionary<string, string>? promptSections)
+    // promptTexts: what is in force now, so the owner sees the change against the text the prompt really has.
+    public static IReadOnlyList<string> RewriteDiffs(SettingsProposal proposal, IReadOnlyDictionary<string, string>? promptTexts)
     {
         var messages = new List<string>();
-        foreach (var change in proposal.Changes.Where(c => c.Kind == SettingChangeKind.RewritePrompt))
+        // A plan stored before the prompts were split names an old section: it is refused at the tap, so it gets no misleading diff.
+        foreach (var change in proposal.Changes.Where(c => c.Kind == SettingChangeKind.RewritePrompt && Shipped.Value.Find(c.Target) is not null))
         {
-            var label = Shipped.Value.FindSection(change.Target)?.Label ?? change.Target;
-            var before = Shipped.Value.Text(change.Target, promptSections);
+            var label = Shipped.Value.Find(change.Target)?.Label ?? change.Target;
+            var before = Shipped.Value.Text(change.Target, promptTexts);
             var after = TextEdit.Normalize(change.Value);
             var changes = LineDiff.Compare(before, after);
             var header = $"📝 <b>Промпт «{TelegramHtml.Escape(label)}»</b>: {before.Length} → {after.Length} символів" + (changes.Count == 0 ? ", без змін" : string.Empty);
@@ -121,16 +122,16 @@ public static class SettingsProposalMessage
                 return $"Припинити стежити за темою <b>«{target}»</b>";
 
             case SettingChangeKind.EditPrompt:
-                var label = Shipped.Value.FindSection(change.Target)?.Label ?? change.Target;
+                var label = Shipped.Value.Find(change.Target)?.Label ?? change.Target;
                 return $"Промпт «{TelegramHtml.Escape(label)}»:\n{Diff(change)}";
 
             case SettingChangeKind.RewritePrompt:
-                var rewritten = Shipped.Value.FindSection(change.Target)?.Label ?? change.Target;
+                var rewritten = Shipped.Value.Find(change.Target)?.Label ?? change.Target;
                 var length = TextEdit.Normalize(change.Value).Length;
-                return $"Промпт «{TelegramHtml.Escape(rewritten)}»: " + (current is null ? $"секцію переписано ({length} символів)" : $"переписати секцію повністю ({length} символів), зміни вище");
+                return $"Промпт «{TelegramHtml.Escape(rewritten)}»: " + (current is null ? $"текст переписано ({length} символів)" : $"переписати текст повністю ({length} символів), зміни вище");
 
             case SettingChangeKind.ResetPrompt:
-                return $"Промпт «{TelegramHtml.Escape(Shipped.Value.FindSection(change.Target)?.Label ?? change.Target)}»: повернути стандартний текст";
+                return $"Промпт «{TelegramHtml.Escape(Shipped.Value.Find(change.Target)?.Label ?? change.Target)}»: повернути стандартний текст";
 
             case SettingChangeKind.ClearContext:
                 return "Очистити контекст розмови: питання й відповіді буде забуто, дайджест лишається";
@@ -140,7 +141,7 @@ public static class SettingsProposalMessage
         }
     }
 
-    // The exact fragments, built from the stored change and never from the model's words. The sections of the shipped prompts are fixed, so the label comes from them.
+    // The exact fragments, built from the stored change and never from the model's words. The editable texts are a fixed list, so the label comes from it.
     private static readonly Lazy<PromptLibrary> Shipped = new(() => new PromptLibrary());
 
     private static string Diff(SettingChange change)

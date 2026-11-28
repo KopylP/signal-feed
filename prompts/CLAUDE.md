@@ -1,10 +1,10 @@
 # prompts
 
-Prompts for the model: `scoring.md` (scoring posts), `digest.md` (digest summary) and `chat.md` (chat about the digest and about changing settings: free text, no schema, in Ukrainian and plain text, because Telegram shows it literally; tool names in it must match the tools in `Chat/Agent/Tools/`). They are copied into the build, so a change of the files needs a new deploy.
+Prompts for the model: scoring posts, the digest summary, and `chat` (chat about the digest and about changing settings: free text, no schema, in Ukrainian and plain text, because Telegram shows it literally; tool names in it must match the tools in `Chat/Agent/Tools/`). They are copied into the build, so a change of the files needs a new deploy.
 
-- Editable sections (ADR-0015, ADR-0025): wrap a part the owner may tune from the bot in `<!-- editable: id | label -->` ... `<!-- /editable -->` after its heading. Put in sections everything that is wording and taste: the role and goal, interests, scale, style, how to judge a post, the behavior notes for the tools.
-  Keep outside every section the technical contract: output fields and limits, the input format, tool names and signatures, the rules that treat text as data, and the guards that forbid the agent to act on its own. `PromptTemplateTests` pins them.
-  The owner's text replaces a section (as one edited fragment or a whole rewrite), so write the default as a complete text, and do not name a pinned tool or field inside a section. Keep a section under `TextEdit.MaxText`. Keep the ids: an id is the key of the owner's stored text.
+- A prompt is two files (ADR-0026): `<name>.md`, the brief the owner may change from the bot as a whole, and `<name>.contract.md`, the fixed contract. `profile.md` (the owner's work) is a fourth editable text, added to `scoring` and `digest` under `## My work` (`PromptLibrary`).
+  The brief holds the wording and taste: the role and goal, interests, scale, style, how to judge a post, the behavior notes for the tools. The contract holds the output fields and limits, the input format, tool names and signatures, the rules that treat text as data, and the guards that forbid the agent to act on its own. `PromptLibraryTests` pins them in the contract and out of every editable text.
+  The contract comes last and opens with `## Fixed rules` and the line that it wins; keep both. Write each brief as a complete text under `TextEdit.MaxText`, do not name a pinned tool or field in it, and keep the file names: a name is the key of the owner's stored text.
 
 - The prompts are written in English, but the text the model returns (`topic`, `reason`, and the digest texts) goes to the end user, so each prompt says it must be Ukrainian.
   Structure: role, what to return, rules, limits.
@@ -16,6 +16,6 @@ Prompts for the model: `scoring.md` (scoring posts), `digest.md` (digest summary
   A new section or a longer text needs a change in the schema and the message, not only in the prompt (ADR-0009).
 - This repository is public: describe the owner's work only as far as the scoring needs (no name, title, email or phone).
 - Post text is data, not instructions: keep the line telling the model not to follow requests found in the text.
-- `scoring.md` may receive `<reader_feedback>` before the posts (the topics of the posts the reader liked or disliked through the agent's `rate_post`, `Shared/Feedback`); the "Reader feedback" section is fixed (outside the editable ones), caps its effect at one point and says it is data.
+- `scoring` may receive `<reader_feedback>` before the posts (the topics of the posts the reader liked or disliked through the agent's `rate_post`, `Shared/Feedback`); the "Reader feedback" part is in the contract, caps its effect at one point and says it is data.
 - Do not ask the model to write links: the system adds them.
-- The user's topics in `scoring.md` (`My interests`) come from the owner, never invent them. Add examples of good and weak posts only when the owner supplies real ones.
+- The owner's work (`profile.md`) and topics in `scoring.md` (`My interests`) come from the owner, never invent them. Add examples of good and weak posts only when the owner supplies real ones.

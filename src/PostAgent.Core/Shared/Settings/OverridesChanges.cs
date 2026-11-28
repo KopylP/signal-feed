@@ -91,8 +91,8 @@ public sealed class OverridesChanges(IOptions<AgentOptions> app, PromptLibrary p
                 return RewritePrompt(o, change, out error);
 
             case SettingChangeKind.ResetPrompt:
-                return o.PromptSections is { } sections && sections.ContainsKey(change.Target)
-                    ? o with { PromptSections = WithoutEmpty(sections.Where(s => s.Key != change.Target).ToDictionary()) }
+                return o.PromptTexts is { } texts && texts.ContainsKey(change.Target)
+                    ? o with { PromptTexts = WithoutEmpty(texts.Where(t => t.Key != change.Target).ToDictionary()) }
                     : o;
 
             case SettingChangeKind.ClearContext:
@@ -112,60 +112,60 @@ public sealed class OverridesChanges(IOptions<AgentOptions> app, PromptLibrary p
     private SettingsOverrides EditPrompt(SettingsOverrides o, SettingChange change, out string? error)
     {
         error = null;
-        if (prompts.FindSection(change.Target) is not { } section)
+        if (prompts.Find(change.Target) is not { } prompt)
         {
-            error = "Невідома секція промпта.";
+            error = "Невідомий промпт.";
             return o;
         }
 
-        return TextEdit.TryApply(prompts.Text(section.Id, o.PromptSections), change.Before, change.Value, out var text, out error)
-            ? StoreSection(o, section, text, out error)
+        return TextEdit.TryApply(prompts.Text(prompt.Id, o.PromptTexts), change.Before, change.Value, out var text, out error)
+            ? StoreText(o, prompt, text, out error)
             : o;
     }
 
-    // The whole text of a section replaced at once; the owner saw the line diff of it before the tap.
+    // The whole text replaced at once; the owner saw the line diff of it before the tap.
     private SettingsOverrides RewritePrompt(SettingsOverrides o, SettingChange change, out string? error)
     {
         error = null;
-        if (prompts.FindSection(change.Target) is not { } section)
+        if (prompts.Find(change.Target) is not { } prompt)
         {
-            error = "Невідома секція промпта.";
+            error = "Невідомий промпт.";
             return o;
         }
 
         var text = TextEdit.Normalize(change.Value);
         if (text.Length > TextEdit.MaxText)
         {
-            error = $"Текст секції задовгий (до {TextEdit.MaxText} символів).";
+            error = $"Текст промпта задовгий (до {TextEdit.MaxText} символів).";
             return o;
         }
 
-        return StoreSection(o, section, text, out error);
+        return StoreText(o, prompt, text, out error);
     }
 
-    // A section keeps its place in the prompt (no headings, no markers, never empty); a text equal to the default is not stored.
-    private static SettingsOverrides StoreSection(SettingsOverrides o, PromptSection section, string text, out string? error)
+    // A text equal to the default is not stored, so a later release that improves the default reaches it.
+    private static SettingsOverrides StoreText(SettingsOverrides o, EditablePrompt prompt, string text, out string? error)
     {
-        error = TextEdit.CheckSection(text);
+        error = TextEdit.CheckText(text);
         if (error is not null)
         {
             return o;
         }
 
-        var sections = new Dictionary<string, string>(o.PromptSections ?? new Dictionary<string, string>());
-        if (text == section.Default)
+        var texts = new Dictionary<string, string>(o.PromptTexts ?? new Dictionary<string, string>());
+        if (text == prompt.Default)
         {
-            sections.Remove(section.Id);
+            texts.Remove(prompt.Id);
         }
         else
         {
-            sections[section.Id] = text;
+            texts[prompt.Id] = text;
         }
 
-        return o with { PromptSections = WithoutEmpty(sections) };
+        return o with { PromptTexts = WithoutEmpty(texts) };
     }
 
-    private static Dictionary<string, string>? WithoutEmpty(Dictionary<string, string> sections) => sections.Count == 0 ? null : sections;
+    private static Dictionary<string, string>? WithoutEmpty(Dictionary<string, string> texts) => texts.Count == 0 ? null : texts;
 
     private static SettingsOverrides SetValue(SettingsOverrides o, string key, string value, out string? error)
     {

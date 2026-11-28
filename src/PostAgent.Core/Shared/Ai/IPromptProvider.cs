@@ -1,6 +1,6 @@
 namespace PostAgent.Shared.Ai;
 
-// The system prompt of a model call: the file with the owner's edits of its editable sections.
+// The system prompt of a model call: the owner's brief (and profile) followed by the fixed contract.
 public interface IPromptProvider
 {
     // file is the name with the extension, like "scoring.md".

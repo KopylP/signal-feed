@@ -37,7 +37,7 @@ If a future maintainer would ask "why on earth is it done like this?", write it 
 | [0012](0012-override-settings-from-the-telegram-bot-through-a-blob.md) | Override settings from the Telegram bot through a blob | Accepted |
 | [0013](0013-let-the-chat-agent-propose-settings-changes-the-owner-confirms.md) | Let the chat agent propose settings changes that the owner confirms | Accepted |
 | [0014](0014-serve-several-chats-with-shared-settings.md) | Serve several Telegram chats with shared settings | Accepted |
-| [0015](0015-edit-prompt-sections-and-a-reader-profile-from-the-chat.md) | Edit prompt sections and keep a reader profile through the chat | Accepted (profile part superseded by ADR-0022) |
+| [0015](0015-edit-prompt-sections-and-a-reader-profile-from-the-chat.md) | Edit prompt sections and keep a reader profile through the chat | Superseded by ADR-0026 (profile part by ADR-0022) |
 | [0016](0016-sign-in-to-telegram-from-the-bot-through-a-mini-app.md) | Sign in to Telegram from the bot through a Mini App | Accepted |
 | [0017](0017-encrypt-the-telegram-session-with-a-key-vault-key.md) | Encrypt the Telegram session with a Key Vault key | Accepted |
 | [0018](0018-keep-daily-summaries-as-long-memory.md) | Keep a small summary per day as the long memory | Accepted |
@@ -47,3 +47,5 @@ If a future maintainer would ask "why on earth is it done like this?", write it 
 | [0022](0022-keep-a-reader-memory-the-chat-agent-manages-itself.md) | Keep a reader memory that the chat agent manages itself | Accepted |
 | [0023](0023-embed-posts-before-scoring-to-drop-duplicates-and-match-topics.md) | Embed posts before scoring to drop duplicates and match followed topics | Accepted |
 | [0024](0024-decide-alerts-where-posts-are-scored-and-send-them-from-a-queue.md) | Decide alerts where posts are scored and send them from a queue | Accepted |
+| [0025](0025-let-the-chat-agent-rewrite-whole-prompt-sections.md) | Let the chat agent rewrite whole prompt sections | Superseded by ADR-0026 |
+| [0026](0026-split-each-prompt-into-an-editable-brief-and-a-fixed-contract.md) | Split each prompt into an editable brief and a fixed contract | Accepted |

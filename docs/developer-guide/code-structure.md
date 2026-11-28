@@ -55,9 +55,9 @@ src/PostAgent.Core/                (the function classes of a feature, e.g. Chat
 │   ├── Alerts/            IAlertDecider, the contract the scorer and topic following use to ask for an alert decision
 │   ├── Feedback/          the votes: FeedbackItem, FeedbackLog (replace and cap), FeedbackPrompt (the scoring block), IFeedbackStore (Infrastructure/: the blob); written by the chat agent's rate_post
 │   ├── Chat/              the digest snapshot and the conversation state, IChatStateStore (written by Digest, read by Chat, cleaned by Cleanup); BotCommands (the list) and BotCommandText (parses "/name@bot args")
-│   ├── Ai/                IChatClient, the embedding generator (EmbedAsync), prompts
+│   ├── Ai/                IChatClient, the embedding generator (EmbedAsync), prompts (PromptLibrary: brief, profile and contract; PromptProvider: with the owner's texts)
 │   ├── Jobs/              IJob, the contract a timer function and RunNowFunction share
-│   ├── Settings/          AgentOptions, validator, parsers of settings (SourceNames, QuietHours); SettingsCatalog (what the bot may change), IEffectiveOptions and SettingsEditor over the overrides blob (the safe write), OverridesChanges (what a change does, no I/O), SettingsProposals, SettingsProposal and SettingsProposalMessage (the agent's plans, their lifecycle and text, ADR-0013), TextEdit and LineDiff (prompt edits and the changed lines shown for a rewrite, ADR-0025)
+│   ├── Settings/          AgentOptions, validator, parsers of settings (SourceNames, QuietHours); SettingsCatalog (what the bot may change), IEffectiveOptions and SettingsEditor over the overrides blob (the safe write), OverridesChanges (what a change does, no I/O), SettingsProposals, SettingsProposal and SettingsProposalMessage (the agent's plans, their lifecycle and text, ADR-0013), TextEdit and LineDiff (prompt edits and the changed lines shown for a rewrite, ADR-0025, ADR-0026)
 │   ├── TelegramSession/   ISessionLock (a renewed blob lease): a collection and a sign-in never use the session at once; ISessionCipher, EnvelopeCipher and SessionEnvelope: the session and the sign-in are encrypted with the Key Vault key (KeyVaultKeyWrapper, ADR-0017)
 │   ├── Infrastructure/    Table, Queue and Blob clients, StorageNames (every storage resource), BlobLock and RenewedBlobLease (a lock shared by all instances: a renewed lease on an empty blob, one blob per protected resource), ConditionalBlobAccess (read with the ETag, write or delete only that version)
 │   └── Common/            small extensions
@@ -69,7 +69,7 @@ tests/PostAgent.Tests/     xUnit, same folders; Fakes/ holds the fake dependenci
 Directory.Packages.props   versions of all NuGet packages in one place
 infra/                     Terraform: storage, keyvault, function, monitoring, roles, budget
                            (main.tf: resource group and names; variables, outputs, providers)
-prompts/                   scoring.md (scoring), digest.md (digest summary) and chat.md (chat about the digest)
+prompts/                   the editable briefs scoring.md (scoring), digest.md (digest summary), chat.md (chat about the digest) and profile.md (shared by scoring and digest), and the fixed <name>.contract.md of each prompt (ADR-0026)
 docs/                      this documentation (user-guide, developer-guide, adr)
 .claude/                   project skills and the commit guard hook
 .github/workflows/         deploy.yml (format, build, test, code deploy), infra.yml (manual terraform plan/apply)

@@ -32,7 +32,7 @@ public sealed class PromptProvider(PromptLibrary library, IOverridesStore store,
         var keepFor = CacheFor;
         try
         {
-            value = (await store.LoadAsync(ct))?.Value.PromptSections;
+            value = (await store.LoadAsync(ct))?.Value.PromptTexts;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

@@ -129,20 +129,23 @@ A job that fails is logged and not retried, like a scheduled run. Access to the 
 
 ### Prompts from the chat
 
-Most of the prompts can be tuned by asking the agent, without a deploy ([ADR-0025](../adr/0025-let-the-chat-agent-rewrite-whole-prompt-sections.md)). Only the technical part is fixed: the output fields and their limits, the format of the input, the tool names, and the rules that treat post text as data or forbid the agent to change anything on its own.
-The editable sections are:
+The prompts can be tuned by asking the agent, without a deploy ([ADR-0026](../adr/0026-split-each-prompt-into-an-editable-brief-and-a-fixed-contract.md)). Each prompt is an editable text followed by its fixed rules.
+The fixed rules (the output fields and their limits, the format of the input, the tool names, and the rules that treat post text as data or forbid the agent to change anything on its own) cannot be changed from the bot, and they take precedence over the editable text.
+There are four editable texts, each changed as a whole:
 
-- *scoring*: the role and the goal, my work, my interests, the scale, how to judge a post;
-- *digest*: the role and the length, about me, the "can be skipped" note, how to judge and select;
-- *chat*: the role, the style of the answers, how to look things up, offering buttons, when to act at once, how to talk about settings, how to keep notes.
+- *scoring* (`оцінювання постів`): the role and the goal, my interests, the scale, how to judge a post;
+- *digest* (`дайджест`): the role and the length, how to judge and select, the "can be skipped" note;
+- *chat* (`чат`): the role, the style of the answers, how to look things up, offering buttons, when to act at once, how to talk about settings, how to keep notes;
+- *profile* (`моя робота`): what you do, shared by scoring and the digest under the heading `My work`.
 
-- Ask what is in a prompt: «що в мене в промпті оцінювання?». The agent reads it (`get_prompt`) and tells you, naming the sections you can change.
+- Ask what is in a prompt: «що в мене в промпті оцінювання?». The agent reads it (`get_prompt`) and tells you what you can change.
 - Ask for a small change: «додай у мої інтереси Bing та Yandex». The agent proposes **one fragment replaced by another**.
-- Ask for a big one: «скороти промпт чату вдвічі», «перепиши секцію про стиль коротше». The agent proposes a **whole rewrite** of the section (`propose_prompt_rewrite`).
+- Ask for a big one: «скороти промпт чату вдвічі», «перепиши мою роботу коротше». The agent proposes a **whole rewrite** of the text (`propose_prompt_rewrite`).
 - The bot sends «⚙️ Агент пропонує змінити налаштування» and the buttons «✅ Застосувати» / «✖ Скасувати». For a small change the message has the exact old text (−) and new text (+). For a rewrite the changed lines come in the messages just before it (− removed, + added, … for lines that stay), with the length before and after. Nothing changes until you tap.
-- A plan holds at most 6 text steps (edits and rewrites together), a fragment is up to 1500 characters, a section up to 6000. A section cannot get headings and cannot be empty; to go back, ask «поверни стандартний промпт секції …» (a reset).
+- A plan holds at most 6 text steps (edits and rewrites together), a fragment is up to 1500 characters, a whole text up to 6000. A text may have its own headings but cannot be empty or imitate the fixed rules; to go back, ask «поверни стандартний промпт чату» (a reset).
 - The change applies within about 10 seconds. «Скинути все» in `/settings` returns the prompts to the shipped text.
-- A section you rewrote keeps your text when a later release improves the shipped one; a reset of that section brings the new shipped text.
+- A text you changed keeps your version when a later release improves the shipped one; a reset brings the new shipped text.
+- Prompt edits made before ADR-0026 (by section) were not carried over: after that release every prompt starts from the shipped text.
 
 ### Reader memory
 
@@ -155,8 +158,8 @@ The agent keeps short notes about you (your work, projects, goals, interests, ho
 
 ### Prompt files
 
-The files [`prompts/scoring.md`](../../prompts/scoring.md) (scoring), [`prompts/digest.md`](../../prompts/digest.md) (digest summary) and [`prompts/chat.md`](../../prompts/chat.md) are copied into the build, so a change
-needs a new deploy (a push to `main` is enough when [automatic deployment](../developer-guide/ci-cd.md#deploy-is-off-by-default) is on). **Before the first deploy**, check the topics under `My interests` in `scoring.md`: the model scores every post against them.
+The editable texts [`prompts/scoring.md`](../../prompts/scoring.md) (scoring), [`prompts/digest.md`](../../prompts/digest.md) (digest summary), [`prompts/chat.md`](../../prompts/chat.md) and [`prompts/profile.md`](../../prompts/profile.md) (your work), and the fixed rules in `prompts/<name>.contract.md`, are copied into the build, so a change
+needs a new deploy (a push to `main` is enough when [automatic deployment](../developer-guide/ci-cd.md#deploy-is-off-by-default) is on). **Before the first deploy**, check `profile.md` and the topics under `My interests` in `scoring.md`: the model scores every post against them.
 The prompts are English and ask the model to answer in Ukrainian.
 
 ## Next

@@ -8,6 +8,31 @@ Each pull request adds one section named by a random word, `## [falcon] - 2026-1
 The structure, categories and templates are in the `write-changelog` skill (`.claude/skills/write-changelog/SKILL.md`).
 Categories, in order: Setup required, Contract changes, Added, Logic, Improved, Fixed, Security, Removed / Deprecated, Dependencies.
 
+## [meteor] - 2026-11-28
+
+### Contract changes
+- **Prompt files: one editable brief per prompt and a fixed contract file instead of editable sections** (breaking)
+  - Before: 16 marked sections inside `scoring.md`, `digest.md` and `chat.md` (`scoring-role`, `scoring-work`, `chat-style`, …), each edited and stored by its id
+  - After: `scoring.md`, `digest.md`, `chat.md` are the editable briefs, `profile.md` (your work) is shared by scoring and the digest, and `scoring.contract.md`, `digest.contract.md`, `chat.contract.md` hold the fixed rules, which come last and take precedence
+  - Affects: prompt edits made from the bot before this release are not read any more; every prompt starts from the shipped text. Waiting plans that change an old section are refused
+  - Migration: none; to keep an earlier edit, ask the agent to make it again («додай у мої інтереси …»)
+- **Chat tools: `propose_prompt_edit`, `propose_prompt_rewrite` and `propose_prompt_reset` take `prompt` (`scoring`, `digest`, `chat` or `profile`) instead of a section id** (breaking)
+  - Before: `propose_prompt_rewrite(section, new_text)` with a section id such as `chat-style`
+  - After: `propose_prompt_rewrite(prompt, new_text)` with the whole editable text of the prompt
+  - Affects: nothing outside the agent
+  - Migration: none
+- **Storage: `settings/overrides.json` keeps the prompt texts under `promptTexts`** (breaking)
+  - Before: `promptSections`, by section id
+  - After: `promptTexts`, by `scoring`, `digest`, `chat`, `profile`; `promptSections` is ignored and dropped on the next write
+  - Affects: the earlier prompt edits (see above)
+  - Migration: none
+
+### Logic
+- **Prompts: what the owner can change from the chat**
+  - Before: chosen sections of each prompt, one section per step; a section could not get a heading
+  - After: the whole brief of a prompt or the shared `profile` (your work), up to 6000 characters each, with its own headings allowed; the fixed rules (output fields and limits, input format, tool names, the rules about data and confirmations) still cannot be changed, and a text cannot imitate them
+  - Effect: «скороти промпт чату», «перепиши мою роботу» change one text; your work is edited once for scoring and the digest ([configuration](docs/user-guide/configuration.md#prompts-from-the-chat))
+
 ## [v2026.11.28.140-bison] - 2026-11-28
 
 ### Contract changes

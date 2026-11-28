@@ -26,7 +26,7 @@ public sealed class SettingsProposalSender(
             }
 
             // A rewrite is shown before the button, as the lines it changes against what the prompt has now.
-            foreach (var diff in SettingsProposalMessage.RewriteDiffs(proposal, (await overrides.LoadAsync(ct))?.Value.PromptSections))
+            foreach (var diff in SettingsProposalMessage.RewriteDiffs(proposal, (await overrides.LoadAsync(ct))?.Value.PromptTexts))
             {
                 await panel.SendAsync(chatId, diff, InlineKeyboard.Empty, ct);
             }

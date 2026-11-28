@@ -1,6 +1,6 @@
 # Let the chat agent rewrite whole prompt sections
 
-- Status: Accepted
+- Status: Superseded by ADR-0026
 - Date: 2026-11-28
 - Deciders: Maintainer
 
@@ -41,3 +41,4 @@ Revisit if rewrites often need to be undone, or if a prompt needs a section that
 ## Updates
 
 <!-- Append dated notes only (YYYY-MM-DD: note). Never rewrite the sections above after acceptance. -->
+2026-11-28: Superseded by [ADR-0026](0026-split-each-prompt-into-an-editable-brief-and-a-fixed-contract.md): the sections are replaced by one editable brief per prompt, a shared profile and a fixed contract file; the rewrite tool and the line diff stay.
