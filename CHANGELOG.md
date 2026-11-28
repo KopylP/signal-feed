@@ -8,6 +8,15 @@ Each pull request adds one section named by a random word, `## [falcon] - 2026-1
 The structure, categories and templates are in the `write-changelog` skill (`.claude/skills/write-changelog/SKILL.md`).
 Categories, in order: Setup required, Contract changes, Added, Logic, Improved, Fixed, Security, Removed / Deprecated, Dependencies.
 
+## [onyx] - 2026-11-28
+
+### Contract changes
+- **Telegram: how a prompt change is shown before the confirmation** (compatible)
+  - Before: removed lines as «− <code>…</code>», added lines as «+ <code>…</code>», a reworded line twice
+  - After: a legend «закреслене буде видалено, жирне додано»; a reworded line once, «✏️ …» with the removed words struck through and the added ones in bold (a change of spaces alone is named); other lines whole, 🔴 struck through when removed and 🟢 in bold when added; «…» for unchanged lines between changes of a rewrite, while a small edit shows its whole fragment with the unchanged lines as context; an edit that changes nothing says «без змін»
+  - Affects: nothing
+  - Migration: none
+
 ## [v2026.11.28.141-meteor] - 2026-11-28
 
 ### Contract changes

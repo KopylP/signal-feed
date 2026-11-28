@@ -1,7 +1,7 @@
 namespace PostAgent.Shared.Settings;
 
-// Which lines a text lost and which it gained, in order, for the owner to review a rewrite. Lines that did not change are left out;
-// a run of them between two changes shows as one gap.
+// Which lines a text lost and which it gained, in order, for the owner to review a rewrite. Lines that did not change are left out
+// (a run of them between two changes shows as one gap), or kept as context for a short fragment.
 public static class LineDiff
 {
     public enum Mark
@@ -9,12 +9,13 @@ public static class LineDiff
         Removed,
         Added,
         Gap,
+        Same,
     }
 
     // A rewrite is at most a few hundred lines; above this table size the texts are shown as fully replaced instead of aligned.
     private const int MaxCells = 1_000_000;
 
-    public static IReadOnlyList<(Mark Mark, string Line)> Compare(string before, string after)
+    public static IReadOnlyList<(Mark Mark, string Line)> Compare(string before, string after, bool keepSame = false)
     {
         var a = Lines(before);
         var b = Lines(after);
@@ -51,7 +52,12 @@ public static class LineDiff
         {
             if (x < a.Length && y < b.Length && a[x] == b[y])
             {
-                gap = true;
+                if (keepSame)
+                {
+                    result.Add((Mark.Same, a[x]));
+                }
+
+                gap = !keepSame;
                 x++;
                 y++;
             }

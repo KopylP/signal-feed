@@ -8,7 +8,9 @@ namespace PostAgent.Shared.Settings;
 public static class SettingsProposalMessage
 {
     public static string Proposed(SettingsProposal proposal, AgentOptions current) =>
-        "⚙️ <b>Агент пропонує змінити налаштування</b>\n\n" + Lines(proposal, current) + "\n\nЗастосувати?";
+        "⚙️ <b>Агент пропонує змінити налаштування</b>\n\n" + Lines(proposal, current)
+        + (proposal.Changes.Any(c => c.Kind == SettingChangeKind.EditPrompt) ? "\n\n" + TextDiffHtml.Legend : string.Empty)
+        + "\n\nЗастосувати?";
 
     // The lines each rewrite in the plan changes, as messages sent before the confirmation: a rewrite is far longer than the 4096 characters of one message.
     // promptTexts: what is in force now, so the owner sees the change against the text the prompt really has.
@@ -22,33 +24,12 @@ public static class SettingsProposalMessage
             var before = Shipped.Value.Text(change.Target, promptTexts);
             var after = TextEdit.Normalize(change.Value);
             var changes = LineDiff.Compare(before, after);
-            var header = $"📝 <b>Промпт «{TelegramHtml.Escape(label)}»</b>: {before.Length} → {after.Length} символів" + (changes.Count == 0 ? ", без змін" : string.Empty);
-            messages.AddRange(Pack(header, changes.SelectMany(Render)));
+            var header = $"📝 <b>Промпт «{TelegramHtml.Escape(label)}»</b>: {before.Length} → {after.Length} символів"
+                + (changes.Count == 0 ? ", без змін" : "\n" + TextDiffHtml.Legend + "\n");
+            messages.AddRange(Pack(header, TextDiffHtml.Lines(changes)));
         }
 
         return messages;
-    }
-
-    private static IEnumerable<string> Render((LineDiff.Mark Mark, string Line) change)
-    {
-        if (change.Mark == LineDiff.Mark.Gap)
-        {
-            yield return "…";
-            yield break;
-        }
-
-        var sign = change.Mark == LineDiff.Mark.Removed ? "−" : "+";
-        if (change.Line.Length == 0)
-        {
-            yield return $"{sign} <i>(порожній рядок)</i>";
-            yield break;
-        }
-
-        // A long line is cut so that no message ends inside a tag and each piece is a small message of its own.
-        foreach (var piece in change.Line.Chunk(MaxLineChars))
-        {
-            yield return $"{sign} <code>{TelegramHtml.Escape(new string(piece))}</code>";
-        }
     }
 
     private static IEnumerable<string> Pack(string header, IEnumerable<string> lines)
@@ -70,9 +51,8 @@ public static class SettingsProposalMessage
         yield return message.ToString();
     }
 
-    // Under Telegram's 4096 with room for the escaping of "<", ">" and "&" that the cut text still gets.
-    private const int MaxMessageChars = 3000;
-    private const int MaxLineChars = 600;
+    // Under Telegram's 4096 with room for one more diff line; a longer line (an escaped piece can grow with "&amp;") goes into a message of its own.
+    private const int MaxMessageChars = 2800;
 
     public static InlineKeyboard Keyboard(SettingsProposal proposal) =>
         new([[new KeyboardButton("✅ Застосувати", MenuCallbacks.ApplyProposal(proposal.Id), ButtonStyle.Success), new KeyboardButton("✖ Скасувати", MenuCallbacks.DeclineProposal(proposal.Id), ButtonStyle.Danger)]]);
@@ -146,9 +126,14 @@ public static class SettingsProposalMessage
 
     private static string Diff(SettingChange change)
     {
-        var before = string.IsNullOrWhiteSpace(change.Before) ? null : $"− <code>{TelegramHtml.Escape(change.Before.Trim())}</code>";
-        var after = string.IsNullOrWhiteSpace(change.Value) ? "+ (видалити)" : $"+ <code>{TelegramHtml.Escape(change.Value.Trim())}</code>";
-        return (before ?? "(додати в кінець)") + "\n" + after;
+        var before = change.Before?.Trim() ?? string.Empty;
+        var after = change.Value?.Trim() ?? string.Empty;
+        // The whole fragment is shown, its unchanged lines as context, so the owner sees where the edit lands.
+        var lines = string.Join('\n', TextDiffHtml.Lines(LineDiff.Compare(before, after, keepSame: true)));
+        return before == after ? "без змін"
+            : before.Length == 0 ? "(додати в кінець)\n" + lines
+            : after.Length == 0 ? lines + "\n(видалити)"
+            : lines;
     }
 
     private static string GroupTitle(string group) => group switch

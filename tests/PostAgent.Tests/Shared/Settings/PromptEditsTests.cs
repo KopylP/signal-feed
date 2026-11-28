@@ -145,8 +145,9 @@ public class PromptEditsTests
         Assert.All(messages, m => Assert.True(m.Length <= 4096));
         Assert.StartsWith("📝 <b>Промпт «чат»</b>:", messages[0]);
         var all = string.Join('\n', messages);
-        Assert.Contains("+ <code>Line 0 with &lt;b&gt;&amp;&lt;/b&gt; and", all);
-        Assert.Contains("− <code>You are the assistant", all);
+        Assert.Contains("🟢 <b>Line 0 with &lt;b&gt;&amp;&lt;/b&gt; and", all);
+        Assert.Contains("🔴 <s>You are the assistant", all);
+        Assert.Contains(TextDiffHtml.Legend, messages[0]);
     }
 
     [Fact]
@@ -177,7 +178,7 @@ public class PromptEditsTests
         var sent = _h.Panel.Sent;
         Assert.True(sent.Count >= 2);
         Assert.All(sent.Take(sent.Count - 1), m => Assert.Empty(m.Keyboard.Rows));
-        Assert.Contains(sent.Take(sent.Count - 1), m => m.Html.Contains("+ <code>Answer in one line.</code>", StringComparison.Ordinal));
+        Assert.Contains(sent.Take(sent.Count - 1), m => m.Html.Contains("<b>Answer in one line.</b>", StringComparison.Ordinal));
         Assert.NotEmpty(sent[^1].Keyboard.Rows);
         Assert.Contains("переписати текст повністю", sent[^1].Html);
     }
@@ -202,9 +203,28 @@ public class PromptEditsTests
 
         var html = SettingsProposalMessage.Proposed(proposal, new AgentOptions());
 
-        Assert.Contains("− <code>Keep answers short</code>", html);
-        Assert.Contains("+ <code>Answer in &lt;b&gt;one&lt;/b&gt; line.</code>", html);
+        Assert.Contains("🔴 <s>Keep answers short</s>", html);
+        Assert.Contains("🟢 <b>Answer in &lt;b&gt;one&lt;/b&gt; line.</b>", html);
         Assert.Contains("Промпт «чат»", html);
+    }
+
+    [Fact]
+    public void The_confirmation_of_a_text_edit_explains_the_marks()
+    {
+        var proposal = new SettingsProposal("7", [new SettingChange(SettingChangeKind.EditPrompt, "chat", "Keep answers very short", "Keep answers short")], TestData.Now.AddMinutes(30), Chat);
+
+        var html = SettingsProposalMessage.Proposed(proposal, new AgentOptions());
+
+        Assert.Contains("✏️ Keep answers <b>very </b>short", html);
+        Assert.Contains(TextDiffHtml.Legend, html);
+    }
+
+    [Fact]
+    public void A_text_edit_that_changes_nothing_says_so()
+    {
+        var proposal = new SettingsProposal("7", [new SettingChange(SettingChangeKind.EditPrompt, "chat", "Same.", "Same.")], TestData.Now.AddMinutes(30), Chat);
+
+        Assert.Contains("Промпт «чат»:\nбез змін", SettingsProposalMessage.Proposed(proposal, new AgentOptions()));
     }
 
     [Fact]
@@ -238,7 +258,7 @@ public class PromptEditsTests
         var addedHtml = SettingsProposalMessage.Proposed(added, new AgentOptions());
         var removedHtml = SettingsProposalMessage.Proposed(removed, new AgentOptions());
 
-        Assert.Contains("(додати в кінець)\n+ <code>Likes &lt;numbers&gt;.</code>", addedHtml);
-        Assert.Contains("− <code>Old fact.</code>\n+ (видалити)", removedHtml);
+        Assert.Contains("(додати в кінець)\n🟢 <b>Likes &lt;numbers&gt;.</b>", addedHtml);
+        Assert.Contains("🔴 <s>Old fact.</s>\n(видалити)", removedHtml);
     }
 }
