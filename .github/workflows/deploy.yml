@@ -46,7 +46,7 @@ jobs:
     steps:
       # An empty ref means the default checkout; with a tag it rebuilds that release;
       # a pull request from this repository is checked out on its branch so that a formatting fix can be pushed.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag || (env.CAN_PUSH_FIX == 'true' && github.head_ref) || '' }}
           # A push needs history to see which changelog section it added. The condition is written so that
@@ -86,7 +86,7 @@ jobs:
           echo "pending=$PENDING" >> "$GITHUB_OUTPUT"
           echo "Version: $VERSION, tag: $TAG, waiting changelog words: ${PENDING:-none}"
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
@@ -99,7 +99,7 @@ jobs:
         if: github.event_name != 'workflow_dispatch'
         run: echo "version=$(cat .terraform-version)" >> "$GITHUB_OUTPUT"
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         if: github.event_name != 'workflow_dispatch'
         with:
           terraform_version: ${{ steps.terraform-version.outputs.version }}
@@ -138,7 +138,7 @@ jobs:
 
       - run: dotnet publish src/PostAgent.Functions --configuration Release --no-build --output ${{ env.PACKAGE_PATH }}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: functions-package
           path: ${{ env.PACKAGE_PATH }}
@@ -154,13 +154,13 @@ jobs:
       cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: functions-package
           path: ${{ env.PACKAGE_PATH }}
 
       # OIDC: no passwords in GitHub, only identifiers (see docs/developer-guide/ci-cd.md).
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -183,7 +183,7 @@ jobs:
       contents: write # create the tag and the release; only this job gets write access
     steps:
       # The tip of main, not the built commit: the changelog is renamed there, and later merges may already be on top.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
 
