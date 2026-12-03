@@ -130,8 +130,10 @@ jobs:
       - name: Validate Terraform
         if: github.event_name != 'workflow_dispatch'
         run: |
-          terraform -chdir=infra init -backend=false
-          terraform -chdir=infra validate
+          for layer in infra infra/platform; do
+            terraform -chdir=$layer init -backend=false
+            terraform -chdir=$layer validate
+          done
 
       - run: dotnet build --configuration Release --no-restore -p:Version=${{ steps.version.outputs.version }}
       - run: dotnet test --configuration Release --no-build
@@ -149,6 +151,8 @@ jobs:
     needs: build-test
     # Deploy is off until the repository variable DEPLOY_ENABLED=true is set (Settings → Variables).
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true'
+    # The Azure credential of the deploy identity trusts only jobs in the production environment (ADR-0027); AZURE_CLIENT_ID is its variable.
+    environment: production
     concurrency:
       group: deploy
       cancel-in-progress: false

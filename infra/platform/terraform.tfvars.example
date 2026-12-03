@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (never committed) and fill in.
+github_repository   = "<github-owner>/<repo>"
+operator_object_ids = ["00000000-0000-0000-0000-000000000000"] # yourself: az ad signed-in-user show --query id -o tsv
+
+# Only when you import an existing state storage (see docs/developer-guide/identity-and-access.md):
+# state_resource_group_name  = "rg-tfstate"
+# state_storage_account_name = "<existing-account-name>"
+
+# Optional, the same values as in infra/terraform.tfvars:
+# location    = "westeurope"
+# name_prefix = "signalfeed"

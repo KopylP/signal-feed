@@ -1,12 +1,13 @@
-# State is local by default. To keep it in Azure:
-#   1. copy this file to backend.tf
-#   2. create a storage account and a container for the state
-#   3. terraform init -migrate-state
+# State is local by default. To keep it in Azure, next to the platform layer's state:
+#   1. copy this file to backend.tf and put in the outputs state_resource_group_name and state_storage_account_name of infra/platform/
+#   2. terraform init -migrate-state
+# The state account has its keys off, so the backend signs in with your az login (the operators group may write the state).
 terraform {
   backend "azurerm" {
     resource_group_name  = "rg-tfstate"
-    storage_account_name = "sttfstate0000"
+    storage_account_name = "stsignalfeedtf000000"
     container_name       = "tfstate"
     key                  = "signal-feed.tfstate"
+    use_azuread_auth     = true
   }
 }

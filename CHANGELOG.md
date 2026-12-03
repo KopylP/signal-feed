@@ -8,6 +8,52 @@ Each pull request adds one section named by a random word, `## [falcon] - 2026-1
 The structure, categories and templates are in the `write-changelog` skill (`.claude/skills/write-changelog/SKILL.md`).
 Categories, in order: Setup required, Contract changes, Added, Logic, Improved, Fixed, Security, Removed / Deprecated, Dependencies.
 
+## [maple] - 2026-12-03
+
+### Setup required
+- **Platform layer `infra/platform/`**: required, before the next `infra` run and the next code deploy
+  - Where: applied by the subscription Owner from their own machine (`terraform apply` in `infra/platform/`), never by a pipeline
+  - Value: `github_repository` and `operator_object_ids` (yourself) in `infra/platform/terraform.tfvars`; an existing installation also sets `state_resource_group_name` and `state_storage_account_name` to its state storage and imports it with the resource group
+  - Apply: the steps in [identity and access: migrating](docs/developer-guide/identity-and-access.md#migrating-from-the-single-pipeline-identity), in order: platform apply and state move, GitHub Environments, `infra` workflow, a deploy, then remove the old `signal-feed-deploy` identity
+- **GitHub Environments `infra` and `production`**: required
+  - Where: GitHub, Settings → Environments
+  - Value: `infra` with you as required reviewer, `production` without; both accept only `main`; each has the variable `AZURE_CLIENT_ID` (outputs `infra_client_id` and `deploy_client_id`)
+  - Apply: before the next run of either workflow; until then Azure sign-in fails with `AADSTS700213`
+- **Remote Terraform backends sign in with Entra ID**: required for a local `infra/backend.tf`
+  - Where: `infra/backend.tf` (local runs only; the workflow already does this)
+  - Value: `use_azuread_auth = true`, as in `infra/backend.tf.example`: the platform layer turns the state account's keys off
+  - Apply: before the next local `terraform init` against the remote state
+
+### Contract changes
+- **Terraform: the workload layer no longer creates the resource group** (breaking)
+  - Before: `infra/` created `rg-<prefix>` (`azurerm_resource_group.main`)
+  - After: `infra/platform/` creates it; `infra/` reads it and forgets its old resource without deleting it (`removed`)
+  - Affects: a first apply of `infra/` before the platform layer fails because the group is missing
+  - Migration: import the group into the platform layer first (see Setup required)
+- **Terraform variables of `infra/`** (breaking)
+  - Before: `deployer_object_id` (your object id), `location`
+  - After: `state_storage_account_name` (required), `state_resource_group_name` (default `rg-tfstate`), `platform_state_container` (default `tfstate-platform`). Your roles go to the operators group, whose id is read from the platform's state. The region is the platform layer's `location`
+  - Affects: `infra/terraform.tfvars` and the `infra` workflow
+  - Migration: remove `deployer_object_id` and `location` from `terraform.tfvars` and set `state_storage_account_name`
+- **GitHub Variables** (breaking)
+  - Before: repository variables `AZURE_CLIENT_ID`, `TF_DEPLOYER_OBJECT_ID`, `TF_LOCATION`
+  - After: `AZURE_CLIENT_ID` per environment; `TFSTATE_RESOURCE_GROUP` and `TFSTATE_STORAGE_ACCOUNT` also tell the workload layer where the platform's state is
+  - Affects: both workflows
+  - Migration: delete the three repository variables after creating the environments
+- **Roles of people** (compatible)
+  - Before: your user held the data roles (`deployer_object_id`) and, if you ran Terraform, Key Vault Crypto Officer
+  - After: the operators group holds the data roles, Session Key Manager (rotate the key, no unwrap) and access to the state
+  - Affects: after joining the group, run `az login` again before `TgLogin`, `run-now` or key commands
+  - Migration: none; remove the old Crypto Officer assignment as the migration describes
+
+### Security
+- Neither pipeline can read the Telegram session any more:
+  - the code deploy holds only Website Contributor;
+  - the `infra` workflow runs only after an approval, with roles limited to the resource group;
+  - the `infra` workflow cannot use the session key, cannot read the app's storage data, and may grant only allow-listed data roles, never to itself.
+- The function app accepts only HTTPS and no longer accepts basic-authentication publishing, so no publishing password sits in the Terraform state.
+- The Terraform state storage has its keys off, versioning and 30-day soft delete. The platform's state is in its own container, which the `infra` workflow can read but not write.
+
 ## [v2026.11.28.142-onyx] - 2026-11-28
 
 ### Contract changes

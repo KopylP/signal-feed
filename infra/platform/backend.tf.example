@@ -1,0 +1,13 @@
+# The first apply of this layer keeps its state locally, because the state storage does not exist yet. Then move it:
+#   1. copy this file to backend.tf and put in the outputs state_resource_group_name, state_storage_account_name and platform_state_container_name
+#   2. terraform init -migrate-state
+# The account has its keys off, so the backend signs in with your az login (you are in the operators group, which may write the state).
+terraform {
+  backend "azurerm" {
+    resource_group_name  = "rg-tfstate"
+    storage_account_name = "stsignalfeedtf000000"
+    container_name       = "tfstate-platform"
+    key                  = "platform.tfstate"
+    use_azuread_auth     = true
+  }
+}

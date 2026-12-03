@@ -28,18 +28,37 @@ Prompts ship with the build, so changing them later needs a new deploy.
 
 ## Step 2. Create the Azure resources
 
+Terraform runs in two layers ([identity and access](../developer-guide/identity-and-access.md)). The **platform** layer creates who may do what:
+- the resource group;
+- the storage for the Terraform state;
+- a group for you and other operators;
+- the identities GitHub Actions will use.
+
+The **workload** layer creates the app inside that group. You need Owner on the subscription.
+
 ```bash
-export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
-cd infra
-cp terraform.tfvars.example terraform.tfvars   # fill in, notably deployer_object_id and budget_alert_email
+az login && export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
+
+# 1. Platform layer
+cd infra/platform
+cp terraform.tfvars.example terraform.tfvars   # github_repository, and operator_object_ids: yourself (az ad signed-in-user show --query id -o tsv)
+terraform init && terraform apply
+cp backend.tf.example backend.tf               # put in the state_* outputs it has just printed
+az login                                       # refresh your token: it learns about your new group only now
+terraform init -migrate-state                  # moves this layer's state into the new storage
+
+# 2. Workload layer
+cd ..
+cp terraform.tfvars.example terraform.tfvars   # fill in, notably state_storage_account_name and budget_alert_email
 terraform init
 terraform apply
 ```
 
-- `deployer_object_id` is your own identity: `az ad signed-in-user show --query id -o tsv`.
-- State is local by default. For remote state see `backend.tf.example`.
+- The workload layer reads the platform's outputs (your operators group) from the state storage, so `state_storage_account_name` must be the output of the platform layer.
+- The workload state is local by default; to keep it next to the platform's, see `infra/backend.tf.example`.
+- If an apply answers 403 right after the platform layer, a new role has not propagated yet: wait a few minutes and run it again.
 
-Terraform creates one resource group with everything inside: storage, a Key Vault, monitoring, the function app with its identity and roles, and the $5 budget.
+The workload layer fills the resource group: storage, a Key Vault, monitoring, the function app with its identity and roles, and the $5 budget.
 The full list is in the [architecture](../developer-guide/architecture.md#azure-resources).
 
 ## Step 3. Store the secrets in Key Vault
@@ -72,7 +91,7 @@ dotnet run --project src/TgLogin -- $(terraform -chdir=infra output -raw storage
 ```
 
 The tool asks for the Telegram code and the two-factor password, then encrypts the session with the Key Vault key and uploads it to the `tg-session` container using your `az login`
-(Terraform already granted you the Storage Blob Data Contributor role and the right to use that key). It ends with `Session uploaded`.
+(Terraform already granted the operators group, and so you, the Storage Blob Data Contributor role and the right to use that key). It ends with `Session uploaded`.
 
 Later, when the session expires, you do not need this tool: send `/login` to the bot from your paired private chat
 (see [Renewing the Telegram session](how-it-works.md#renewing-the-telegram-session)). `TgLogin` stays for the first installation and for a sign-in the bot cannot do.
@@ -121,7 +140,8 @@ Prefer a fixed chat? Set `telegram_chat_id` instead (see [Configuration](configu
 
 ## Automatic deployment (optional)
 
-To deploy on every push to `main` instead of by hand, set up GitHub Actions. That is a developer topic: [CI/CD](../developer-guide/ci-cd.md).
+To deploy on every push to `main` instead of by hand, set up GitHub Actions: the platform layer has already created their identities, and you add two GitHub Environments.
+That is a developer topic: [identity and access](../developer-guide/identity-and-access.md#first-time-setup) and [CI/CD](../developer-guide/ci-cd.md).
 
 ## Next
 

@@ -1,13 +1,7 @@
 # ---------- Infrastructure ----------
 
-variable "location" {
-  description = "Azure region. Make sure Flex Consumption is available there: az functionapp list-flexconsumption-locations"
-  type        = string
-  default     = "westeurope"
-}
-
 variable "name_prefix" {
-  description = "Resource name prefix: 3-11 lowercase letters or digits. Storage account and Key Vault names are built from it."
+  description = "Resource name prefix: 3-11 lowercase letters or digits. Storage account and Key Vault names are built from it, and the resource group rg-<prefix> must exist (infra/platform/ with the same prefix creates it in its region)."
   type        = string
   default     = "signalfeed"
 
@@ -23,9 +17,21 @@ variable "dotnet_version" {
   default     = "10.0"
 }
 
-variable "deployer_object_id" {
-  description = "Object ID of your user (az ad signed-in-user show --query id -o tsv). Gets access to secrets and Blob."
+variable "state_resource_group_name" {
+  description = "Resource group of the Terraform state storage: the output state_resource_group_name of infra/platform/."
   type        = string
+  default     = "rg-tfstate"
+}
+
+variable "state_storage_account_name" {
+  description = "Terraform state storage account: the output state_storage_account_name of infra/platform/. This layer reads the platform's outputs from it."
+  type        = string
+}
+
+variable "platform_state_container" {
+  description = "Container of the platform layer's state: the output platform_state_container_name of infra/platform/."
+  type        = string
+  default     = "tfstate-platform"
 }
 
 variable "budget_alert_email" {

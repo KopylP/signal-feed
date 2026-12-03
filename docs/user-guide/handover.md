@@ -119,6 +119,12 @@ az functionapp config appsettings set -g $RG -n $APP --settings ManualRunsEnable
 The digest arrives in the new chat. If it says there are no posts, scoring has not finished yet: wait a few minutes and run `digest` again.
 Otherwise the regular schedule takes over (see [Configuration](configuration.md#schedule)).
 
+## Access to Azure (if the new owner also runs the infrastructure)
+
+People reach secrets, the session and the queues only through the operators group ([identity and access](../developer-guide/identity-and-access.md)).
+Put the new owner's object id into `operator_object_ids` in `infra/platform/terraform.tfvars` and remove the old owner's, then apply the platform layer (`terraform -chdir=infra/platform apply`).
+Their roles follow the membership; nothing in `infra/` changes. Transferring the subscription itself, or Owner on it, is done in the Azure portal.
+
 ## Checklist
 
 - [ ] Old chats unbound, no fixed `telegram_chat_id` left (step 1)
@@ -127,5 +133,6 @@ Otherwise the regular schedule takes over (see [Configuration](configuration.md#
 - [ ] `Posts`, `ChannelState`, queues and `chat-state` cleared (step 4)
 - [ ] New chat paired (step 5)
 - [ ] First digest received, `ManualRunsEnabled` back to `false` (step 6)
+- [ ] If the infrastructure moves too: operators group updated (Access to Azure)
 
 If something does not arrive, see [troubleshooting](troubleshooting.md).

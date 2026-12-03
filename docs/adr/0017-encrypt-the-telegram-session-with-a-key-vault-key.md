@@ -43,3 +43,4 @@ while that role propagates.
 ## Updates
 
 <!-- Append dated notes only (YYYY-MM-DD: note). Never rewrite the sections above after acceptance. -->
+2026-12-03: Whoever runs Terraform no longer gets "Key Vault Crypto Officer". The platform layer grants a custom "Session Key Manager" role that creates and rotates the key but cannot wrap, unwrap or back it up, and the pipeline identities hold no storage data role, so neither pipeline can read the session ([ADR-0027](0027-split-azure-access-into-a-platform-layer-and-a-workload-layer.md)). People who run `TgLogin` get the key role through the operators group.

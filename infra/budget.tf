@@ -1,6 +1,6 @@
 resource "azurerm_consumption_budget_resource_group" "main" {
   name              = "budget-${var.name_prefix}"
-  resource_group_id = azurerm_resource_group.main.id
+  resource_group_id = data.azurerm_resource_group.main.id
   amount            = var.monthly_budget_usd
   time_grain        = "Monthly"
 

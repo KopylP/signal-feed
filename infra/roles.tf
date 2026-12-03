@@ -1,3 +1,5 @@
+# The infra pipeline may grant only the roles listed in infra/platform/roles.tf (workload_assignable_roles), and never to itself:
+# a new kind of role here goes into that list first, or the apply fails with an authorization error that names a condition (ADR-0027).
 locals {
   function_roles = {
     blob  = { scope = azurerm_storage_account.main.id, role = "Storage Blob Data Owner" }
@@ -8,7 +10,7 @@ locals {
     session_key = { scope = azurerm_key_vault_key.session.resource_versionless_id, role = "Key Vault Crypto Service Encryption User" }
   }
 
-  deployer_roles = {
+  operator_roles = {
     secrets = { scope = azurerm_key_vault.main.id, role = "Key Vault Secrets Officer" }
     blob    = { scope = azurerm_storage_account.main.id, role = "Storage Blob Data Contributor" }
     table   = { scope = azurerm_storage_account.main.id, role = "Storage Table Data Contributor" }
@@ -26,32 +28,28 @@ resource "azurerm_role_assignment" "function" {
   principal_id         = azurerm_function_app_flex_consumption.main.identity[0].principal_id
 }
 
-# You: set secrets in Key Vault, upload the Telegram session (TgLogin), reset the chat binding (ChatBinding table)
+# The operators group (infra/platform/): set secrets in Key Vault, upload the Telegram session (TgLogin), reset the chat binding (ChatBinding table)
 # and start a job on demand (tools/run-now.cs puts a message into the run-now queue).
-resource "azurerm_role_assignment" "deployer" {
-  for_each             = local.deployer_roles
+resource "azurerm_role_assignment" "operators" {
+  for_each             = local.operator_roles
   scope                = each.value.scope
   role_definition_name = each.value.role
-  principal_id         = var.deployer_object_id
+  principal_id         = local.operators_group_object_id
+  principal_type       = "Group"
 }
 
-# Data-plane access for whoever runs Terraform, so that it can manage containers, tables and queues through Entra ID
-# once the storage account keys are switched off (storage_use_azuread, shared_access_key_enabled). The deployer already
-# holds the same roles, and a second identical assignment would fail, so it is skipped when you run Terraform yourself.
-resource "azurerm_role_assignment" "terraform_storage" {
-  for_each = data.azurerm_client_config.current.object_id == var.deployer_object_id ? {} : {
-    blob  = "Storage Blob Data Contributor"
-    table = "Storage Table Data Contributor"
-    queue = "Storage Queue Data Contributor"
+# Before ADR-0027 whoever ran Terraform granted itself these. The infra pipeline may not delete them (Key Vault Crypto Officer is outside
+# its allow-list), so Terraform forgets them without deleting; the migration removes them together with the old pipeline identity.
+removed {
+  from = azurerm_role_assignment.terraform_storage
+  lifecycle {
+    destroy = false
   }
-  scope                = azurerm_storage_account.main.id
-  role_definition_name = each.value
-  principal_id         = data.azurerm_client_config.current.object_id
 }
 
-# Whoever runs Terraform (you locally, or the infra workflow) creates and rotates the session key in the RBAC-mode vault.
-resource "azurerm_role_assignment" "terraform_keys" {
-  scope                = azurerm_key_vault.main.id
-  role_definition_name = "Key Vault Crypto Officer"
-  principal_id         = data.azurerm_client_config.current.object_id
+removed {
+  from = azurerm_role_assignment.terraform_keys
+  lifecycle {
+    destroy = false
+  }
 }

@@ -32,8 +32,8 @@ locals {
 
 resource "azurerm_service_plan" "main" {
   name                = "plan-${var.name_prefix}"
-  resource_group_name = azurerm_resource_group.main.name
-  location            = azurerm_resource_group.main.location
+  resource_group_name = data.azurerm_resource_group.main.name
+  location            = data.azurerm_resource_group.main.location
   os_type             = "Linux"
   sku_name            = "FC1"
   tags                = local.tags
@@ -41,8 +41,8 @@ resource "azurerm_service_plan" "main" {
 
 resource "azurerm_function_app_flex_consumption" "main" {
   name                = local.function_name
-  resource_group_name = azurerm_resource_group.main.name
-  location            = azurerm_resource_group.main.location
+  resource_group_name = data.azurerm_resource_group.main.name
+  location            = data.azurerm_resource_group.main.location
   service_plan_id     = azurerm_service_plan.main.id
 
   storage_container_type      = "blobContainer"
@@ -53,6 +53,11 @@ resource "azurerm_function_app_flex_consumption" "main" {
   runtime_version        = var.dotnet_version
   instance_memory_in_mb  = 512
   maximum_instance_count = 10
+
+  # Code is deployed with Entra ID (the deploy pipeline's OIDC sign-in, or your az login), never with publishing credentials:
+  # with basic authentication on, the publishing password would also sit in the Terraform state.
+  https_only                                     = true
+  webdeploy_publish_basic_authentication_enabled = false
 
   identity {
     type = "SystemAssigned"

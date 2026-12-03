@@ -1,10 +1,9 @@
 # Copy to terraform.tfvars and fill in. Secrets (OpenAI, Telegram) do not go here:
 # they are set with az keyvault secret set (see README).
 
-location           = "westeurope"
-name_prefix        = "signalfeed"
-deployer_object_id = "00000000-0000-0000-0000-000000000000" # az ad signed-in-user show --query id -o tsv
-budget_alert_email = "you@example.com"
+name_prefix                = "signalfeed" # the same as in platform/terraform.tfvars
+state_storage_account_name = "stsignalfeedtf000000" # terraform -chdir=platform output -raw state_storage_account_name
+budget_alert_email         = "you@example.com"
 
 # Sources: comma-separated usernames (defaults are already set in variables.tf; uncomment to change)
 # sources = "badseo,needforseo,devakatalk,sneex_seo,SEOBAZA,seodre"
