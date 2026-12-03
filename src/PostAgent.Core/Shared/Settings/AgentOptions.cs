@@ -68,6 +68,8 @@ public sealed class AgentOptions
 
     // OpenAI
     public string OpenAIModel { get; set; } = "gpt-5.4-nano";
+    // Of the scoring and digest model (None, Low, Medium or High). Scoring runs for every batch of new posts, and its hidden reasoning is billed as output.
+    [RegularExpression("(?i)^(none|low|medium|high)$")] public string OpenAIReasoningEffort { get; set; } = "low";
     [Required] public string OpenAIApiKey { get; set; } = string.Empty;
 
     // Chat about the digest: a stronger model than the one that scores posts, and the bounds of one conversation.

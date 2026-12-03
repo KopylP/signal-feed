@@ -63,7 +63,7 @@ public sealed class StatsInbox(
 
         var stored = (await store.LoadAsync(from, today, ct)).ToDictionary(d => d.Day, StringComparer.Ordinal);
         var since = new DateTimeOffset(from.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-        foreach (var group in (await posts.GetSinceAsync(since, now, ct)).GroupBy(p => p.PartitionKey))
+        foreach (var group in (await posts.GetSinceAsync(since, now, PostFields.Metadata, ct)).GroupBy(p => p.PartitionKey))
         {
             // A stored day is complete; a day in Posts without one is summarized now (today, mostly).
             if (!stored.ContainsKey(group.Key) && DailyStatsBuilder.Build(group.Key, group, settings.InterestingThreshold) is { } live)

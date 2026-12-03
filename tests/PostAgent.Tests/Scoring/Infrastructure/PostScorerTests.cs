@@ -122,4 +122,24 @@ public class PostScorerTests
 
         await Assert.ThrowsAnyAsync<Exception>(() => scorer.ScoreAsync([Unscored("src_1")], CancellationToken.None));
     }
+
+    [Fact]
+    public async Task The_output_limit_grows_with_the_number_of_posts()
+    {
+        var chat = new FakeChatClient(TwoScores);
+
+        await Scorer(chat).ScoreAsync([Unscored("src_1"), Unscored("src_2")], CancellationToken.None);
+
+        Assert.Equal(1600, chat.Options?.MaxOutputTokens);
+    }
+
+    [Fact]
+    public async Task An_answer_cut_off_at_the_output_limit_fails_with_a_clear_error()
+    {
+        var chat = new FakeChatClient("{\"posts\":[{\"id\":\"src_1\"") { FinishReason = ChatFinishReason.Length };
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => Scorer(chat).ScoreAsync([Unscored("src_1")], CancellationToken.None));
+
+        Assert.Contains("output limit", error.Message);
+    }
 }

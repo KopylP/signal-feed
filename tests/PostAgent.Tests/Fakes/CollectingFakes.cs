@@ -47,6 +47,7 @@ internal sealed class FakeSourceCursors(Dictionary<string, int>? initial = null)
 internal sealed class FakePostQueue : IPostQueue
 {
     public List<PostRef> Enqueued { get; } = [];
+    public int Writes { get; private set; }
     public int? BatchSize { get; private set; }
     public Exception? Failure { get; set; }
 
@@ -58,6 +59,7 @@ internal sealed class FakePostQueue : IPostQueue
         }
 
         Enqueued.AddRange(refs);
+        Writes++;
         BatchSize = batchSize;
         return Task.CompletedTask;
     }

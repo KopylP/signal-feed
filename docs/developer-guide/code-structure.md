@@ -19,7 +19,7 @@ and `Shared/` never depends on a feature (an architecture test enforces this). T
 
 ```
 src/PostAgent.Core/                (the function classes of a feature, e.g. Chat/ChatFunction.cs, are in src/PostAgent.Functions/<same folder>/)
-├── Collecting/            collecting posts from Telegram (CollectorFunction loops over sources, SourceCollector collects one)
+├── Collecting/            collecting posts from Telegram (CollectorJob loops over sources; SourceCollector reads and stores one, queues the posts of all at once, then moves the cursors; ReadWindow: how far back a read goes)
 │   └── Infrastructure/    Telegram/ (channel and group reader, WTelegramClient, session in Blob), source read cursors
 ├── Deduplication/         the stage between collecting and scoring (ADR-0023, ADR-0024): PostDeduplicator (embed, drop near-duplicates, queue the rest to to-score), DuplicateFinder (no I/O), IDeduplicationLock
 │   └── Infrastructure/    BlobDeduplicationLock (the lease of settings/locks/deduplication.lock, waited for)
@@ -47,7 +47,7 @@ src/PostAgent.Core/                (the function classes of a feature, e.g. Chat
 ├── DailySummary/          the daily summary of the finished days (DailySummaryFunction is the timer, DailySummaryJob writes the summaries and queues a CleanupRequest)
 ├── Cleanup/               cleanup of old data, started by that request (CleanupFunction is the queue trigger, CleanupRunner runs every ICleanupTask)
 ├── Shared/                shared by features
-│   ├── Posts/             post model, IPostRepository, IPostQueue (to-deduplicate and to-score, keyed by the queue name), PostVectors (embeddings, similarity) (Storage/: Posts table, PostQueue)
+│   ├── Posts/             post model, IPostRepository, IPostQueue (to-deduplicate and to-score, keyed by the queue name), PostVectors (embeddings, similarity), PostFields (which columns a read brings back) (Storage/: Posts table, PostColumns, PostQueue)
 │   ├── Notifications/     sending to Telegram (ITelegramNotifier, ITelegramPanel: buttons and edits, ReplyKeyboard: tiles in place of the keyboard, TelegramMessageBuilder: packs blocks into messages), ChatResolver and IChatBindingStore: which chats (the digest goes to all of them, an answer to one; ServesAsync: is this a bound private chat) (Telegram/: Telegram.Bot, ChatBinding table)
 │   ├── Cleanup/           CleanupRequest ("the summaries are written through day D") and its queue: the contract between DailySummary and Cleanup
 │   ├── Stats/             the long memory: DailyStats and DailyStatsBuilder (a summary of one day), IDailyStatsStore, IUsageStore and UsageLog (tokens per day), Infrastructure/ (the blobs)
@@ -56,6 +56,7 @@ src/PostAgent.Core/                (the function classes of a feature, e.g. Chat
 │   ├── Feedback/          the votes: FeedbackItem, FeedbackLog (replace and cap), FeedbackPrompt (the scoring block), IFeedbackStore (Infrastructure/: the blob); written by the chat agent's rate_post
 │   ├── Chat/              the digest snapshot and the conversation state, IChatStateStore (written by Digest, read by Chat, cleaned by Cleanup); BotCommands (the list) and BotCommandText (parses "/name@bot args")
 │   ├── Ai/                IChatClient, the embedding generator (EmbedAsync), prompts (PromptLibrary: brief, profile and contract; PromptProvider: with the owner's texts)
+│   ├── Queues/            IPoisonQueues: how many messages wait in the poison queue of each trigger queue (Infrastructure/: QueueServiceClient), read by the digest's warning
 │   ├── Jobs/              IJob, the contract a timer function and RunNowFunction share
 │   ├── Settings/          AgentOptions, validator, parsers of settings (SourceNames, QuietHours); SettingsCatalog (what the bot may change), IEffectiveOptions and SettingsEditor over the overrides blob (the safe write), OverridesChanges (what a change does, no I/O), SettingsProposals, SettingsProposal and SettingsProposalMessage (the agent's plans, their lifecycle and text, ADR-0013), TextEdit, LineDiff, WordDiff and TextDiffHtml (prompt edits and how their changes are shown: struck-through removals, bold additions, a reworded line in place; ADR-0025, ADR-0026)
 │   ├── TelegramSession/   ISessionLock (a renewed blob lease): a collection and a sign-in never use the session at once; ISessionCipher, EnvelopeCipher and SessionEnvelope: the session and the sign-in are encrypted with the Key Vault key (KeyVaultKeyWrapper, ADR-0017)

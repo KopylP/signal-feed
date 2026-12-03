@@ -25,3 +25,8 @@ We run the function app on the Flex Consumption plan (`FC1`, Linux, `dotnet-isol
 An explicit `azurerm_service_plan` is required, and the code ships as a zip in the `deployment-package` container.
 The region must support Flex Consumption (`az functionapp list-flexconsumption-locations`). Cost stays near zero for the function itself,
 so the main cost is the OpenAI usage. Revisit if the schedule becomes much busier or cold starts start to matter.
+
+## Updates
+
+<!-- Append dated notes only (YYYY-MM-DD: note). Never rewrite the sections above after acceptance. -->
+2026-12-03: At most 3 instances instead of 10. A backlog fanned out to every instance, and they all waited for the same blob locks (the Telegram session, the duplicate check, the alert decision) until messages timed out into retries.

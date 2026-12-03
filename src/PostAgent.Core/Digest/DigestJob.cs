@@ -3,6 +3,7 @@ using PostAgent.Shared.Common;
 using PostAgent.Shared.Jobs;
 using PostAgent.Shared.Notifications;
 using PostAgent.Shared.Posts;
+using PostAgent.Shared.Queues;
 using PostAgent.Shared.Settings;
 
 namespace PostAgent.Digest;
@@ -14,6 +15,7 @@ public sealed class DigestJob(
     IChatStateStore chatState,
     ChatResolver chats,
     IEffectiveOptions options,
+    IPoisonQueues poisonQueues,
     TimeProvider time,
     ILogger<DigestJob> log) : IJob
 {
@@ -21,10 +23,17 @@ public sealed class DigestJob(
 
     public async Task RunAsync(CancellationToken ct)
     {
+        await SendDigestAsync(ct);
+        // The digest is the one message the owner reads every day; without this a message that failed five times would sit unnoticed.
+        await WarnAboutPoisonQueuesAsync(ct);
+    }
+
+    private async Task SendDigestAsync(CancellationToken ct)
+    {
         var settings = await options.GetAsync(ct);
         var now = time.GetUtcNow();
 
-        var recent = await posts.GetSinceAsync(DigestSelector.QueryStart(now), now, ct);
+        var recent = await posts.GetSinceAsync(DigestSelector.QueryStart(now), now, PostFields.WithoutEmbedding, ct);
         var items = DigestSelector.Build(recent, settings, now);
         var unscored = DigestSelector.CountUnscored(recent, now);
         if (items.Count == 0)
@@ -53,6 +62,23 @@ public sealed class DigestJob(
         {
             log.LogWarning("{Count} posts were left unscored", unscored);
             await notifier.SendAsync(DigestMessage.Unscored(unscored), ct);
+        }
+    }
+
+    // After the digest and its marks, so a failure here can never make the next run repeat the digest.
+    private async Task WarnAboutPoisonQueuesAsync(CancellationToken ct)
+    {
+        try
+        {
+            if (await poisonQueues.CountAsync(ct) is { Count: > 0 } counts)
+            {
+                log.LogWarning("Poison queues hold messages: {Queues}", string.Join(", ", counts.Select(c => $"{c.Queue}={c.Messages}")));
+                await notifier.SendAsync(DigestMessage.PoisonQueues(counts), ct);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogWarning(ex, "The poison queues could not be checked");
         }
     }
 

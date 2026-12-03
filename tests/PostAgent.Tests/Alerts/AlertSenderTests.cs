@@ -108,7 +108,7 @@ public class AlertSenderTests
 
         public Task AddIfMissingAsync(PostEntity post, CancellationToken ct) => _inner.AddIfMissingAsync(post, ct);
 
-        public Task<IReadOnlyList<PostEntity>> GetSinceAsync(DateTimeOffset since, DateTimeOffset now, CancellationToken ct) => _inner.GetSinceAsync(since, now, ct);
+        public Task<IReadOnlyList<PostEntity>> GetSinceAsync(DateTimeOffset since, DateTimeOffset now, PostFields fields, CancellationToken ct) => _inner.GetSinceAsync(since, now, fields, ct);
 
         public Task SaveEmbeddingsAsync(IEnumerable<PostEntity> posts, CancellationToken ct) => _inner.SaveEmbeddingsAsync(posts, ct);
 

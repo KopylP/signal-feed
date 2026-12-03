@@ -20,6 +20,15 @@ public static class StorageNames
     public const string DigestRequestQueue = "digest-requests";
     // "The daily summaries are written": the cleanup starts only from this message. Made by Terraform (the scale controller needs it to exist).
     public const string CleanupRequestQueue = "cleanup-requests";
+    // Every queue a function is triggered by. After maxDequeueCount failed tries (host.json) the host moves a message to "<queue>-poison",
+    // where nothing reads it: the digest warns while any of these holds messages (IPoisonQueues).
+    public static readonly IReadOnlyList<string> TriggerQueues =
+    [
+        DeduplicationQueue, ScoringQueue, TopicsToFollowQueue, AlertQueue, ChatQueue, DigestRequestQueue, CleanupRequestQueue, LoginQueue, RunNowQueue,
+    ];
+
+    public static string PoisonQueue(string queue) => queue + "-poison";
+
     public const string ChatStateContainer = "chat-state";
     // One conversation per chat (ADR-0014). The old single blob, "current.json", is only deleted by the cleanup once it is stale.
     public static string ChatStateBlobName(long chatId) => chatId.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".json";

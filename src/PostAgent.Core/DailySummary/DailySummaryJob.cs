@@ -42,7 +42,7 @@ public sealed class DailySummaryJob(
 
         var written = 0;
         // Every post still stored, however old: a cleanup that was held back leaves older days behind, and they get their summary too.
-        foreach (var day in (await posts.GetSinceAsync(DateTimeOffset.UnixEpoch, now, ct)).GroupBy(p => p.PartitionKey).OrderBy(g => g.Key, StringComparer.Ordinal))
+        foreach (var day in (await posts.GetSinceAsync(DateTimeOffset.UnixEpoch, now, PostFields.Metadata, ct)).GroupBy(p => p.PartitionKey).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             // Today is not finished: its posts are still arriving and being scored.
             if (day.Key == todayName)

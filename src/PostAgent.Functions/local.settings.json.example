@@ -34,6 +34,7 @@
     "ManualRunsEnabled": "true",
 
     "OpenAIModel": "gpt-5.4-nano",
+    "OpenAIReasoningEffort": "low",
     "OpenAIApiKey": "<openai-api-key>",
     "OpenAIChatModel": "gpt-6.1-terra",
     "ChatStreamEnabled": "true",

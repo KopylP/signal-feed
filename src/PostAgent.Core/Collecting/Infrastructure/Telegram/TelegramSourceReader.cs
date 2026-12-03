@@ -40,8 +40,9 @@ public sealed class TelegramSourceReader(
         var channel = await ResolveChannelAsync(client, username);
 
         var source = new SourceInfo(username, channel.IsGroup ? SourceType.Group : SourceType.Channel);
-        var messages = await ReadNewMessagesAsync(client, channel, source.Type, lastPostId, ct);
-        return new SourceBatch(source, messages, messages.Count == 0 ? lastPostId : messages.Max(m => m.Id));
+        var (messages, newestId) = await ReadNewMessagesAsync(client, channel, source.Type, lastPostId, ct);
+        // The cursor moves past messages older than the read window too, so the next run does not page through them again.
+        return new SourceBatch(source, messages, Math.Max(lastPostId, newestId));
     }
 
     private static async Task<Channel> ResolveChannelAsync(Client client, string username)
@@ -51,25 +52,23 @@ public sealed class TelegramSourceReader(
                ?? throw new InvalidOperationException($"@{username} is not a channel or a public group.");
     }
 
-    private async Task<List<TgMessage>> ReadNewMessagesAsync(
+    private async Task<(List<TgMessage> Messages, int NewestId)> ReadNewMessagesAsync(
         Client client, Channel channel, SourceType type, int lastPostId, CancellationToken ct)
     {
-        // First run: min_id = 0 would mean the whole history, so only the last hours are taken.
-        DateTime? cutoff = lastPostId == 0
-            ? time.GetUtcNow().UtcDateTime.AddHours(-options.Value.FirstRunLookbackHours)
-            : null;
+        var cutoff = ReadWindow.Start(lastPostId, time.GetUtcNow(), options.Value).UtcDateTime;
 
         var messages = new List<TgMessage>();
         await foreach (var page in ReadPagesAsync(client, channel, lastPostId, ct))
         {
             messages.AddRange(page.Messages.Select(m => TgMessageMapper.Map(m, page, type)));
-            if (cutoff is not null && OldestDate(page) < cutoff)
+            if (OldestDate(page) < cutoff)
             {
                 break;
             }
         }
 
-        return cutoff is null ? messages : messages.Where(m => m.Date.UtcDateTime >= cutoff).ToList();
+        var newestId = messages.Count == 0 ? 0 : messages.Max(m => m.Id);
+        return (messages.Where(m => m.Date.UtcDateTime >= cutoff).ToList(), newestId);
     }
 
     private static async IAsyncEnumerable<Messages_MessagesBase> ReadPagesAsync(

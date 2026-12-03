@@ -28,6 +28,7 @@ New to the behavior behind these names? Read [How it works](how-it-works.md) fir
 | `TimeZone` | `Europe/Kyiv` | your time zone (IANA id): the times the agent shows and understands (the digest dates, the chat, search by date and time). Storage, schedules (CRON) and logs stay in UTC |
 | `ManualRunsEnabled` | `false` | lets a message in the `run-now` queue start a job ([run a job now](#run-a-job-now)); keep it off except while testing |
 | `OpenAIModel` | `gpt-5.4-nano` | scoring and digest model |
+| `OpenAIReasoningEffort` | `low` | how much the scoring and digest model thinks before answering: `none`, `low`, `medium` or `high`. Scoring runs for every batch of new posts and the hidden reasoning is billed as output, so more costs noticeably more; set from the bot under the models group |
 | `OpenAIChatModel` | `gpt-6.1-terra` | model that answers your questions about the digest (stronger than the scoring model; `gpt-6.1-sol` costs about twice as much) |
 | `ChatMaxMessages` | 20 | messages kept in one conversation (a new digest starts a new one) |
 | `ChatReasoningEffort` | `medium` | how much the chat model thinks before answering: `none`, `low`, `medium` or `high`; more is slower and costs more, `none` is the fallback if the chat fails after a model change |
@@ -45,7 +46,7 @@ New to the behavior behind these names? Read [How it works](how-it-works.md) fir
 | `SessionKeyId` | set by Terraform | versionless id of the Key Vault key that encrypts the session and the sign-in in progress ([ADR-0017](../adr/0017-encrypt-the-telegram-session-with-a-key-vault-key.md)); required in Azure, empty only locally against Azurite |
 | `DailySummarySchedule` | `0 0 3 * * *` | CRON (UTC) of the daily summary of the finished days; the cleanup of old data starts right after it succeeds (was `CleanupSchedule`) |
 | `RetentionDays` | 2 | how many days back to keep posts: 2 means the day before yesterday's, yesterday's and today's partitions; it is also how far back the chat can search by date |
-| `FirstRunLookbackHours` | 24 | how many hours of history to read on the first run for a new source |
+| `FirstRunLookbackHours` | 24 | how many hours of history to read on the first run for a new source; after an outage a known source reads its gap only `RetentionDays` back, because older posts would be deleted anyway |
 
 ### Where the defaults live
 

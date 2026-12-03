@@ -138,6 +138,36 @@ public class CollectorJobTests
         Assert.Contains("@news: queue down", Assert.Single(_notifier.Sent));
     }
 
+    [Fact]
+    public async Task Queues_the_posts_of_all_sources_in_one_write_after_reading_them()
+    {
+        var reader = new FakeSourceReader(new() { ["news"] = Channel("news", 1), ["tech"] = Channel("tech", 5, 6) });
+        var cursors = new FakeSourceCursors();
+
+        await CreateJob("news,tech", reader, cursors).RunAsync(CancellationToken.None);
+
+        Assert.Equal(1, _queue.Writes);
+        Assert.Equal(["news_1", "tech_5", "tech_6"], _queue.Enqueued.Select(r => r.RowKey));
+        Assert.Equal(1, cursors.Values["news"]);
+        Assert.Equal(6, cursors.Values["tech"]);
+    }
+
+    [Fact]
+    public async Task A_failed_queue_write_leaves_the_cursors_of_every_source_and_reports_each()
+    {
+        _queue = new FakePostQueue { Failure = new InvalidOperationException("queue down") };
+        var reader = new FakeSourceReader(new() { ["news"] = Channel("news", 1), ["tech"] = Channel("tech", 5) });
+        var cursors = new FakeSourceCursors(new() { ["news"] = 0, ["tech"] = 4 });
+
+        await CreateJob("news,tech", reader, cursors).RunAsync(CancellationToken.None);
+
+        Assert.Equal(0, cursors.Values["news"]);
+        Assert.Equal(4, cursors.Values["tech"]);
+        var report = Assert.Single(_notifier.Sent);
+        Assert.Contains("@news: queue down", report);
+        Assert.Contains("@tech: queue down", report);
+    }
+
     private static Func<int, SourceBatch> Quiet(string username, int lastPostId) =>
         _ => new SourceBatch(new SourceInfo(username, SourceType.Channel), [], lastPostId);
 

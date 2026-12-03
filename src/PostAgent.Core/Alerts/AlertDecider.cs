@@ -30,7 +30,7 @@ public sealed class AlertDecider(
         {
             var current = await posts.GetAsync(scored.Select(p => p.ToRef()), ct);
             // A group post is alerted only inside the alert window, so a post alerted within the cooldown was published within both.
-            var recent = await posts.GetSinceAsync(now.AddHours(-(settings.AlertWindowHours + settings.AlertCooldownHours)), now, ct);
+            var recent = await posts.GetSinceAsync(now.AddHours(-(settings.AlertWindowHours + settings.AlertCooldownHours)), now, PostFields.Metadata, ct);
             var group = AlertSelector.SelectGroup(current, recent, settings, now);
             var watched = AlertSelector.SelectWatched(current.Except(group), settings.WatchList, vectors, settings, now);
             await PublishAsync(group, watched, now, ct);
@@ -48,7 +48,7 @@ public sealed class AlertDecider(
 
         await using (await decisionLock.AcquireAsync(ct))
         {
-            var recent = await posts.GetSinceAsync(now - AlertSelector.WatchWindow, now, ct);
+            var recent = await posts.GetSinceAsync(now - AlertSelector.WatchWindow, now, PostFields.All, ct);
             var watched = AlertSelector.SelectWatched(recent, [phrase], new Dictionary<string, float[]> { [phrase] = vector }, settings, now);
             await PublishAsync([], watched, now, ct);
         }

@@ -8,12 +8,17 @@ namespace PostAgent.Scoring.Infrastructure;
 
 public sealed class PostScorer(IChatClient chat, IPromptProvider prompts, IFeedbackStore feedback, IEffectiveOptions options, ILogger<PostScorer> log) : IPostScorer
 {
+    // One scored post is about 150 tokens (topic, reason, score); the rest is room for low-effort reasoning.
+    private const int BaseOutputTokens = 1000;
+    private const int OutputTokensPerPost = 300;
+
     public async Task<IReadOnlyList<string>> ScoreAsync(IReadOnlyList<PostEntity> posts, CancellationToken ct)
     {
         var userMessage = await FeedbackBlockAsync(ct) is { Length: > 0 } block
             ? block + "\n\n" + ToUserMessage(posts)
             : ToUserMessage(posts);
-        var scored = await chat.AskAsync<ScoredPosts>(await prompts.GetAsync("scoring.md", ct), userMessage, ct);
+        var scored = await chat.AskAsync<ScoredPosts>(
+            await prompts.GetAsync("scoring.md", ct), userMessage, BaseOutputTokens + OutputTokensPerPost * posts.Count, ct);
         return ScoreApplier.Apply(posts, scored.Posts);
     }
 

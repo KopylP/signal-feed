@@ -43,14 +43,12 @@ public sealed class PostRepository(TableServiceClient tables, ILogger<PostReposi
         return posts;
     }
 
-    public async Task<IReadOnlyList<PostEntity>> GetSinceAsync(DateTimeOffset since, DateTimeOffset now, CancellationToken ct)
+    public async Task<IReadOnlyList<PostEntity>> GetSinceAsync(DateTimeOffset since, DateTimeOffset now, PostFields fields, CancellationToken ct)
     {
         var (from, to) = (PostEntity.PartitionFor(since), PostEntity.PartitionFor(now));
-        var posts = await _posts
-            .QueryAsync<PostEntity>(TableClient.CreateQueryFilter($"PartitionKey ge {from} and PartitionKey le {to}"), cancellationToken: ct)
-            .ToListAsync(ct);
-
-        return posts.Where(p => p.PublishedAt >= since).ToList();
+        // The partitions bound the scan to whole days; PublishedAt cuts the first day down on the server, not after the download.
+        var filter = TableClient.CreateQueryFilter($"PartitionKey ge {from} and PartitionKey le {to} and PublishedAt ge {since}");
+        return await _posts.QueryAsync<PostEntity>(filter, select: PostColumns.For(fields), cancellationToken: ct).ToListAsync(ct);
     }
 
     public Task SaveEmbeddingsAsync(IEnumerable<PostEntity> posts, CancellationToken ct) =>

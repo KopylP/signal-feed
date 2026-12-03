@@ -31,10 +31,17 @@ public sealed class FakeTableClient : TableClient
 
     public IReadOnlyList<string> RowKeys => _rows.Keys.Select(k => k.Row).ToList();
 
+    // The last query's filter and $select, recorded only.
+    public string? LastFilter { get; private set; }
+    public IReadOnlyList<string>? LastSelect { get; private set; }
+
     // The filter is ignored: the tests that query keep every row in the partition they ask for.
     public override AsyncPageable<T> QueryAsync<T>(
-        string? filter = null, int? maxPerPage = null, IEnumerable<string>? select = null, CancellationToken cancellationToken = default) =>
-        AsyncPageable<T>.FromPages([Page<T>.FromValues(_rows.Values.Cast<T>().ToList(), null, new EmptyResponse())]);
+        string? filter = null, int? maxPerPage = null, IEnumerable<string>? select = null, CancellationToken cancellationToken = default)
+    {
+        (LastFilter, LastSelect) = (filter, select?.ToList());
+        return AsyncPageable<T>.FromPages([Page<T>.FromValues(_rows.Values.Cast<T>().ToList(), null, new EmptyResponse())]);
+    }
 
     public override Task<Response> AddEntityAsync<T>(T entity, CancellationToken cancellationToken = default)
     {
