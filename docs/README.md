@@ -14,6 +14,7 @@ The documentation has two parts, written for two kinds of reader. Pick the one t
 | Change the code | [Developer Guide: code structure](developer-guide/code-structure.md) | Developer |
 | Build and test on my machine | [Developer Guide: local development](developer-guide/local-development.md) | Developer |
 | Work with pipelines, releases and rollback | [Developer Guide: CI/CD](developer-guide/ci-cd.md) | Developer |
+| See who may do what in Azure, and change it | [Developer Guide: identity and access](developer-guide/identity-and-access.md) | Owner, developer |
 | Learn why something was decided | [Architecture decision records](adr/README.md) | Developer |
 
 ## User Guide
@@ -36,5 +37,6 @@ Explains how the system is built and how to work on it.
 2. [Code structure](developer-guide/code-structure.md): folders by feature, libraries, how to add a feature.
 3. [Local development](developer-guide/local-development.md): run with Azurite, tests, formatting.
 4. [CI/CD](developer-guide/ci-cd.md): GitHub Actions, OIDC, the infra workflow, releases, rollback.
+5. [Identity and access](developer-guide/identity-and-access.md): the platform and workload layers, who holds which role, the ABAC condition, setup and migration.
 
 The rules for contributors (and for Claude Code) live in the `CLAUDE.md` files next to the code they cover.

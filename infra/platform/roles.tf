@@ -52,9 +52,13 @@ data "azurerm_role_definition" "workload_assignable" {
 locals {
   assignable_role_ids    = join(", ", sort([for role in data.azurerm_role_definition.workload_assignable : basename(role.id)]))
   pipeline_principal_ids = join(", ", sort([for sp in azuread_service_principal.pipeline : sp.object_id]))
+  # Every group this layer creates (identities.tf). A new group is added here too, so the workload layer may grant it roles.
+  platform_group_ids = join(", ", sort([azuread_group.operators.object_id]))
 
-  # Attribute-based condition on "Role Based Access Control Administrator": creating or deleting a role assignment is allowed only
-  # for a role in the list above and only for a principal that is not one of the pipelines.
+  # ABAC (attribute-based) condition on "Role Based Access Control Administrator". Creating a role assignment is allowed only for a role
+  # in the list above, and only to a group of this layer or to a service principal (the function's managed identity, whose id is
+  # unknown here) that is not one of the pipelines: never to a person, another group or a pipeline itself. Deleting one is allowed
+  # for the listed roles to anyone but the pipelines, so that the workload layer can remove what it granted earlier.
   role_assignment_condition = <<-EOT
     (
      (
@@ -64,7 +68,15 @@ locals {
      (
       @Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {${local.assignable_role_ids}}
       AND
-      @Request[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAllValues:GuidNotEquals {${local.pipeline_principal_ids}}
+      (
+       @Request[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAnyValues:GuidEquals {${local.platform_group_ids}}
+       OR
+       (
+        @Request[Microsoft.Authorization/roleAssignments:PrincipalType] ForAnyOfAnyValues:StringEqualsIgnoreCase {'ServicePrincipal'}
+        AND
+        @Request[Microsoft.Authorization/roleAssignments:PrincipalId] ForAnyOfAllValues:GuidNotEquals {${local.pipeline_principal_ids}}
+       )
+      )
      )
     )
     AND
@@ -112,8 +124,16 @@ resource "azurerm_role_assignment" "infra_session_key" {
 
 # Reads and writes the workload state. No other storage data role: the app's blobs, tables and queues stay out of reach.
 resource "azurerm_role_assignment" "infra_state" {
-  scope                = azurerm_storage_account.state.id
+  scope                = local.state_container_scope
   role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = azuread_service_principal.pipeline["infra"].object_id
+  principal_type       = "ServicePrincipal"
+}
+
+# Reads this layer's outputs (terraform_remote_state in infra/platform.tf), never writes them.
+resource "azurerm_role_assignment" "infra_platform_state" {
+  scope                = local.platform_state_container_scope
+  role_definition_name = "Storage Blob Data Reader"
   principal_id         = azuread_service_principal.pipeline["infra"].object_id
   principal_type       = "ServicePrincipal"
 }
@@ -138,7 +158,7 @@ resource "azurerm_role_assignment" "operators_session_key" {
   principal_type     = "Group"
 }
 
-# Running either layer locally against the remote state.
+# Running either layer locally against the remote state (both containers).
 resource "azurerm_role_assignment" "operators_state" {
   scope                = azurerm_storage_account.state.id
   role_definition_name = "Storage Blob Data Contributor"

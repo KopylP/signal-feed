@@ -57,8 +57,21 @@ resource "azurerm_storage_account" "state" {
   }
 }
 
+# One container per layer, so that the infra pipeline can write its own state but only read this layer's: it cannot rewrite
+# what the Owner applies. Role assignments are scoped to a container by its Resource Manager ID (locals below).
 resource "azurerm_storage_container" "state" {
   name                  = var.state_container_name
   storage_account_id    = azurerm_storage_account.state.id
   container_access_type = "private"
+}
+
+resource "azurerm_storage_container" "platform_state" {
+  name                  = var.platform_state_container_name
+  storage_account_id    = azurerm_storage_account.state.id
+  container_access_type = "private"
+}
+
+locals {
+  state_container_scope          = "${azurerm_storage_account.state.id}/blobServices/default/containers/${azurerm_storage_container.state.name}"
+  platform_state_container_scope = "${azurerm_storage_account.state.id}/blobServices/default/containers/${azurerm_storage_container.platform_state.name}"
 }

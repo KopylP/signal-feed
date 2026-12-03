@@ -17,9 +17,21 @@ variable "dotnet_version" {
   default     = "10.0"
 }
 
-variable "operators_group_object_id" {
-  description = "Object ID of the operators group: the output operators_group_object_id of infra/platform/. Its members get access to secrets, the session blob and key, the ChatBinding table and the run-now queue."
+variable "state_resource_group_name" {
+  description = "Resource group of the Terraform state storage: the output state_resource_group_name of infra/platform/."
   type        = string
+  default     = "rg-tfstate"
+}
+
+variable "state_storage_account_name" {
+  description = "Terraform state storage account: the output state_storage_account_name of infra/platform/. This layer reads the platform's outputs from it."
+  type        = string
+}
+
+variable "platform_state_container" {
+  description = "Container of the platform layer's state: the output platform_state_container_name of infra/platform/."
+  type        = string
+  default     = "tfstate-platform"
 }
 
 variable "budget_alert_email" {

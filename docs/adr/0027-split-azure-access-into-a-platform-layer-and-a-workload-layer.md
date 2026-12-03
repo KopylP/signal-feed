@@ -29,7 +29,9 @@ We split Azure access into two Terraform layers with separate state, identity an
   - a custom role that manages the session key but cannot use it;
   - every role the pipelines hold.
 - **Workload layer** (`infra/`), applied by the `infra` workflow after an approval in its GitHub Environment. It creates the resources inside the group and grants roles only to the function's identity and the operators group.
-  The grant is fenced by an ABAC condition on the pipeline's RBAC Administrator role: only an allow-list of data roles, never to the pipeline identities themselves.
+  - The grant is fenced by an ABAC condition on the pipeline's RBAC Administrator role. It allows only an allow-list of data roles, and only to a group the platform layer created or to a service principal that is not a pipeline: never to a person and never to the pipelines themselves.
+  - The workload layer learns the groups from the platform layer's outputs (`terraform_remote_state`), so the infra identity needs no rights in Entra ID.
+  - The two states live in separate containers. The infra identity writes its own state and may only read the platform's.
 - **Deploy** uses its own identity, which holds only Website Contributor on the resource group.
 
 ## Options considered
@@ -37,6 +39,7 @@ We split Azure access into two Terraform layers with separate state, identity an
 - **Keep one identity and narrow its roles**: less setup, but the deploy that runs on every push would still carry Terraform's rights, and Terraform cannot narrow the roles of the identity it runs as.
 - **Two identities created by hand with `az` commands**: closes the gap, but the roles, the custom role and the ABAC condition would live in a shell snippet that drifts and is hard to review.
 - **Platform and workload layers in Terraform (chosen)**: every right is code that goes through a pull request. A new kind of role needs a platform change that only the Owner applies, and a pipeline can never grant itself anything.
+- **Let the infra identity read groups in Entra ID (Microsoft Graph `Group.Read.All`)**: no copied ids, but it is a tenant-wide permission that needs admin consent and reaches far beyond the resource group, only to look up one id. Rejected for remote state.
 - **GitHub Environments created by Terraform (`integrations/github`)**: reproducible, but needs a GitHub token with admin rights on the repository, one more powerful secret for two objects that rarely change. They are created by hand, with the steps in `docs/developer-guide/ci-cd.md`.
 
 ## Consequences

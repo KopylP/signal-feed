@@ -37,7 +37,7 @@ A hook in `.claude/hooks/` blocks committing secret, state and local-settings fi
 dotnet restore && dotnet build -c Release --no-restore   # build; warnings are errors
 dotnet test -c Release                                    # all tests
 dotnet format --verify-no-changes --no-restore            # formatting (.editorconfig); the build job fixes it on a PR and only verifies on main
-terraform -chdir=infra fmt -check && terraform -chdir=infra validate   # after init -backend=false
+terraform -chdir=infra fmt -check -recursive && terraform -chdir=infra validate && terraform -chdir=infra/platform validate   # after init -backend=false in both
 ```
 
 Build and tests must pass before you finish a task.

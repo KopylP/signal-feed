@@ -20,8 +20,9 @@ output "subscription_id" {
   value       = data.azurerm_client_config.current.subscription_id
 }
 
+# Read by the workload layer through terraform_remote_state (infra/platform.tf); renaming an output breaks it.
 output "operators_group_object_id" {
-  description = "operators_group_object_id of the workload layer (TF_OPERATORS_GROUP_OBJECT_ID)."
+  description = "The operators group; the workload layer grants it the data roles people need."
   value       = azuread_group.operators.object_id
 }
 
@@ -41,6 +42,11 @@ output "state_storage_account_name" {
 }
 
 output "state_container_name" {
-  description = "TFSTATE_CONTAINER."
+  description = "TFSTATE_CONTAINER: the workload layer's state."
   value       = azurerm_storage_container.state.name
+}
+
+output "platform_state_container_name" {
+  description = "Container of this layer's state, read by the workload layer (platform_state_container)."
+  value       = azurerm_storage_container.platform_state.name
 }

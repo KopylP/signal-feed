@@ -37,7 +37,9 @@ jobs:
       # Terraform variables (infra/variables.tf). Non-secret ones live in GitHub Variables. Personal data (email, phone, api_id, chat id)
       # lives in GitHub Secrets, because this repository is public and variable values are not masked in the logs.
       TF_VAR_name_prefix: ${{ vars.TF_NAME_PREFIX || 'signalfeed' }}
-      TF_VAR_operators_group_object_id: ${{ vars.TF_OPERATORS_GROUP_OBJECT_ID }}
+      # Where the platform layer's state is: this layer reads its outputs (infra/platform.tf). The same account holds this layer's state.
+      TF_VAR_state_resource_group_name: ${{ vars.TFSTATE_RESOURCE_GROUP }}
+      TF_VAR_state_storage_account_name: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
       TF_VAR_budget_alert_email: ${{ secrets.TF_BUDGET_ALERT_EMAIL }}
       TF_VAR_alert_sources: ${{ vars.TF_ALERT_SOURCES }}
       TF_VAR_telegram_api_id: ${{ secrets.TF_TELEGRAM_API_ID }}

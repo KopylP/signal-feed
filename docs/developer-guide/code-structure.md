@@ -67,8 +67,10 @@ src/TgLogin/               Telegram sign-in from a terminal (first installation;
 tools/                     run-now.cs, a file-based app (`dotnet run tools/run-now.cs`) that starts a job through the queue
 tests/PostAgent.Tests/     xUnit, same folders; Fakes/ holds the fake dependencies for function tests
 Directory.Packages.props   versions of all NuGet packages in one place
-infra/                     Terraform: storage, keyvault, function, monitoring, roles, budget
-                           (main.tf: resource group and names; variables, outputs, providers)
+infra/                     Terraform, workload layer: storage, keyvault, function, monitoring, roles, budget
+                           (main.tf: names and the resource group it reads; platform.tf: the platform's outputs; variables, outputs, providers)
+infra/platform/            Terraform, platform layer, applied by the Owner: resource groups, state storage, pipeline identities,
+                           the operators group, the Session Key Manager role, the pipelines' roles (ADR-0027)
 prompts/                   the editable briefs scoring.md (scoring), digest.md (digest summary), chat.md (chat about the digest) and profile.md (shared by scoring and digest), and the fixed <name>.contract.md of each prompt (ADR-0026)
 docs/                      this documentation (user-guide, developer-guide, adr)
 .claude/                   project skills and the commit guard hook

@@ -48,7 +48,13 @@ variable "state_storage_account_name" {
 }
 
 variable "state_container_name" {
-  description = "Blob container that holds the state files of both layers."
+  description = "Blob container of the workload layer's state (infra/). The infra pipeline may read and write it."
   type        = string
   default     = "tfstate"
+}
+
+variable "platform_state_container_name" {
+  description = "Blob container of this layer's state. Only the operators write it; the infra pipeline may only read it (the workload layer reads its outputs)."
+  type        = string
+  default     = "tfstate-platform"
 }

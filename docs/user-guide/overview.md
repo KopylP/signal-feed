@@ -21,7 +21,7 @@ The agent runs by itself in your own Azure subscription. Nothing is shared with 
 
 | Need | Why |
 |---|---|
-| An Azure subscription | The agent runs on Azure Functions and keeps its data in Azure Storage |
+| An Azure subscription where you are Owner | The agent runs on Azure Functions and keeps its data in Azure Storage; Owner is needed to set up who may do what ([installation, step 2](installation.md#step-2-create-the-azure-resources)) |
 | An OpenAI API key | Posts are scored and summarized with an OpenAI model |
 | A Telegram bot (from `@BotFather`) | The bot delivers the digest and alerts to you |
 | A separate Telegram account | The agent reads channels and groups as this account (do not use your main one) |

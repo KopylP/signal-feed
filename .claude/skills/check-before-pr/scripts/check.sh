@@ -17,12 +17,14 @@ dotnet test -c Release --no-build -v q || fail=1
 if printf '%s\n' "$changed" | grep -q '^infra/'; then
   step "terraform fmt + validate"
   terraform -chdir=infra fmt -check -recursive || { echo "fmt: FAILED"; fail=1; }
-  if terraform -chdir=infra init -backend=false -input=false > /dev/null; then
-    terraform -chdir=infra validate || fail=1
-  else
-    echo "init FAILED, so validate was NOT run (is registry.terraform.io reachable?)"
-    fail=1
-  fi
+  for layer in infra infra/platform; do
+    if terraform -chdir=$layer init -backend=false -input=false > /dev/null; then
+      terraform -chdir=$layer validate || fail=1
+    else
+      echo "$layer: init FAILED, so validate was NOT run (is registry.terraform.io reachable?)"
+      fail=1
+    fi
+  done
 else
   step "terraform (skipped: infra/ unchanged)"
 fi

@@ -42,6 +42,8 @@ resource "azuread_application_federated_identity_credential" "pipeline" {
 
 # People get their access through this group, never one by one: adding or removing someone changes the membership, not the roles.
 # The workload layer grants the group its data roles (infra/roles.tf); this layer grants it the session key and the state.
+# Groups are created and filled only here: the pipelines have no rights in Entra ID. A new group also goes into platform_group_ids
+# (roles.tf) and into an output, so that the workload layer may grant it roles.
 resource "azuread_group" "operators" {
   display_name     = "sg-${var.name_prefix}-operators"
   description      = "Operators of Signal Feed: secrets, TgLogin, run-now, the session key and local Terraform runs."

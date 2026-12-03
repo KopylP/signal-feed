@@ -118,7 +118,7 @@ The jobs are `collect`, `digest`, `alert` and `daily-summary` (the last one also
 
 ```bash
 az functionapp config appsettings set -g <rg> -n <function-app> --settings ManualRunsEnabled=true   # restarts the app
-az login   # your account needs "Storage Queue Data Contributor" on the storage account (granted by Terraform to deployer_object_id)
+az login   # your account needs "Storage Queue Data Contributor" on the storage account (Terraform grants it to the operators group)
 export AZURE_TOKEN_CREDENTIALS=AzureCliCredential   # use only your az login; without it the credential lookup can hang on some machines
 dotnet run tools/run-now.cs -- digest --storage <storage-account-name>
 az functionapp config appsettings set -g <rg> -n <function-app> --settings ManualRunsEnabled=false
@@ -189,4 +189,4 @@ az keyvault key list-versions --vault-name $KV --name tg-session --query "[?kid!
 ```
 
 If the session cannot be read afterwards (a collection fails with a Key Vault error), sign in again with `/login`: a new session is written with the current version.
-Your account needs "Key Vault Crypto Officer" on the vault for these commands; `terraform apply` grants it to whoever runs Terraform.
+Your account needs the "Session Key Manager" role, which the platform layer grants to the operators group: it rotates and disables key versions but cannot unwrap.

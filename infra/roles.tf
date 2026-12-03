@@ -34,7 +34,7 @@ resource "azurerm_role_assignment" "operators" {
   for_each             = local.operator_roles
   scope                = each.value.scope
   role_definition_name = each.value.role
-  principal_id         = var.operators_group_object_id
+  principal_id         = local.operators_group_object_id
   principal_type       = "Group"
 }
 
