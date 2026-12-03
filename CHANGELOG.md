@@ -8,6 +8,24 @@ Each pull request adds one section named by a random word, `## [falcon] - 2026-1
 The structure, categories and templates are in the `write-changelog` skill (`.claude/skills/write-changelog/SKILL.md`).
 Categories, in order: Setup required, Contract changes, Added, Logic, Improved, Fixed, Security, Removed / Deprecated, Dependencies.
 
+## [coral] - 2026-12-03
+
+### Setup required
+- **Platform layer apply**: required, to rename the role and remove the import permission
+  - Where: the subscription Owner's machine, `terraform apply` in `infra/platform/`
+  - Value: none; the plan shows the role `Session Key Manager (<prefix>)` updated in place to `Key Vault Key Lifecycle Manager (<prefix>)`, and the moved resource address. Its assignments to the infra pipeline and the operators group stay
+  - Apply: any time; nothing in the app or the workflows depends on it
+
+### Contract changes
+- **Azure: the custom key role** (compatible)
+  - Before: `Session Key Manager (<prefix>)`, which could also import a key
+  - After: `Key Vault Key Lifecycle Manager (<prefix>)`: create, rotate and delete keys, never use, back up, release or import them
+  - Affects: scripts or portal views that look the role up by its old name
+  - Migration: none; the role keeps its id
+
+### Security
+- The infra pipeline and the operators can no longer import a key into Key Vault, so nobody can install a session key whose private part they know.
+
 ## [v2026.12.03.150-dolphin] - 2026-12-03
 
 ### Setup required

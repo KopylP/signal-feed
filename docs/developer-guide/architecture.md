@@ -127,15 +127,15 @@ Access is split into two Terraform layers ([ADR-0027](../adr/0027-split-azure-ac
   - the resource group and the state storage;
   - one identity per pipeline, each trusting one GitHub Environment;
   - the operators group;
-  - a Session Key Manager role that manages the session key but cannot use it;
+  - a Key Vault Key Lifecycle Manager role that manages keys but cannot use them;
   - every role the pipelines hold.
 - The **workload layer** (`infra/roles.tf`) grants roles only to the function's identity and the operators group, inside an ABAC condition.
 
 | Principal | Holds, in short |
 |---|---|
 | Function App (system-assigned) | Storage Blob Data Owner, Queue and Table Data Contributor; Key Vault Secrets User; Crypto Service Encryption User on the `tg-session` key |
-| Operators group `sg-<prefix>-operators` | Key Vault Secrets Officer; Blob, Table and Queue Data Contributor; Crypto Service Encryption User on the key; Session Key Manager; the state storage |
-| `<prefix>-github-infra` (the `infra` workflow) | Contributor, fenced RBAC Administrator and Session Key Manager on the resource group; its own state; read-only on the platform's state. No app data |
+| Operators group `sg-<prefix>-operators` | Key Vault Secrets Officer; Blob, Table and Queue Data Contributor; Crypto Service Encryption User on the key; Key Vault Key Lifecycle Manager; the state storage |
+| `<prefix>-github-infra` (the `infra` workflow) | Contributor, fenced RBAC Administrator and Key Vault Key Lifecycle Manager on the resource group; its own state; read-only on the platform's state. No app data |
 | `<prefix>-github-deploy` (the code deploy) | Website Contributor on the resource group |
 
 Every role, its scope and who grants it, with diagrams: [identity and access](identity-and-access.md).

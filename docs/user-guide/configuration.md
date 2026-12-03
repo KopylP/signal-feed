@@ -190,4 +190,4 @@ az keyvault key list-versions --vault-name $KV --name tg-session --query "[?kid!
 ```
 
 If the session cannot be read afterwards (a collection fails with a Key Vault error), sign in again with `/login`: a new session is written with the current version.
-Your account needs the "Session Key Manager" role, which the platform layer grants to the operators group: it rotates and disables key versions but cannot unwrap.
+Your account needs the "Key Vault Key Lifecycle Manager" role, which the platform layer grants to the operators group: it rotates and disables key versions but cannot unwrap.

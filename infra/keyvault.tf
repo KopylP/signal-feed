@@ -19,7 +19,7 @@ locals {
 # The key that encrypts the Telegram session and the sign-in in progress (ADR-0017). Key Vault generates it and the private
 # part never leaves the vault, so nothing secret reaches the state. The app only wraps and unwraps data keys with it.
 # Deleting it makes the stored session unreadable: sign in again with /login or TgLogin.
-# Whoever runs Terraform creates and rotates it with "Session Key Manager" (infra/platform/roles.tf), a role that cannot unwrap.
+# Whoever runs Terraform creates and rotates it with "Key Vault Key Lifecycle Manager" (infra/platform/roles.tf), a role that cannot use it.
 resource "azurerm_key_vault_key" "session" {
   name         = "tg-session"
   key_vault_id = azurerm_key_vault.main.id
