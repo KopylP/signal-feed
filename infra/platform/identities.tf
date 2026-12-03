@@ -36,7 +36,7 @@ resource "azuread_application_federated_identity_credential" "pipeline" {
   display_name   = "github-${each.value.environment}"
   description    = "GitHub Actions jobs of ${var.github_repository} in the ${each.value.environment} environment."
   issuer         = "https://token.actions.githubusercontent.com"
-  subject        = "repo:${var.github_repository}:environment:${each.value.environment}"
+  subject        = "${var.github_subject_prefix != "" ? var.github_subject_prefix : "repo:${var.github_repository}"}:environment:${each.value.environment}"
   audiences      = ["api://AzureADTokenExchange"]
 }
 

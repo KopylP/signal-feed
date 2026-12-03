@@ -9,3 +9,6 @@ operator_object_ids = ["00000000-0000-0000-0000-000000000000"] # yourself: az ad
 # Optional, the same values as in infra/terraform.tfvars:
 # location    = "westeurope"
 # name_prefix = "signalfeed"
+
+# Only when the repository uses immutable OIDC subjects (the sub_claim_prefix of gh api repos/<owner>/<repo>/actions/oidc/customization/sub):
+# github_subject_prefix = "repo:<owner>@<owner-id>/<repo>@<repo-id>"

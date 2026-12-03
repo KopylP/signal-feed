@@ -25,6 +25,12 @@ variable "github_repository" {
   }
 }
 
+variable "github_subject_prefix" {
+  description = "The repository part of the OIDC subject when the repository uses immutable subjects (owner@id/name@id, see the sub_claim_prefix from `gh api repos/<owner>/<repo>/actions/oidc/customization/sub`). Empty: repo:<github_repository>."
+  type        = string
+  default     = ""
+}
+
 variable "operator_object_ids" {
   description = "Object IDs of the people in the operators group, yourself included (az ad signed-in-user show --query id -o tsv). The group gets the data roles people need: secrets, TgLogin, run-now."
   type        = list(string)
