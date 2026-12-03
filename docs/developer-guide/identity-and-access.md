@@ -100,7 +100,7 @@ You need Owner on the subscription and the right to create App Registrations and
    ```bash
    az login && export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
    cd infra/platform
-   cp terraform.tfvars.example terraform.tfvars   # github_repository and operator_object_ids (yourself)
+   cp terraform.tfvars.example terraform.tfvars   # github_repository and operator_object_ids (yourself); github_subject_prefix only for a repository with immutable OIDC subjects
    terraform init && terraform apply
    ```
 2. **Move its state** to the storage it has just created. Copy `backend.tf.example` to `backend.tf`, put in the outputs `state_resource_group_name`, `state_storage_account_name` and `platform_state_container_name`, then run `terraform init -migrate-state`.

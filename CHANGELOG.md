@@ -11,6 +11,7 @@ Categories, in order: Setup required, Contract changes, Added, Logic, Improved, 
 ## [maple] - 2026-12-03
 
 ### Setup required
+- **Immutable OIDC subjects**: a repository that uses them (`gh api repos/<owner>/<repo>/actions/oidc/customization/sub` shows `use_immutable_subject: true`) sets `github_subject_prefix` in `infra/platform/terraform.tfvars` to its `sub_claim_prefix` and applies the platform layer again, otherwise Azure rejects the pipelines' sign-in.
 - **Platform layer `infra/platform/`**: required, before the next `infra` run and the next code deploy
   - Where: applied by the subscription Owner from their own machine (`terraform apply` in `infra/platform/`), never by a pipeline
   - Value: `github_repository` and `operator_object_ids` (yourself) in `infra/platform/terraform.tfvars`; an existing installation also sets `state_resource_group_name` and `state_storage_account_name` to its state storage and imports it with the resource group
