@@ -8,10 +8,10 @@ namespace PostAgent.Tests.RunNow;
 public class RunNowFunctionTests
 {
     private readonly FakeJob _digest = new("digest");
-    private readonly FakeJob _alert = new("alert");
+    private readonly FakeJob _dailySummary = new("daily-summary");
 
     private RunNowFunction CreateFunction(bool enabled = true, params FakeJob[] extra) =>
-        new([_digest, _alert, .. extra],
+        new([_digest, _dailySummary, .. extra],
             Microsoft.Extensions.Options.Options.Create(new AgentOptions { ManualRunsEnabled = enabled }),
             NullLogger<RunNowFunction>.Instance);
 
@@ -24,7 +24,7 @@ public class RunNowFunctionTests
         await CreateFunction().Run(message, CancellationToken.None);
 
         Assert.Equal(1, _digest.Runs);
-        Assert.Equal(0, _alert.Runs);
+        Assert.Equal(0, _dailySummary.Runs);
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public class RunNowFunctionTests
     {
         await CreateFunction().Run("nope", CancellationToken.None);
 
-        Assert.Equal(0, _digest.Runs + _alert.Runs);
+        Assert.Equal(0, _digest.Runs + _dailySummary.Runs);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class RunNowFunctionTests
     {
         await CreateFunction().Run(message, CancellationToken.None);
 
-        Assert.Equal(0, _digest.Runs + _alert.Runs);
+        Assert.Equal(0, _digest.Runs + _dailySummary.Runs);
     }
 
     [Fact]

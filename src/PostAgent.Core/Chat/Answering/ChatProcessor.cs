@@ -8,15 +8,23 @@ namespace PostAgent.Chat.Answering;
 // save can never lead to a repeated send (a repeat after a timeout duplicates a delivered Telegram message).
 public sealed class ChatProcessor(
     IChatStateStore store,
+    IChatTurnLock turnLock,
     IChatAgent agent,
     ChatDelivery delivery,
     SettingsProposalSender proposals,
     ILogger<ChatProcessor> log)
 {
-    // Another turn or a new digest can write while the model thinks. Retrying in this process is quick, a queue redelivery takes minutes.
+    // Under the turn lock only a new digest or /clear can write while the model thinks. Retrying here is quick, a queue redelivery takes minutes.
     private const int MaxAttempts = 3;
 
+    // The whole turn (load, ask, save, send) holds the chat's lock, so answers also go out in the order the questions came.
     public async Task HandleAsync(ChatRequest request, CancellationToken ct)
+    {
+        await using var turn = await turnLock.AcquireAsync(request.ChatId, ct);
+        await AnswerAsync(request, ct);
+    }
+
+    private async Task AnswerAsync(ChatRequest request, CancellationToken ct)
     {
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {

@@ -8,6 +8,7 @@ namespace PostAgent.Tests.Fakes;
 internal sealed class FakeSourceReader(Dictionary<string, Func<int, SourceBatch>> sources) : ISourceReader
 {
     public List<(string Username, int LastPostId)> Reads { get; } = [];
+    public bool Disposed { get; private set; }
 
     public Task<SourceBatch> ReadAsync(string username, int lastPostId, CancellationToken ct)
     {
@@ -15,8 +16,18 @@ internal sealed class FakeSourceReader(Dictionary<string, Func<int, SourceBatch>
         return Task.FromResult(sources[username](lastPostId));
     }
 
-    public void Dispose()
+    public void Dispose() => Disposed = true;
+}
+
+// Hands out the one fake reader and counts how often a run opened it.
+internal sealed class FakeSourceReaderFactory(FakeSourceReader reader) : ISourceReaderFactory
+{
+    public int Opened { get; private set; }
+
+    public ISourceReader Open()
     {
+        Opened++;
+        return reader;
     }
 }
 
@@ -41,6 +52,24 @@ internal sealed class FakeSourceCursors(Dictionary<string, int>? initial = null)
         }
 
         return Task.CompletedTask;
+    }
+}
+
+// Throttled runs per source; Failure makes the count fail.
+internal sealed class FakeSourceThrottles(Dictionary<string, int>? initial = null) : ISourceThrottles
+{
+    public Dictionary<string, int> Runs { get; } = initial ?? [];
+    public Exception? Failure { get; set; }
+
+    public Task<int> RecordAsync(string username, CancellationToken ct)
+    {
+        if (Failure is not null)
+        {
+            throw Failure;
+        }
+
+        Runs[username] = Runs.GetValueOrDefault(username) + 1;
+        return Task.FromResult(Runs[username]);
     }
 }
 
@@ -71,6 +100,9 @@ internal sealed class FakeSessionLock : ISessionLock
     public int Acquired { get; private set; }
     public int Released { get; private set; }
 
+    // Runs as the lock is released, to check what has already happened by then.
+    public Action? OnRelease { get; set; }
+
     public Task<IAsyncDisposable?> TryAcquireAsync(CancellationToken ct)
     {
         if (Busy)
@@ -86,6 +118,7 @@ internal sealed class FakeSessionLock : ISessionLock
     {
         public ValueTask DisposeAsync()
         {
+            owner.OnRelease?.Invoke();
             owner.Released++;
             return ValueTask.CompletedTask;
         }

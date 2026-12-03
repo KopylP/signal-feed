@@ -19,8 +19,8 @@ and `Shared/` never depends on a feature (an architecture test enforces this). T
 
 ```
 src/PostAgent.Core/                (the function classes of a feature, e.g. Chat/ChatFunction.cs, are in src/PostAgent.Functions/<same folder>/)
-├── Collecting/            collecting posts from Telegram (CollectorJob loops over sources; SourceCollector reads and stores one, queues the posts of all at once, then moves the cursors; ReadWindow: how far back a read goes)
-│   └── Infrastructure/    Telegram/ (channel and group reader, WTelegramClient, session in Blob), source read cursors
+├── Collecting/            collecting posts from Telegram (CollectorJob holds the session lock, opens one reader per run (ISourceReaderFactory) and closes it inside the lock, loops over sources and reports failures and long throttling (ISourceThrottles); SourceCollector reads and stores one, queues the posts of all at once, then moves the cursors; ReadWindow: how far back a read goes)
+│   └── Infrastructure/    the ChannelState row of a source (ChannelStateRow) and its writers SourceCursors and SourceThrottles; Telegram/ (channel and group reader, WTelegramClient, session in Blob, ChannelPeers: the saved id and access hash of each channel)
 ├── Deduplication/         the stage between collecting and scoring (ADR-0023, ADR-0024): PostDeduplicator (embed, drop near-duplicates, queue the rest to to-score), DuplicateFinder (no I/O), IDeduplicationLock
 │   └── Infrastructure/    BlobDeduplicationLock (the lease of settings/locks/deduplication.lock, waited for)
 ├── Scoring/               scoring posts: ScoringStage (score, save, ask IAlertDecider), IPostScorer
@@ -29,11 +29,11 @@ src/PostAgent.Core/                (the function classes of a feature, e.g. Chat
 │   └── Infrastructure/    AI summary and its response schema
 ├── Chat/                  questions about the digest, split by stage (ChatFunction is the queue trigger, ChatTexts the fixed replies)
 │   ├── Intake/            the webhook side: ChatInbox checks a message and queues it (ChatRequest, QuestionText adds a quote or reply)
-│   ├── Answering/         the queue side: ChatProcessor (ask, save, send), ChatDelivery (sends and splits), ChatReplyFormatter, SettingsProposalSender (a plan with its buttons)
+│   ├── Answering/         the queue side: ChatProcessor (ask, save, send, under IChatTurnLock: one turn per chat), ChatDelivery (sends and splits), ChatReplyFormatter, SettingsProposalSender (a plan with its buttons)
 │   ├── Agent/             the model side: IChatAgent and ChatAgent (Microsoft Agent Framework), ChatContext (the digest as data), ChatHistoryReducer, DataBlock, IChatDrafts and ChatDraftStream (the live preview of an answer)
 │   │   └── Tools/         every tool is one class (IChatTool), found by assembly scan, built for one ChatTurn; the propose tools (invasive, including propose_prompt_edit and propose_prompt_rewrite) only add to its ProposalPlan, the non-invasive ones (rate_post, add_watch, remove_watch, clear_context, save_memory, forget_memory) act at once (ADR-0021, ADR-0022), offer_choices sets the reply keyboard of the answer
 │   ├── Memory/            the reader memory (ADR-0022): ReaderMemory (save, forget, the limit of 10, the move of the old profile), MemoryNoteFormat (file name and layout of a note), IReaderMemoryStore
-│   └── Infrastructure/    Azure and Telegram adapters: the queue, the conversation blob, the reader memory blobs (BlobReaderMemoryStore) and the draft sender (TelegramChatDrafts)
+│   └── Infrastructure/    Azure and Telegram adapters: the queue, the conversation blob, the turn lock (BlobChatTurnLock), the reader memory blobs (BlobReaderMemoryStore) and the draft sender (TelegramChatDrafts)
 ├── Stats/                 /stats: StatsInbox (a handler: no model call), StatsReport (the sums), StatsMessage (the text)
 ├── Alerts/                alerts (ADR-0024): AlertDecider (IAlertDecider: chooses under IAlertDecisionLock, marks, publishes AlertRequest to to-alert), AlertSelector (the rules, no I/O), AlertSender (sends and marks sent; AlertSenderFunction is the queue trigger), WatchMatcher (the word match)
 │   └── Infrastructure/    the to-alert queue, BlobAlertDecisionLock

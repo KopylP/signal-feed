@@ -43,6 +43,26 @@ public sealed class FakeTableClient : TableClient
         return AsyncPageable<T>.FromPages([Page<T>.FromValues(_rows.Values.Cast<T>().ToList(), null, new EmptyResponse())]);
     }
 
+    // Merge keeps the columns the write does not name, Replace drops them, as the service does. Only TableEntity rows can merge.
+    public override Task<Response> UpsertEntityAsync<T>(T entity, TableUpdateMode mode = TableUpdateMode.Merge, CancellationToken cancellationToken = default)
+    {
+        ITableEntity row = entity;
+        var key = (row.PartitionKey, row.RowKey);
+        if (mode == TableUpdateMode.Merge && _rows.GetValueOrDefault(key) is TableEntity existing && row is TableEntity update)
+        {
+            foreach (var (column, value) in update)
+            {
+                existing[column] = value;
+            }
+        }
+        else
+        {
+            _rows[key] = row;
+        }
+
+        return Task.FromResult<Response>(new EmptyResponse());
+    }
+
     public override Task<Response> AddEntityAsync<T>(T entity, CancellationToken cancellationToken = default)
     {
         ITableEntity row = entity;

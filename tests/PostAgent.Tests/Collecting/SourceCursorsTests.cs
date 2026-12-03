@@ -19,7 +19,7 @@ public class SourceCursorsTests
     public async Task Returns_the_stored_cursor_of_the_source()
     {
         var tables = new FakeTableServiceClient();
-        tables.Table(StorageNames.CursorsTable).Add(new TableEntity("source", "badseo") { ["LastPostId"] = 42 });
+        tables.Table(StorageNames.CursorsTable).Add(new TableEntity(ChannelStateRow.Partition, "badseo") { [ChannelStateRow.LastPostId] = 42 });
 
         Assert.Equal(42, await new SourceCursors(tables).GetLastPostIdAsync("badseo", CancellationToken.None));
     }

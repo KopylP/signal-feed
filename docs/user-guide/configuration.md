@@ -115,7 +115,7 @@ The buttons need the webhook to receive `callback_query` updates ([installation]
 ### Run a job now
 
 To test a job without waiting for its schedule, put its name into the `run-now` queue with [`tools/run-now.cs`](../../tools/run-now.cs).
-The jobs are `collect`, `digest`, `alert` and `daily-summary` (the last one also starts the cleanup, as the timer does). `digest` and `alert` send a real Telegram message and mark posts as sent, so the next scheduled run sees fewer posts.
+The jobs are `collect`, `digest` and `daily-summary` (the last one also starts the cleanup, as the timer does). `digest` sends a real Telegram message and marks posts as sent, so the next scheduled run sees fewer posts. Alerts have no job: the scorer decides them as posts are scored.
 
 ```bash
 az functionapp config appsettings set -g <rg> -n <function-app> --settings ManualRunsEnabled=true   # restarts the app

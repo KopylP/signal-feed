@@ -43,7 +43,7 @@ C# rules: root `CLAUDE.md`. Structure and the why behind each rule: `docs/develo
 
 ## Chat and delivery
 
-- `ChatProcessor`: ask the model, save with the blob ETag, then send. Never send before the save succeeds. A turn whose digest changed is dropped.
+- `ChatProcessor`: under `IChatTurnLock`, ask the model, save with the blob ETag, then send. Never send before the save succeeds. A turn whose digest changed is dropped.
 - One conversation blob per chat (`chat-state/<chat id>.json`); a digest replaces it, no history of old ones. `/clear` and `clear_context` drop the session, never the snapshot; an empty conversation never replaces a digest.
 - Dedupe updates by id sets (`ProcessedUpdateIds`, the menu's last 30), never a watermark. An unparsable queue message is dropped, not retried.
 - A draft (`ChatDraftStream`) is only a preview: its failure never fails or slows the answer.
@@ -55,8 +55,9 @@ C# rules: root `CLAUDE.md`. Structure and the why behind each rule: `docs/develo
 - A stage publishes to a queue only the messages its consumer will serve: the producer decides (the scorer chooses the alerts, `SettingsEditor` publishes only a new topic), the consumer acts; a consumer guard is a safety net for races, never the designed path (ADR-0024).
 - `Posts` is partitioned by day; new `PostEntity` fields are optional. `to-deduplicate` and `to-score` take only `New` posts. `run-now` works only with `ManualRunsEnabled` and is not retried.
 - Deduplication (ADR-0023) never holds scoring back: a failed embedding call passes the posts on without vectors. A duplicate is `Scored` with no score. The check and the save run under `IDeduplicationLock`, the model call outside it.
-- A lock across instances is `BlobLock` on its own blob, one per protected resource (the Telegram session, the duplicate check, the alert decision); never reuse another resource's lock blob.
-- Alerts (ADR-0024): `AlertDecider` marks (`AlertedAt`, `WatchAlertedAt`) before it publishes, under `IAlertDecisionLock`; `AlertSender` only sends and marks `Sent`. Topics are embedded only by `TopicFollower`.
+- A lock across instances is `BlobLock` on its own blob, one per protected resource (the Telegram session, the duplicate check, the alert decision, a chat's turns); never reuse another resource's lock blob.
+  Whatever uses the Telegram session (the reader, a sign-in client) is opened and disposed inside `ISessionLock`, never left to the DI scope.
+- Alerts (ADR-0024): `AlertDecider` marks (`AlertedAt`, `WatchAlertedAt`) before it publishes, under `IAlertDecisionLock`; `AlertSender` only sends, skips posts already `Sent`, drops a failed send and marks `Sent`. Topics are embedded only by `TopicFollower`.
 - Cleanup runs only from the request `DailySummaryJob` queues after a successful summary; a task never deletes a day after `SummarizedThrough`.
-- The digest marks posts sent after its last message (ADR-0009). `/digest` (`OnDemandDigest`) answers only the asking chat, marks nothing, never touches the conversation and never rethrows.
+- The digest fails (and its timer retries) only while nothing was delivered; after its first message, later parts, the marks and the conversation are best-effort. `/digest` (`OnDemandDigest`) answers only the asking chat, marks nothing, never touches the conversation and never rethrows.
 - Votes go only through `IFeedbackStore`; `rate_post` is refused while `FeedbackEnabled` is off. A feedback read error never fails scoring; a usage-record failure never touches the model call.

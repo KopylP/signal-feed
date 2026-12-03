@@ -15,6 +15,7 @@ public static class ChatServices
     public static IServiceCollection AddChat(this IServiceCollection services) =>
         services
             .AddSingleton<IChatStateStore, BlobChatStateStore>()
+            .AddSingleton<IChatTurnLock, BlobChatTurnLock>()
             .AddSingleton<IReaderMemoryStore, BlobReaderMemoryStore>()
             .AddSingleton<ReaderMemory>()
             .AddChatTools()

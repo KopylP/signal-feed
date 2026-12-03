@@ -39,16 +39,42 @@ public class AlertSenderTests
     }
 
     [Fact]
-    public async Task A_failed_send_marks_nothing_so_the_queue_retries_it()
+    public async Task A_failed_send_is_dropped_and_marks_nothing_so_the_digest_still_shows_the_posts()
     {
         var post = Post("w1");
         var repo = new InMemoryPostRepository(post);
         var failing = new RecordingNotifier { FailBroadcasts = true };
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new AlertSender(repo, failing, NullLogger<AlertSender>.Instance).SendAsync(Request(AlertKind.Topic, (post, "x")), CancellationToken.None));
+        await new AlertSender(repo, failing, NullLogger<AlertSender>.Instance).SendAsync(Request(AlertKind.Topic, (post, "x")), CancellationToken.None);
 
         Assert.Empty(repo.SentMarks);
+    }
+
+    [Fact]
+    public async Task Leaves_out_posts_already_sent_so_a_repeated_message_sends_nothing_twice()
+    {
+        var sent = Post("w1", status: PostStatus.Sent, source: "old");
+        var fresh = Post("w2", source: "new");
+        var notifier = new RecordingNotifier();
+
+        await new AlertSender(new InMemoryPostRepository(sent, fresh), notifier, NullLogger<AlertSender>.Instance)
+            .SendAsync(Request(AlertKind.Topic, (sent, "x"), (fresh, "x")), CancellationToken.None);
+
+        var text = Assert.Single(notifier.Sent);
+        Assert.Contains(fresh.Url, text);
+        Assert.DoesNotContain(sent.Url, text);
+    }
+
+    [Fact]
+    public async Task Sends_nothing_when_every_post_is_already_sent()
+    {
+        var sent = Post("w1", status: PostStatus.Sent);
+        var notifier = new RecordingNotifier();
+
+        await new AlertSender(new InMemoryPostRepository(sent), notifier, NullLogger<AlertSender>.Instance)
+            .SendAsync(Request(AlertKind.Group, (sent, null)), CancellationToken.None);
+
+        Assert.Empty(notifier.Sent);
     }
 
     [Fact]
@@ -81,9 +107,18 @@ public class AlertSenderTests
 
         var parsed = AlertRequest.Parse(request.ToMessage());
 
+        Assert.NotNull(parsed);
         Assert.Equal(AlertKind.Topic, parsed.Kind);
         Assert.Equal(request.Posts, parsed.Posts);
     }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("null")]
+    [InlineData("{\"Kind\":\"Group\",\"Posts\":[]}")]
+    [InlineData("{\"Kind\":\"Nope\",\"Posts\":[{\"PartitionKey\":\"p\",\"RowKey\":\"r\"}]}")]
+    public void An_unreadable_request_parses_to_null_so_it_is_dropped(string message) =>
+        Assert.Null(AlertRequest.Parse(message));
 
     [Fact]
     public void The_topic_message_escapes_the_topic_and_the_post()

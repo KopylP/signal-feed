@@ -15,13 +15,15 @@ public class ChatProcessorTests
 {
     private readonly InMemoryChatStateStore _state = new();
     private RecordingNotifier _notifier = new();
+    private readonly FakeChatTurnLock _turnLock = new();
 
     private static ReportSnapshot Report(string id = "r1") => new(id, Now, "Огляд", [], []);
 
     private static ChatRequest Request(long updateId, string text = "питання", string reportId = "r1", long chatId = TestData.ChatId) => new(updateId, text, reportId, chatId);
 
-    private ChatProcessor Create(FakeChatAgent agent) =>
-        new(_state, agent, new ChatDelivery(_notifier, new FakeTimeProvider(Now), NullLogger<ChatDelivery>.Instance), new PostAgent.Tests.SettingsMenu.MenuHarness().ProposalSender, NullLogger<ChatProcessor>.Instance);
+    private ChatProcessor Create(FakeChatAgent agent, ITelegramNotifier? notifier = null) =>
+        new(_state, _turnLock, agent, new ChatDelivery(notifier ?? _notifier, new FakeTimeProvider(Now), NullLogger<ChatDelivery>.Instance),
+            new PostAgent.Tests.SettingsMenu.MenuHarness().ProposalSender, NullLogger<ChatProcessor>.Instance);
 
     private async Task Started(string id = "r1") => await _state.StartNewAsync(TestData.ChatId, Report(id), CancellationToken.None);
 
@@ -36,6 +38,37 @@ public class ChatProcessorTests
         Assert.Equal(["відповідь на питання"], _notifier.Replies);
         Assert.Equal([10L], _state.Current?.ProcessedUpdateIds);
         Assert.NotNull(_state.Current?.Session);
+    }
+
+    [Fact]
+    public async Task Asks_saves_and_sends_while_holding_the_lock_of_the_chat_that_asked()
+    {
+        await Started();
+        var heldWhileAsking = false;
+        var agent = new FakeChatAgent(_ =>
+        {
+            heldWhileAsking = _turnLock.Acquired.Count == 1 && _turnLock.Released == 0;
+            return "відповідь";
+        });
+        int? repliesAtRelease = null;
+        _turnLock.OnRelease = () => repliesAtRelease = _notifier.Replies.Count;
+
+        await Create(agent).HandleAsync(Request(10), CancellationToken.None);
+
+        Assert.Equal([TestData.ChatId], _turnLock.Acquired);
+        Assert.True(heldWhileAsking);
+        Assert.Equal(1, repliesAtRelease);
+    }
+
+    [Fact]
+    public async Task Releases_the_lock_of_the_chat_when_the_model_fails()
+    {
+        await Started();
+        var agent = new FakeChatAgent((_, _) => throw new InvalidOperationException("model is down"));
+
+        await Create(agent).HandleAsync(Request(10), CancellationToken.None);
+
+        Assert.Equal(1, _turnLock.Released);
     }
 
     [Fact]
@@ -320,9 +353,7 @@ public class ChatProcessorTests
         await Started();
         var notifier = new TimingOutNotifier();
         var agent = new FakeChatAgent(_ => "відповідь");
-        var processor = new ChatProcessor(_state, agent, new ChatDelivery(notifier, new FakeTimeProvider(Now), NullLogger<ChatDelivery>.Instance), new PostAgent.Tests.SettingsMenu.MenuHarness().ProposalSender, NullLogger<ChatProcessor>.Instance);
-
-        await processor.HandleAsync(Request(10), CancellationToken.None);
+        await Create(agent, notifier).HandleAsync(Request(10), CancellationToken.None);
 
         Assert.Equal(1, notifier.Attempts);
         Assert.Equal(1, agent.Calls);

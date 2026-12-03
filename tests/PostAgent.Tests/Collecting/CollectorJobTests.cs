@@ -13,6 +13,9 @@ public class CollectorJobTests
     private FakePostQueue _queue = new();
     private readonly RecordingNotifier _notifier = new();
     private readonly FakeSessionLock _lock = new();
+    private readonly ImmediateTimeProvider _time = new();
+    private FakeSourceReaderFactory? _readers;
+    private FakeSourceThrottles _throttles = new();
     private FakeEffectiveOptions _effective = new(new AgentOptions());
 
     private InMemoryOverridesStore Overrides { get; } = new();
@@ -23,8 +26,9 @@ public class CollectorJobTests
         _effective = new FakeEffectiveOptions(app);
         var options = Microsoft.Extensions.Options.Options.Create(app);
         var editor = new SettingsEditor(Overrides, options, _effective, new OverridesChanges(options, DefaultPrompts.Library), new FakeTopicsToFollowQueue(), NullLogger<SettingsEditor>.Instance);
-        var collector = new SourceCollector(reader, _repo, cursors, _queue, editor, NullLogger<SourceCollector>.Instance);
-        return new(collector, _lock, _notifier, _effective, editor, cursors, NullLogger<CollectorJob>.Instance);
+        var collector = new SourceCollector(_repo, cursors, _queue, editor, NullLogger<SourceCollector>.Instance);
+        _readers = new FakeSourceReaderFactory(reader);
+        return new(_readers, collector, _lock, _notifier, _effective, editor, cursors, _throttles, _time, NullLogger<CollectorJob>.Instance);
     }
 
     private static Func<int, SourceBatch> Channel(string username, params int[] ids) =>
@@ -50,9 +54,31 @@ public class CollectorJobTests
 
         await CreateJob("news", reader, cursors).RunAsync(CancellationToken.None);
 
-        Assert.Empty(reader.Reads);
+        Assert.Equal(0, _readers?.Opened);
         Assert.Empty(cursors.Values);
         Assert.Empty(_notifier.Sent);
+    }
+
+    [Fact]
+    public async Task Closes_the_telegram_reader_before_the_session_lock_is_released()
+    {
+        var reader = new FakeSourceReader(new() { ["news"] = Channel("news", 1) });
+        bool? closedAtRelease = null;
+        _lock.OnRelease = () => closedAtRelease = reader.Disposed;
+
+        await CreateJob("news", reader, new FakeSourceCursors()).RunAsync(CancellationToken.None);
+
+        Assert.True(closedAtRelease);
+    }
+
+    [Fact]
+    public async Task Pauses_between_sources_through_the_time_provider()
+    {
+        var reader = new FakeSourceReader(new() { ["a"] = Channel("a", 1), ["b"] = Channel("b", 1), ["c"] = Channel("c", 1) });
+
+        await CreateJob("a,b,c", reader, new FakeSourceCursors()).RunAsync(CancellationToken.None);
+
+        Assert.Equal(2, _time.Delays);
     }
 
     [Fact]
@@ -123,6 +149,48 @@ public class CollectorJobTests
 
         Assert.Empty(cursors.Values);
         Assert.Empty(_notifier.Sent);
+        Assert.Equal(1, _throttles.Runs["slow"]);
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(CollectorJob.ReportAfterThrottledRuns - 1, true)]
+    [InlineData(CollectorJob.ReportAfterThrottledRuns, false)]
+    public async Task Reports_a_throttled_source_once_when_it_was_throttled_several_runs_in_a_row(int runsBefore, bool reported)
+    {
+        _throttles = new FakeSourceThrottles(new() { ["slow"] = runsBefore });
+        var reader = new FakeSourceReader(new()
+        {
+            ["slow"] = _ => throw new SourceThrottledException("FLOOD_WAIT_7200", new InvalidOperationException()),
+        });
+
+        await CreateJob("slow", reader, new FakeSourceCursors()).RunAsync(CancellationToken.None);
+
+        if (reported)
+        {
+            Assert.Contains("@slow: Telegram тимчасово обмежив запити (FLOOD_WAIT_7200)", Assert.Single(_notifier.Sent));
+        }
+        else
+        {
+            Assert.Empty(_notifier.Sent);
+        }
+    }
+
+    [Fact]
+    public async Task A_failed_throttle_count_still_skips_the_source_quietly()
+    {
+        _throttles = new FakeSourceThrottles { Failure = new InvalidOperationException("storage is down") };
+        var reader = new FakeSourceReader(new()
+        {
+            ["slow"] = _ => throw new SourceThrottledException("FLOOD_WAIT_300", new InvalidOperationException()),
+            ["news"] = Channel("news", 1),
+        });
+        var cursors = new FakeSourceCursors();
+
+        await CreateJob("slow,news", reader, cursors).RunAsync(CancellationToken.None);
+
+        Assert.Empty(_notifier.Sent);
+        Assert.Equal(1, cursors.Values["news"]);
     }
 
     [Fact]

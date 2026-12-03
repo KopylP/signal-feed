@@ -12,13 +12,17 @@ public static class BlobLock
     private static readonly TimeSpan RenewInterval = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
 
-    // A holder of a waited-for lock needs well under a second; past this the caller fails and its queue retries later.
-    private static readonly TimeSpan MaxWait = TimeSpan.FromMinutes(2);
+    // Most holders of a waited-for lock need well under a second; past this the caller fails and its queue retries later.
+    private static readonly TimeSpan DefaultMaxWait = TimeSpan.FromMinutes(2);
 
     // Waits while someone else holds it, for work that must not be skipped (a queue message).
-    public static async Task<IAsyncDisposable> AcquireAsync(BlobClient blob, TimeProvider time, ILogger log, CancellationToken ct)
+    public static Task<IAsyncDisposable> AcquireAsync(BlobClient blob, TimeProvider time, ILogger log, CancellationToken ct) =>
+        AcquireAsync(blob, DefaultMaxWait, time, log, ct);
+
+    // The same, for a holder that may keep the lock longer (a chat turn runs the model).
+    public static async Task<IAsyncDisposable> AcquireAsync(BlobClient blob, TimeSpan maxWait, TimeProvider time, ILogger log, CancellationToken ct)
     {
-        var deadline = time.GetUtcNow() + MaxWait;
+        var deadline = time.GetUtcNow() + maxWait;
         while (true)
         {
             if (await TryAcquireAsync(blob, time, log, ct) is { } held)
@@ -28,7 +32,7 @@ public static class BlobLock
 
             if (time.GetUtcNow() >= deadline)
             {
-                throw new TimeoutException($"The lock {blob.Name} stayed busy for {MaxWait.TotalMinutes} minutes");
+                throw new TimeoutException($"The lock {blob.Name} stayed busy for {maxWait.TotalMinutes} minutes");
             }
 
             await Task.Delay(RetryDelay, time, ct);

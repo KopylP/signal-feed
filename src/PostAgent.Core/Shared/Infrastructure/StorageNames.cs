@@ -47,6 +47,9 @@ public static class StorageNames
     // The lock of the duplicate check (ADR-0023), in the settings container: one queue message at a time.
     public const string DeduplicationLockBlob = "locks/deduplication.lock";
 
+    // The lock of one chat's turns, in the settings container (the chat-state container is swept by the cleanup): one turn per chat at a time.
+    public static string ChatTurnLockBlob(long chatId) => $"locks/chat/{chatId.ToString(System.Globalization.CultureInfo.InvariantCulture)}.lock";
+
     // Long memory (ADR-0018): one small summary per day, and the tokens the models used. In the settings container, under a prefix.
     public static string DailyStatsBlobName(string day) => $"stats/daily/{day}.json";
     public const string DailyStatsPrefix = "stats/daily/";

@@ -8,6 +8,39 @@ Each pull request adds one section named by a random word, `## [falcon] - 2026-1
 The structure, categories and templates are in the `write-changelog` skill (`.claude/skills/write-changelog/SKILL.md`).
 Categories, in order: Setup required, Contract changes, Added, Logic, Improved, Fixed, Security, Removed / Deprecated, Dependencies.
 
+## [cairn] - 2026-12-03
+
+### Contract changes
+- **Storage: `ChannelState` columns** (compatible)
+  - Before: one row per source with `LastPostId`, overwritten on every write
+  - After: the same row also holds `ChannelId`, `ChannelAccessHash` and `ThrottledRuns`; every write merges, so a column is never dropped by another writer
+  - Affects: nothing; the old rows are read as they are and get the new columns on the next collection
+  - Migration: none
+- **Telegram: a long throttling is reported** (compatible)
+  - Before: a source Telegram throttled (`FLOOD_WAIT` over 60 seconds) was skipped without a word, run after run
+  - After: on its 3rd throttled run in a row, «⚠️ Збір не вдався» carries the line «@<source>: Telegram тимчасово обмежив запити (FLOOD_WAIT_<seconds>), пропущених зборів поспіль: 3», once
+  - Affects: nothing
+  - Migration: none
+
+### Logic
+- **Collecting: a channel's username is resolved once, not every run**
+  - Before: every collection resolved the username of every source (about 720 calls a day for 30 sources), a call Telegram limits hard
+  - After: the channel's id and access hash are saved; the username is resolved only for a new source, or when the saved channel is gone, private or no longer has that username
+  - Effect: far fewer `FLOOD_WAIT` skips; a renamed or deleted channel still fails with the same report as before
+- **Digest and daily summary: a failed run is retried**
+  - Before: a failed digest was not retried and was lost (the next run is a day later); if a later part of a long digest failed, the run failed after earlier parts were delivered
+  - After: both timers retry up to 3 times, 5 minutes apart. The digest fails, and is retried, only while its first message reached no chat; after that, a failed later part is skipped and logged, and the posts are still marked as sent
+  - Effect: a digest that failed at 9:00 arrives by 9:15 instead of never; a part can be missing after a Telegram failure, never the whole digest twice
+- **Alerts: a failed send is dropped, never repeated**
+  - Before: a failed alert was retried by its queue up to 5 times, so an alert Telegram delivered after a timeout could arrive several times
+  - After: a failed send is logged and dropped, and its posts come in the digest; posts already sent are left out of an alert
+  - Effect: no repeated alerts; an alert Telegram refused is not sent again
+
+### Fixed
+- Fixed a race in which a `/login` started just after a collection could share the Telegram session with the collector's still open connection: the collector now closes it before it lets the session go.
+- Fixed two quick questions in one chat running the model twice (double cost, a second preview, a lost reader-memory line): turns of one chat now run one at a time, and their answers come in order.
+- An unreadable alert message is dropped instead of being retried into `to-alert-poison`.
+
 ## [coral] - 2026-12-03
 
 ### Setup required

@@ -13,6 +13,7 @@ public sealed class TelegramSourceReader(
     IOptions<AgentOptions> options,
     BlobServiceClient blobs,
     ISessionCipher cipher,
+    ChannelPeers peers,
     TimeProvider time,
     ILogger<TelegramSourceReader> log) : ISourceReader
 {
@@ -37,7 +38,7 @@ public sealed class TelegramSourceReader(
     private async Task<SourceBatch> ReadSourceAsync(string username, int lastPostId, CancellationToken ct)
     {
         var client = _client ??= await ConnectAsync(ct);
-        var channel = await ResolveChannelAsync(client, username);
+        var channel = await FindChannelAsync(client, username, ct);
 
         var source = new SourceInfo(username, channel.IsGroup ? SourceType.Group : SourceType.Channel);
         var (messages, newestId) = await ReadNewMessagesAsync(client, channel, source.Type, lastPostId, ct);
@@ -45,11 +46,57 @@ public sealed class TelegramSourceReader(
         return new SourceBatch(source, messages, Math.Max(lastPostId, newestId));
     }
 
+    // Telegram limits Contacts_ResolveUsername hard, so it runs only for a new source or when the saved peer no longer leads to a channel
+    // with this username (deleted, made private, renamed). Channels_GetChannels with the saved peer is an ordinary call.
+    private async Task<Channel> FindChannelAsync(Client client, string username, CancellationToken ct)
+    {
+        if (await peers.FindAsync(username, ct) is { } saved && await TryGetSavedAsync(client, saved, username) is { } channel)
+        {
+            return channel;
+        }
+
+        var resolved = await ResolveChannelAsync(client, username);
+        await TrySavePeerAsync(username, ChannelPeer.Of(resolved), ct);
+        return resolved;
+    }
+
+    private async Task<Channel?> TryGetSavedAsync(Client client, ChannelPeer saved, string username)
+    {
+        try
+        {
+            var found = await client.Channels_GetChannels(saved.ToInputChannel());
+            if (found.chats.GetValueOrDefault(saved.Id) is Channel channel && channel.ActiveUsernames.Contains(username, StringComparer.OrdinalIgnoreCase))
+            {
+                return channel;
+            }
+        }
+        catch (RpcException ex) when (ex.Code == 400)
+        {
+            // CHANNEL_INVALID, CHANNEL_PRIVATE and the like: the saved peer no longer works. A FLOOD_WAIT (420) is not caught here.
+        }
+
+        log.LogInformation("@{Source}: the saved channel is gone or no longer has this username, resolving it again", username);
+        return null;
+    }
+
     private static async Task<Channel> ResolveChannelAsync(Client client, string username)
     {
         var resolved = await client.Contacts_ResolveUsername(username);
         return resolved.Chat as Channel
                ?? throw new InvalidOperationException($"@{username} is not a channel or a public group.");
+    }
+
+    // The source is already resolved for this run; a failed save only means the next run resolves it again.
+    private async Task TrySavePeerAsync(string username, ChannelPeer peer, CancellationToken ct)
+    {
+        try
+        {
+            await peers.SaveAsync(username, peer, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogWarning(ex, "The channel of @{Source} could not be saved", username);
+        }
     }
 
     private async Task<(List<TgMessage> Messages, int NewestId)> ReadNewMessagesAsync(

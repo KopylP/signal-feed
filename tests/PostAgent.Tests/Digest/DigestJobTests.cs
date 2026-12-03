@@ -118,16 +118,43 @@ public class DigestJobTests
     }
 
     [Fact]
-    public async Task Does_not_mark_the_posts_as_sent_when_a_later_message_fails()
+    public async Task Fails_the_run_and_marks_nothing_when_the_first_message_reaches_no_chat_so_the_retry_sends_the_digest()
+    {
+        _notifier = new RecordingNotifier { FailOnCall = 1 };
+        var repo = new InMemoryPostRepository(Post("a", score: 9, hoursAgo: 2));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CreateJob(repo, WithOverview("Огляд")).RunAsync(CancellationToken.None));
+
+        Assert.Empty(repo.SentMarks);
+        Assert.Null(_chatState.Current);
+    }
+
+    [Fact]
+    public async Task A_later_part_that_fails_is_skipped_and_the_digest_still_counts_as_sent_so_no_retry_repeats_it()
     {
         _notifier = new RecordingNotifier { FailOnCall = 2 };
         var posts = Enumerable.Range(0, 7).Select(i => Post($"p{i}", score: 9, hoursAgo: 2 + i)).ToArray();
         var repo = new InMemoryPostRepository(posts);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            CreateJob(repo, WithOverview("Огляд", text: new string('с', 700))).RunAsync(CancellationToken.None));
+        await CreateJob(repo, WithOverview("Огляд", text: new string('с', 700))).RunAsync(CancellationToken.None);
 
-        Assert.Empty(repo.SentMarks); // the next run repeats the digest: a duplicate is better than a lost one
+        Assert.Contains("Огляд", Assert.Single(_notifier.Sent));
+        Assert.Single(repo.SentMarks);
+        Assert.NotNull(_chatState.Current);
+    }
+
+    [Fact]
+    public async Task A_failed_unscored_warning_after_the_digest_does_not_fail_the_run()
+    {
+        _notifier = new RecordingNotifier { FailOnCall = 2 };
+        var repo = new InMemoryPostRepository(
+            Post("a", score: 9, hoursAgo: 2),
+            Post("stuck", score: null, hoursAgo: 3, status: PostStatus.New));
+
+        await CreateJob(repo, WithOverview("Огляд")).RunAsync(CancellationToken.None);
+
+        Assert.Single(_notifier.Sent);
+        Assert.Single(repo.SentMarks);
     }
 
     [Fact]

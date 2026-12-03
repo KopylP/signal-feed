@@ -4,17 +4,16 @@ using PostAgent.Shared.Settings;
 
 namespace PostAgent.Collecting;
 
-// Collects the sources of one run: reads and stores each source's new posts, then queues the posts of all sources at once for the
-// embedding stage and only then moves the cursors.
+// Collects the sources of one run: reads (with the run's reader) and stores each source's new posts, then queues the posts of all
+// sources at once for the embedding stage and only then moves the cursors.
 public sealed class SourceCollector(
-    ISourceReader reader,
     IPostRepository posts,
     ISourceCursors cursors,
     [FromKeyedServices(StorageNames.DeduplicationQueue)] IPostQueue queue,
     SettingsEditor editor,
     ILogger<SourceCollector> log)
 {
-    public async Task<CollectedSource> CollectAsync(string username, AgentOptions settings, CancellationToken ct)
+    public async Task<CollectedSource> CollectAsync(ISourceReader reader, string username, AgentOptions settings, CancellationToken ct)
     {
         var batch = await reader.ReadAsync(username, await cursors.GetLastPostIdAsync(username, ct), ct);
         var newPosts = PostBuilder.Build(batch.Source, batch.Messages, settings);

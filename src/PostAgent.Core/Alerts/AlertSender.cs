@@ -3,35 +3,64 @@ using PostAgent.Shared.Posts;
 
 namespace PostAgent.Alerts;
 
-// Sends a decided alert and marks its posts sent, so the digest does not repeat them (ADR-0024). It does not choose again.
+// Sends a decided alert once: a Telegram send is never retried, because a timed-out send may still have been delivered.
+// A failed alert is dropped; its posts stay unsent, so the digest still shows them.
 public sealed class AlertSender(IPostRepository posts, ITelegramNotifier notifier, ILogger<AlertSender> log)
 {
     public async Task SendAsync(AlertRequest request, CancellationToken ct)
     {
-        var found = (await posts.GetAsync(request.Posts.Select(p => new PostRef(p.PartitionKey, p.RowKey)), ct)).ToDictionary(p => p.ToRef());
-        var items = request.Posts.Where(p => found.ContainsKey(new PostRef(p.PartitionKey, p.RowKey))).ToList();
-        if (items.Count == 0)
+        var hits = await LoadUnsentAsync(request, ct);
+        if (hits.Count == 0)
         {
-            log.LogWarning("The posts of an alert are gone (the cleanup deleted their day), nothing to send");
+            log.LogWarning("The posts of an alert are gone or already sent, nothing to send: {Kind}", request.Kind);
             return;
         }
 
-        var shown = items.Select(p => found[new PostRef(p.PartitionKey, p.RowKey)]).ToList();
-        var text = request.Kind == AlertKind.Group
-            ? AlertMessage.Format(shown)
-            : WatchAlertMessage.Format(items.Zip(shown, (item, post) => new WatchHit(post, item.Topic ?? string.Empty)).ToList());
+        if (await TryDeliverAsync(request.Kind, hits, ct))
+        {
+            await TryMarkSentAsync(hits.Select(h => h.Post), ct);
+        }
+    }
 
-        await notifier.SendAsync(text, ct);
-        log.LogInformation("Alert sent: {Kind}, {Count} posts", request.Kind, shown.Count);
+    // The posts as they are now, without those already sent: a safety net for a message delivered twice by the queue.
+    private async Task<IReadOnlyList<WatchHit>> LoadUnsentAsync(AlertRequest request, CancellationToken ct)
+    {
+        var stored = (await posts.GetAsync(request.Posts.Select(p => new PostRef(p.PartitionKey, p.RowKey)), ct)).ToDictionary(p => p.ToRef());
 
-        // Delivered: a failure from here on must not fail the message, or the queue would send the alert again.
+        return request.Posts
+            .Select(p => stored.GetValueOrDefault(new PostRef(p.PartitionKey, p.RowKey)) is { Status: not PostStatus.Sent } post
+                ? new WatchHit(post, p.Topic ?? string.Empty)
+                : null)
+            .OfType<WatchHit>()
+            .ToList();
+    }
+
+    private async Task<bool> TryDeliverAsync(AlertKind kind, IReadOnlyList<WatchHit> hits, CancellationToken ct)
+    {
+        var text = kind == AlertKind.Group ? AlertMessage.Format(hits.Select(h => h.Post).ToList()) : WatchAlertMessage.Format(hits);
         try
         {
-            await posts.MarkSentAsync(shown, alertedAt: null, ct);
+            await notifier.SendAsync(text, ct);
+            log.LogInformation("Alert sent: {Kind}, {Count} posts", kind, hits.Count);
+            return true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            log.LogError(ex, "An alert was sent but its posts could not be marked sent, the digest may repeat them");
+            log.LogError(ex, "An alert could not be sent and was dropped: {Kind}, {Count} posts", kind, hits.Count);
+            return false;
+        }
+    }
+
+    // The alert is delivered, so a failure here must not fail the message: the queue would send the alert again.
+    private async Task TryMarkSentAsync(IEnumerable<PostEntity> sent, CancellationToken ct)
+    {
+        try
+        {
+            await posts.MarkSentAsync(sent, alertedAt: null, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogError(ex, "An alert was sent but its posts could not be marked sent; the digest may repeat them");
         }
     }
 }

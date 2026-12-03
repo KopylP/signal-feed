@@ -14,6 +14,10 @@ public static class CollectionFailureMessage
             .Select(name => (IReadOnlyList<KeyboardButton>)[new KeyboardButton($"🗑 Видалити @{name}", MenuCallbacks.RemoveSource(name), ButtonStyle.Danger)])
             .ToList());
 
+    // The error is Telegram's own code (FLOOD_WAIT_7200), which says how long the wait is.
+    public static string ThrottledLine(string username, string error, int runs) =>
+        $"@{username}: Telegram тимчасово обмежив запити ({error}), пропущених зборів поспіль: {runs}";
+
     public static string Format(IReadOnlyList<string> failures)
     {
         var lines = failures.Take(MaxLines).Select(TelegramHtml.Escape).ToList();
