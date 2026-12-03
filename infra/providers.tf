@@ -4,7 +4,7 @@ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 4.50"
+      version = "~> 5.15"
     }
     # Writes the Function App's App Settings exactly, see function.tf (azurerm injects one we do not want).
     azapi = {
