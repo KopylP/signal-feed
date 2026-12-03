@@ -26,7 +26,7 @@ Categories, in order: Setup required, Contract changes, Added, Logic, Improved, 
 ### Security
 - The infra pipeline and the operators can no longer import a key into Key Vault, so nobody can install a session key whose private part they know.
 
-## [dolphin] - 2026-12-03
+## [v2026.12.03.150-dolphin] - 2026-12-03
 
 ### Setup required
 - **`infra` workflow run**: optional, any time after the merge
