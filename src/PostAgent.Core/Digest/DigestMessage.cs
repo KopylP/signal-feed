@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Text;
 using PostAgent.Shared.Common;
+using PostAgent.Shared.Infrastructure;
 using PostAgent.Shared.Notifications;
 using PostAgent.Shared.Posts;
+using PostAgent.Shared.Queues;
 
 namespace PostAgent.Digest;
 
@@ -13,6 +15,11 @@ public static class DigestMessage
     public static string Unscored(int count) =>
         $"⚠️ <b>Не оцінено {count} {PostWord(count)}</b>\n"
         + "Оцінювання не вдалося, тож у дайджест вони не потрапили. Перевірте черги to-deduplicate-poison і to-score-poison та Application Insights.";
+
+    public static string PoisonQueues(IReadOnlyList<PoisonQueueCount> counts) =>
+        "⚠️ <b>Є повідомлення, які не вдалося обробити</b>\n"
+        + string.Join('\n', counts.Select(c => $"{StorageNames.PoisonQueue(c.Queue)}: {c.Messages}"))
+        + "\nПричину шукайте в Application Insights. Після виправлення поверніть повідомлення в чергу або видаліть їх, інакше це попередження повторюватиметься щодня.";
 
     // Telegram allows 4096 characters. The text is cut per field first, then packed into messages with a margin.
     private const int MaxMessageChars = 3800;

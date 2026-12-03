@@ -42,7 +42,7 @@ public sealed class SearchPostsTool(IPostRepository posts, IEffectiveOptions opt
             return error;
         }
 
-        var found = await posts.GetSinceAsync(window.Since, window.Until, ct);
+        var found = await posts.GetSinceAsync(window.Since, window.Until, PostFields.WithoutEmbedding, ct);
 
         var hits = found
             .Where(p => p.PublishedAt >= window.Since && p.PublishedAt < window.Until)

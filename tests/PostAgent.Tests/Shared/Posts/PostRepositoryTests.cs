@@ -53,4 +53,15 @@ public sealed class PostRepositoryTests
 
         Assert.Equal(keys.Where((_, i) => i % 3 != 0), posts.Select(p => p.RowKey));
     }
+
+    [Fact]
+    public async Task A_read_since_a_time_filters_by_publication_time_on_the_server_and_selects_the_asked_columns()
+    {
+        var since = new DateTimeOffset(2026, 11, 25, 6, 0, 0, TimeSpan.Zero);
+
+        await Repository().GetSinceAsync(since, since.AddDays(1), PostFields.Metadata, CancellationToken.None);
+
+        Assert.Equal("PartitionKey ge '2026-11-25' and PartitionKey le '2026-11-26' and PublishedAt ge datetime'2026-11-25T06:00:00Z'", Table.LastFilter);
+        Assert.Equal(PostColumns.For(PostFields.Metadata), Table.LastSelect);
+    }
 }

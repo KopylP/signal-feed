@@ -103,4 +103,15 @@ public class DailySummaryJobTests
 
         public Task<int> DeleteOlderThanAsync(DateOnly cutoff, CancellationToken ct) => Task.FromResult(0);
     }
+
+    [Fact]
+    public async Task Reads_the_posts_without_their_text_and_vectors()
+    {
+        var repo = new InMemoryPostRepository(Post("yesterday", hoursAgo: 12)) { CopyOnRead = true };
+
+        await Create(repo).RunAsync(CancellationToken.None);
+
+        Assert.Equal(PostFields.Metadata, repo.QueriedFields);
+        Assert.Equal(1, _store.Days["2026-11-23"].Collected);
+    }
 }

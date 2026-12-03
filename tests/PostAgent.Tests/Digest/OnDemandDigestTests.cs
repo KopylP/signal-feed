@@ -103,7 +103,7 @@ public class OnDemandDigestTests
 
         public Task<IReadOnlyList<PostEntity>> GetAsync(IEnumerable<PostRef> refs, CancellationToken ct) => throw new InvalidOperationException("storage is down");
 
-        public Task<IReadOnlyList<PostEntity>> GetSinceAsync(DateTimeOffset since, DateTimeOffset now, CancellationToken ct) => throw new InvalidOperationException("storage is down");
+        public Task<IReadOnlyList<PostEntity>> GetSinceAsync(DateTimeOffset since, DateTimeOffset now, PostFields fields, CancellationToken ct) => throw new InvalidOperationException("storage is down");
 
         public Task SaveEmbeddingsAsync(IEnumerable<PostEntity> posts, CancellationToken ct) => throw new InvalidOperationException("storage is down");
 

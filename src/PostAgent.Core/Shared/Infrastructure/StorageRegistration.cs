@@ -19,6 +19,7 @@ public static class StorageRegistration
         {
             services.AddSingleton(new TableServiceClient(connectionString));
             services.AddSingleton(new BlobServiceClient(connectionString));
+            services.AddSingleton(new QueueServiceClient(connectionString, queueOptions));
             services.AddSingleton(new QueueClient(connectionString, StorageNames.ScoringQueue, queueOptions));
             foreach (var name in (string[])[StorageNames.DeduplicationQueue, StorageNames.TopicsToFollowQueue, StorageNames.AlertQueue])
             {
@@ -35,6 +36,7 @@ public static class StorageRegistration
             var credential = new DefaultAzureCredential();
             services.AddSingleton(new TableServiceClient(new Uri($"https://{account}.table.core.windows.net"), credential));
             services.AddSingleton(new BlobServiceClient(new Uri($"https://{account}.blob.core.windows.net"), credential));
+            services.AddSingleton(new QueueServiceClient(new Uri($"https://{account}.queue.core.windows.net"), credential, queueOptions));
             services.AddSingleton(new QueueClient(
                 new Uri($"https://{account}.queue.core.windows.net/{StorageNames.ScoringQueue}"), credential, queueOptions));
             foreach (var name in (string[])[StorageNames.DeduplicationQueue, StorageNames.TopicsToFollowQueue, StorageNames.AlertQueue])

@@ -23,7 +23,7 @@ public sealed class OnDemandDigest(
             var period = new PostPeriod(request.Since, request.Until);
             var label = $"період {period.Describe(zone)}";
 
-            var recent = await posts.GetSinceAsync(period.Since, period.Until, ct);
+            var recent = await posts.GetSinceAsync(period.Since, period.Until, PostFields.WithoutEmbedding, ct);
             var items = DigestSelector.BuildForPeriod(recent, settings, period);
             if (items.Count == 0)
             {

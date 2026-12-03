@@ -68,6 +68,7 @@ The digest is always sent, even when nothing stood out.
 
 Posts that are still unscored two hours after they were published (scoring failed, see [troubleshooting](troubleshooting.md)) cannot be in the digest.
 The digest then adds a separate message «⚠️ Не оцінено N постів», and sends it instead of «За добу нових постів не було» when nothing was scored, so a broken OpenAI key does not look like a quiet day.
+After the digest, while a message that failed five times waits in any poison queue, the bot also sends «⚠️ Є повідомлення, які не вдалося обробити» with the queue names ([troubleshooting](troubleshooting.md)); it repeats every day until those queues are empty.
 
 ## A digest on demand
 

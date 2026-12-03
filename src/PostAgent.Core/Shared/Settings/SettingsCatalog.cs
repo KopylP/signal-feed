@@ -48,6 +48,7 @@ public static class SettingsCatalog
         Other("TimeZone", SettingGroup.Chat, SettingKind.Text, "Мій часовий пояс"),
 
         Choice("OpenAIModel", SettingGroup.Models, "Модель оцінювання і дайджесту", Models),
+        Choice("OpenAIReasoningEffort", SettingGroup.Models, "Міркування оцінювання і дайджесту", ReasoningEfforts),
     ];
 
     public static SettingDefinition? Find(string key) => All.FirstOrDefault(d => d.Key == key);

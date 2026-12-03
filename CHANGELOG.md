@@ -8,6 +8,54 @@ Each pull request adds one section named by a random word, `## [falcon] - 2026-1
 The structure, categories and templates are in the `write-changelog` skill (`.claude/skills/write-changelog/SKILL.md`).
 Categories, in order: Setup required, Contract changes, Added, Logic, Improved, Fixed, Security, Removed / Deprecated, Dependencies.
 
+## [dolphin] - 2026-12-03
+
+### Setup required
+- **`infra` workflow run**: optional, any time after the merge
+  - Where: GitHub Actions, workflow `infra` with apply (approved in the `infra` environment)
+  - Value: none; it lowers the function's instance limit from 10 to 3 and raises the telemetry cap from 0.1 to 0.15 GB a day
+  - Apply: the code does not depend on it and deploys as usual
+
+### Contract changes
+- **Telegram: a warning about poison queues** (compatible)
+  - Before: only «⚠️ Не оцінено N постів» hinted at failed messages, and only for scoring
+  - After: after the digest, while any poison queue holds messages: «⚠️ Є повідомлення, які не вдалося обробити», one line per queue (`to-score-poison: 3`), and how to clear them
+  - Affects: nothing
+  - Migration: none
+- **App Setting `OpenAIReasoningEffort`** (compatible)
+  - Before: scoring and the digest sent no reasoning effort, so the model used its default (`medium`)
+  - After: `none`, `low`, `medium` or `high`, default `low`; also in the bot's models menu
+  - Affects: nothing; an empty or missing value takes the default
+  - Migration: none
+
+### Added
+- **Daily warning about poison queues**: a message that failed five times in any queue is named in Telegram after the digest, every day until the queue is empty ([troubleshooting](docs/user-guide/troubleshooting.md)).
+  - Enable: on by default
+  - Settings: none
+  - Limits: once a day, with the digest; no Azure alert rule
+- **`OpenAIReasoningEffort`**: how much the scoring and digest model thinks before answering ([configuration](docs/user-guide/configuration.md)).
+  - Enable: on by default (`low`)
+  - Settings: `OpenAIReasoningEffort` (default `low`)
+  - Limits: none
+
+### Logic
+- **Scoring and digest: reasoning and output are bounded**
+  - Before: the model's default reasoning (`medium`) and no output limit
+  - After: `low` reasoning and an output limit per call (1000 tokens plus 300 per post for scoring, 16000 for the digest); an answer cut off at the limit fails with «The model reached the output limit»
+  - Effect: scoring costs noticeably less; quality can be raised back with `OpenAIReasoningEffort`
+- **Collecting: the posts of all sources are queued together**
+  - Before: each source's posts went to the queue on their own, so an hourly run made scoring batches of one to three posts
+  - After: one queue write per run, in batches of `ScoringBatchSize`, after all sources are read; read positions move only after it
+  - Effect: fewer scoring calls for the same posts; a failed queue write is reported for every source of that run, which is read again next time
+- **Collecting: a gap after an outage is read at most `RetentionDays` back**
+  - Before: a known source read every message since its last position, however old
+  - After: messages older than `RetentionDays` (2 by default) are skipped, and the read position still moves past them
+  - Effect: after a long outage old news is no longer embedded, scored and then deleted
+
+### Improved
+- Reads of many posts filter by publication time in the table and fetch only the columns they need: the daily summary, `/stats` and the alert cooldown no longer download post text and vectors.
+- Successful function runs are now logged to Application Insights too (`Host.Results` at `Information`), not only failures.
+
 ## [v2026.12.03.147-maple] - 2026-12-03
 
 ### Setup required

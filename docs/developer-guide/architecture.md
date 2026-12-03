@@ -19,12 +19,12 @@ Resources talk to each other with managed identity and RBAC: there are no keys o
 
 | Function | Trigger | Responsibility |
 |---|---|---|
-| `CollectorFunction` | `%CollectorSchedule%` | Reads new messages from the sources over MTProto, builds the group bundles, stores posts, queues them to `to-deduplicate` in batches of `ScoringBatchSize` |
+| `CollectorFunction` | `%CollectorSchedule%` | Reads new messages from the sources over MTProto (a new source `FirstRunLookbackHours` back, a gap after an outage at most `RetentionDays` back), builds the group bundles, stores posts, then queues the posts of all sources at once to `to-deduplicate` in batches of `ScoringBatchSize` and only then moves the read positions |
 | `DeduplicationFunction` | queue `to-deduplicate` | Embeds the new posts (`PostDeduplicator`, `text-embedding-3-small`, 512 dimensions, `PostVectors`), marks a single post that is at least `DuplicateSimilarityThreshold` alike to a single post published within `DuplicateWindowHours` (3) of it and already handled (inside one message, the earlier one is kept) as its duplicate (status `Scored`, no score, `DuplicateFinder`) and queues only the rest to `to-score`; the check and the save run one message at a time under the lease of `settings/locks/deduplication.lock` (the embedding call runs outside it, in parallel); when the embedding call fails the posts go on without vectors ([ADR-0023](../adr/0023-embed-posts-before-scoring-to-drop-duplicates-and-match-topics.md), [ADR-0024](../adr/0024-decide-alerts-where-posts-are-scored-and-send-them-from-a-queue.md)) |
 | `ScorerFunction` | queue `to-score` | Scores posts with OpenAI (Structured Outputs) and writes Score, Topic, Reason, DuplicateOf (`ScoringStage`), then decides the alerts (`AlertDecider`, under the lease of `settings/locks/alert-decision.lock`): the important (`AlertThreshold`) or bursting (`BurstMinPosts`) posts of the groups in `AlertSources` outside their cooldown, and the posts of any source that match a followed topic (the post's vector against the topic's stored vector and `WatchSimilarityThreshold`, or the words, `WatchMatcher`); it marks them (`AlertedAt`, `WatchAlertedAt`) and publishes only them to `to-alert`, nothing during quiet hours ([ADR-0024](../adr/0024-decide-alerts-where-posts-are-scored-and-send-them-from-a-queue.md)) |
 | `AlertSenderFunction` | queue `to-alert` | Sends a decided alert (`AlertSender`: `AlertMessage` for groups, `WatchAlertMessage` for followed topics) and marks its posts sent; it does not choose again |
 | `FollowTopicFunction` | queue `topics-to-follow` | Starts following a topic that `SettingsEditor` saw added (`TopicFollower`): embeds it once, stores its vector in `settings/followed-topics.json` (vectors of removed topics stay there, unused) and has `AlertDecider` announce its matches among the posts of the last 26 hours |
-| `DigestFunction` | `%DigestSchedule%` | Picks the best posts, asks the model for a summary and sends the digest (always) |
+| `DigestFunction` | `%DigestSchedule%` | Picks the best posts, asks the model for a summary and sends the digest (always); then warns while a poison queue holds messages (`IPoisonQueues`) |
 | `TelegramWebhookFunction` | HTTP `POST /api/telegram/webhook` (anonymous) | The bot's single entry point: checks the secret token header, parses the update and offers it to the handlers in order: pairing (binds the chat that sends `/start <TelegramPairingKey>`), then sign-in, the settings menu and the chat; the first that claims it wins ([ADR-0008](../adr/0008-bind-the-telegram-chat-with-a-pairing-key-over-a-webhook.md)) |
 | `ChatFunction` | queue `chat-messages` | Answers one question about the latest digest with a Microsoft Agent Framework agent and tools ([ADR-0010](../adr/0010-chat-about-the-digest-with-one-conversation-blob.md)) |
 | `LoginFunction` | queue `tg-login` | The waiting side of `/login`: holds the session lock and one MTProto connection, sends the Mini App buttons, takes the phone, the code and the SRP proof of the 2FA password (computed on the phone: the password never reaches us) from the attempt blob, replaces the session and announces the new account to every paired chat ([ADR-0016](../adr/0016-sign-in-to-telegram-from-the-bot-through-a-mini-app.md)) |
@@ -64,6 +64,8 @@ Text written by channels (the snapshot and tool results) reaches the model only 
 Only the blob `chat-state/<chat id>.json` is conversation memory; the other stores are the data the chat reads or the state around it. The model's context for a turn is rebuilt from the blob and is never stored as such.
 
 Scoring is decoupled from collection by the queues (`to-deduplicate`, then `to-score`), and alerts are sent from `to-alert`, so a slow or failing model call never blocks reading Telegram, and failed messages retry and end in `to-score-poison` after 5 attempts.
+Scoring and the digest run on Chat Completions with `OpenAIReasoningEffort` (default `low`) and an output limit per call (1000 tokens plus 300 per scored post; 16000 for the digest); an answer cut off at the limit fails with that reason instead of a JSON error.
+Reads of many posts (`GetSinceAsync`) filter `PublishedAt` on the server and take only the columns the caller needs (`PostFields`): the daily summary, `/stats` and the alert cooldown read neither text nor vectors.
 Schedules are read through `%Name%` bindings, so they change without a rebuild.
 
 ## Data model
@@ -103,10 +105,10 @@ Everything lives in one resource group `rg-<prefix>`, which the platform layer c
 | Resource | Name | Type | Key configuration |
 |---|---|---|---|
 | Service plan | `plan-<prefix>` | `azurerm_service_plan` | Linux, `FC1` (Flex Consumption) |
-| Function App | `func-<prefix>-<hash>` | `azurerm_function_app_flex_consumption` | `dotnet-isolated`, 512 MB instances, max 10, system-assigned identity, HTTPS only, no basic publishing authentication |
+| Function App | `func-<prefix>-<hash>` | `azurerm_function_app_flex_consumption` | `dotnet-isolated`, 512 MB instances, max 3 (a backlog would only queue more instances up behind the same blob locks), system-assigned identity, HTTPS only, no basic publishing authentication |
 | Storage account | `st<prefix><hash>` | `azurerm_storage_account` | Standard LRS, TLS 1.2, no public blobs |
 | Key Vault | `kv-<prefix>-<hash>` | `azurerm_key_vault` | standard, RBAC authorization, soft delete 7 days |
-| Log Analytics | `log-<prefix>` | `azurerm_log_analytics_workspace` | PerGB2018, 30 days retention, 0.1 GB/day cap |
+| Log Analytics | `log-<prefix>` | `azurerm_log_analytics_workspace` | PerGB2018, 30 days retention, 0.15 GB/day cap (inside the 5 GB a month of free ingestion) |
 | Application Insights | `appi-<prefix>` | `azurerm_application_insights` | workspace-based |
 | Budget | `budget-<prefix>` | `azurerm_consumption_budget_resource_group` | monthly, alerts at 80% and 100% |
 
@@ -172,7 +174,7 @@ The storage account keys are off (`shared_access_key_enabled = false`): nothing,
 - **The chat costs money per question and has no per-day limit.** Only the bound private chat reaches it, and a conversation, a reply and the tool calls per question are capped, but there is no daily budget for questions; a question costs up to `ChatMaxToolCalls + 1` model calls.
 - **No network isolation.** Storage and Key Vault are reachable over their public endpoints, protected by RBAC and TLS 1.2. A VNet or private endpoints have a standing cost, so they need an explicit decision.
 - **Anyone with write access to the `run-now` queue can start a job** (the function identity and the operators group). The switch `ManualRunsEnabled` is off in Azure by default, so a message does nothing until the operator turns it on.
-- **The poison queue is not monitored.** No Azure alert fires on `to-score-poison`, `to-deduplicate-poison` or `to-alert-poison`; the digest only reports how many posts are left unscored («⚠️ Не оцінено N постів»).
+- **Poison queues are watched only once a day, through Telegram.** After the digest, `DigestJob` counts the messages in the poison queue of every trigger queue (`StorageNames.TriggerQueues`, `IPoisonQueues`) and sends «⚠️ Є повідомлення, які не вдалося обробити» while any holds messages. No Azure alert rule fires: one costs money and needs a contact address in Terraform.
 - **Single region, LRS.** Acceptable because posts are disposable and retention is short.
 - **Blob Data Owner** for the function is required by Flex Consumption for the deployment container and is broader than the table and queue roles.
 - **The budget covers Azure only,** not OpenAI, which is the main real cost.

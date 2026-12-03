@@ -14,6 +14,7 @@ using PostAgent.Shared.Ai;
 using PostAgent.Shared.Infrastructure;
 using PostAgent.Shared.Notifications;
 using PostAgent.Shared.Posts;
+using PostAgent.Shared.Queues;
 using PostAgent.Shared.Settings;
 using PostAgent.Shared.Stats;
 using PostAgent.Shared.TelegramSession;
@@ -44,6 +45,7 @@ public static class ServiceCollectionExtensions
             .AddAi()
             .AddPosts()
             .AddTopics()
+            .AddPoisonQueues()
             .AddNotifications()
             .AddWebhook()
             .AddPairing()

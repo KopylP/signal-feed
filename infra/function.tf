@@ -49,10 +49,12 @@ resource "azurerm_function_app_flex_consumption" "main" {
   storage_container_endpoint  = "${azurerm_storage_account.main.primary_blob_endpoint}${azurerm_storage_container.deployment.name}"
   storage_authentication_type = "SystemAssignedIdentity"
 
-  runtime_name           = "dotnet-isolated"
-  runtime_version        = var.dotnet_version
-  instance_memory_in_mb  = 512
-  maximum_instance_count = 10
+  runtime_name          = "dotnet-isolated"
+  runtime_version       = var.dotnet_version
+  instance_memory_in_mb = 512
+  # A backlog (the first run, or after an outage) fans out to every instance, and they all wait for the same blob locks (the Telegram
+  # session, the duplicate check, the alert decision): more instances only queue up behind them and time out into retries.
+  maximum_instance_count = 3
 
   # Code is deployed with Entra ID (the deploy pipeline's OIDC sign-in, or your az login), never with publishing credentials:
   # with basic authentication on, the publishing password would also sit in the Terraform state.

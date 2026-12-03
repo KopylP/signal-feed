@@ -6,13 +6,14 @@ internal sealed class FakeChatClient(string responseJson) : IChatClient
 {
     public List<ChatMessage> Messages { get; } = [];
     public ChatOptions? Options { get; private set; }
+    public ChatFinishReason? FinishReason { get; set; }
 
     public Task<ChatResponse> GetResponseAsync(
         IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {
         Messages.AddRange(messages);
         Options = options;
-        return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, responseJson)));
+        return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, responseJson)) { FinishReason = FinishReason });
     }
 
     public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(

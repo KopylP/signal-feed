@@ -10,6 +10,7 @@ internal sealed class InMemoryPostRepository(params PostEntity[] posts) : IPostR
     public List<PostEntity> EmbeddingsSaved { get; } = [];
     public List<(IReadOnlyList<PostEntity> Posts, DateTimeOffset? AlertedAt)> SentMarks { get; } = [];
     public DateTimeOffset? QueriedSince { get; private set; }
+    public PostFields? QueriedFields { get; private set; }
     public DateTimeOffset? DeletedBefore { get; private set; }
     public int DeletedCount { get; set; }
 
@@ -28,10 +29,26 @@ internal sealed class InMemoryPostRepository(params PostEntity[] posts) : IPostR
         return Task.FromResult<IReadOnlyList<PostEntity>>(Posts.Where(p => wanted.Contains(p.ToRef())).Select(Read).ToList());
     }
 
-    public Task<IReadOnlyList<PostEntity>> GetSinceAsync(DateTimeOffset since, DateTimeOffset now, CancellationToken ct)
+    // With CopyOnRead the copies also leave out the columns the table would not return for these fields.
+    public Task<IReadOnlyList<PostEntity>> GetSinceAsync(DateTimeOffset since, DateTimeOffset now, PostFields fields, CancellationToken ct)
     {
         QueriedSince = since;
-        return Task.FromResult<IReadOnlyList<PostEntity>>(Posts.Where(p => p.PublishedAt >= since).Select(Read).ToList());
+        QueriedFields = fields;
+        return Task.FromResult<IReadOnlyList<PostEntity>>(Posts.Where(p => p.PublishedAt >= since).Select(p => Project(Read(p), fields)).ToList());
+    }
+
+    private PostEntity Project(PostEntity post, PostFields fields)
+    {
+        if (CopyOnRead && fields != PostFields.All)
+        {
+            post.Embedding = null;
+            if (fields == PostFields.Metadata)
+            {
+                post.Text = string.Empty;
+            }
+        }
+
+        return post;
     }
 
     public Task SaveEmbeddingsAsync(IEnumerable<PostEntity> posts, CancellationToken ct)

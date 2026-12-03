@@ -3,8 +3,10 @@ using PostAgent.Shared.Settings;
 
 namespace PostAgent.Shared.Ai;
 
-// The client is a singleton, but the owner can change the model from the bot: the model is set on every request from the effective options.
-public sealed class ModelSelectingChatClient(IChatClient inner, IEffectiveOptions effective, Func<AgentOptions, string> pickModel)
+// The client is a singleton, but the owner can change the model from the bot: the model is set on every request from the effective options,
+// and so is its reasoning effort when the caller did not choose one (hidden reasoning tokens are billed as output).
+public sealed class ModelSelectingChatClient(
+    IChatClient inner, IEffectiveOptions effective, Func<AgentOptions, string> pickModel, Func<AgentOptions, string>? pickReasoningEffort = null)
     : DelegatingChatClient(inner)
 {
     public override async Task<ChatResponse> GetResponseAsync(
@@ -23,8 +25,14 @@ public sealed class ModelSelectingChatClient(IChatClient inner, IEffectiveOption
 
     private async Task<ChatOptions> WithModelAsync(ChatOptions? options, CancellationToken ct)
     {
+        var settings = await effective.GetAsync(ct);
         var copy = options?.Clone() ?? new ChatOptions();
-        copy.ModelId = pickModel(await effective.GetAsync(ct));
+        copy.ModelId = pickModel(settings);
+        if (copy.Reasoning is null && pickReasoningEffort is not null)
+        {
+            copy.Reasoning = new ReasoningOptions { Effort = Enum.Parse<ReasoningEffort>(pickReasoningEffort(settings), ignoreCase: true) };
+        }
+
         return copy;
     }
 }

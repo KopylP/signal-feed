@@ -3,6 +3,7 @@ using Microsoft.Extensions.Time.Testing;
 using PostAgent.Digest;
 using PostAgent.Shared.Chat;
 using PostAgent.Shared.Posts;
+using PostAgent.Shared.Queues;
 using PostAgent.Shared.Settings;
 using PostAgent.Tests.Fakes;
 using static PostAgent.Tests.TestData;
@@ -16,8 +17,8 @@ public class DigestJobTests
 
     private static readonly PostAgent.Shared.Notifications.ChatResolver Chats = new(Microsoft.Extensions.Options.Options.Create(new AgentOptions()), new InMemoryChatBindingStore(TestData.ChatId));
 
-    private DigestJob CreateJob(InMemoryPostRepository repo, IDigestSummarizer summarizer) =>
-        new(repo, summarizer, _notifier, _chatState, Chats, new FakeEffectiveOptions(new AgentOptions()), new FakeTimeProvider(Now), NullLogger<DigestJob>.Instance);
+    private DigestJob CreateJob(InMemoryPostRepository repo, IDigestSummarizer summarizer, FakePoisonQueues? poison = null) =>
+        new(repo, summarizer, _notifier, _chatState, Chats, new FakeEffectiveOptions(new AgentOptions()), poison ?? new FakePoisonQueues(), new FakeTimeProvider(Now), NullLogger<DigestJob>.Instance);
 
     private static IDigestSummarizer WithOverview(string overview, string text = "Пояснення") =>
         new FakeDigestSummarizer(items => new DigestReport(
@@ -34,7 +35,7 @@ public class DigestJobTests
         var repo = new InMemoryPostRepository(Post("a", score: 9, hoursAgo: 2), Post("b", score: 8, hoursAgo: 2));
         var effective = new FakeEffectiveOptions(new AgentOptions { DigestSize = 1 });
 
-        await new DigestJob(repo, WithOverview("О"), _notifier, _chatState, Chats, effective, new FakeTimeProvider(Now), NullLogger<DigestJob>.Instance)
+        await new DigestJob(repo, WithOverview("О"), _notifier, _chatState, Chats, effective, new FakePoisonQueues(), new FakeTimeProvider(Now), NullLogger<DigestJob>.Instance)
             .RunAsync(CancellationToken.None);
 
         Assert.Single(Assert.Single(repo.SentMarks).Posts);
@@ -172,7 +173,7 @@ public class DigestJobTests
         var store = new OrderRecordingStore(() => repo.SentMarks.Count);
 
         await new DigestJob(repo, WithOverview("Огляд дня"), _notifier, store, Chats,
-            new FakeEffectiveOptions(new AgentOptions()), new FakeTimeProvider(Now), NullLogger<DigestJob>.Instance)
+            new FakeEffectiveOptions(new AgentOptions()), new FakePoisonQueues(), new FakeTimeProvider(Now), NullLogger<DigestJob>.Instance)
             .RunAsync(CancellationToken.None);
 
         var report = Assert.Single(store.Started);
@@ -189,7 +190,7 @@ public class DigestJobTests
         var store = new OrderRecordingStore(() => 0) { Fail = true };
 
         await new DigestJob(repo, WithOverview("О"), _notifier, store, Chats,
-            new FakeEffectiveOptions(new AgentOptions()), new FakeTimeProvider(Now), NullLogger<DigestJob>.Instance)
+            new FakeEffectiveOptions(new AgentOptions()), new FakePoisonQueues(), new FakeTimeProvider(Now), NullLogger<DigestJob>.Instance)
             .RunAsync(CancellationToken.None);
 
         Assert.Single(_notifier.Sent);
@@ -251,10 +252,44 @@ public class DigestJobTests
         var chats = new PostAgent.Shared.Notifications.ChatResolver(
             Microsoft.Extensions.Options.Options.Create(new AgentOptions()), new InMemoryChatBindingStore(42, 43));
 
-        await new DigestJob(repo, WithOverview("О"), _notifier, _chatState, chats, new FakeEffectiveOptions(new AgentOptions()), new FakeTimeProvider(Now), NullLogger<DigestJob>.Instance)
+        await new DigestJob(repo, WithOverview("О"), _notifier, _chatState, chats, new FakeEffectiveOptions(new AgentOptions()), new FakePoisonQueues(), new FakeTimeProvider(Now), NullLogger<DigestJob>.Instance)
             .RunAsync(CancellationToken.None);
 
         Assert.NotNull(_chatState.Of(42));
         Assert.Equal(_chatState.Of(42)!.Report.ReportId, _chatState.Of(43)!.Report.ReportId);
+    }
+
+    [Fact]
+    public async Task Warns_after_the_digest_when_poison_queues_hold_messages()
+    {
+        var repo = new InMemoryPostRepository(Post("a", score: 9, hoursAgo: 2));
+
+        await CreateJob(repo, WithOverview("О"), new FakePoisonQueues(new PoisonQueueCount("to-score", 3), new PoisonQueueCount("to-alert", 1)))
+            .RunAsync(CancellationToken.None);
+
+        Assert.Equal(2, _notifier.Sent.Count);
+        Assert.Contains("to-score-poison: 3", _notifier.Sent[1]);
+        Assert.Contains("to-alert-poison: 1", _notifier.Sent[1]);
+    }
+
+    [Fact]
+    public async Task Warns_about_poison_queues_on_a_day_without_posts_too()
+    {
+        await CreateJob(new InMemoryPostRepository(), WithOverview("О"), new FakePoisonQueues(new PoisonQueueCount("chat-messages", 2)))
+            .RunAsync(CancellationToken.None);
+
+        Assert.Equal([DigestMessage.NoPosts, DigestMessage.PoisonQueues([new PoisonQueueCount("chat-messages", 2)])], _notifier.Sent);
+    }
+
+    [Fact]
+    public async Task A_failed_poison_queue_check_does_not_fail_the_digest()
+    {
+        var repo = new InMemoryPostRepository(Post("a", score: 9, hoursAgo: 2));
+
+        await CreateJob(repo, WithOverview("О"), new FakePoisonQueues { Failure = new InvalidOperationException("storage down") })
+            .RunAsync(CancellationToken.None);
+
+        Assert.Single(_notifier.Sent);
+        Assert.Single(repo.SentMarks);
     }
 }

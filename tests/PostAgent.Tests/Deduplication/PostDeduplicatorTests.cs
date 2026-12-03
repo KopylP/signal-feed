@@ -169,7 +169,7 @@ public class PostDeduplicatorTests
 
         public Task<IReadOnlyList<PostEntity>> GetAsync(IEnumerable<PostRef> refs, CancellationToken ct) => _inner.GetAsync(refs, ct);
 
-        public Task<IReadOnlyList<PostEntity>> GetSinceAsync(DateTimeOffset since, DateTimeOffset now, CancellationToken ct) => _inner.GetSinceAsync(since, now, ct);
+        public Task<IReadOnlyList<PostEntity>> GetSinceAsync(DateTimeOffset since, DateTimeOffset now, PostFields fields, CancellationToken ct) => _inner.GetSinceAsync(since, now, fields, ct);
 
         public Task MarkAlertDecidedAsync(IEnumerable<PostEntity> posts, CancellationToken ct) => _inner.MarkAlertDecidedAsync(posts, ct);
 

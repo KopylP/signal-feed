@@ -7,10 +7,12 @@ namespace PostAgent.Digest.Infrastructure;
 public sealed class DigestSummarizer(IChatClient chat, IPromptProvider prompts) : IDigestSummarizer
 {
     private const int MaxTextChars = 1500;
+    // The longest digest the message limits allow (DigestMessage) is about 7k tokens of Ukrainian text, plus reasoning.
+    private const int MaxOutputTokens = 16000;
 
     public async Task<DigestReport> SummarizeAsync(IReadOnlyList<DigestItem> items, CancellationToken ct)
     {
-        var summary = await chat.AskAsync<DigestSummary>(await prompts.GetAsync("digest.md", ct), ToUserMessage(items), ct);
+        var summary = await chat.AskAsync<DigestSummary>(await prompts.GetAsync("digest.md", ct), ToUserMessage(items), MaxOutputTokens, ct);
         var report = DigestReport.From(items, summary);
 
         // Strict mode checks the shape, not the ids. If every named id is unknown, the digest would be empty

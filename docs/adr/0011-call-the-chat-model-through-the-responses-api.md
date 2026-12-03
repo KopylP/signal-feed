@@ -32,3 +32,4 @@ It cannot prove what OpenAI does with it: the first questions after a deploy are
 ## Updates
 
 <!-- Append dated notes only (YYYY-MM-DD: note). Never rewrite the sections above after acceptance. -->
+2026-12-03: Scoring and the digest now send a reasoning effort too: `OpenAIReasoningEffort` (default `low`), with an output limit per call. They stay on Chat Completions.

@@ -20,9 +20,10 @@ public static class AiServices
         {
             var settings = sp.GetRequiredService<IOptions<AgentOptions>>().Value;
             return Recording(sp, "scoring", new ModelSelectingChatClient(
-                new OpenAI.Chat.ChatClient(settings.OpenAIModel, settings.OpenAIApiKey).AsIChatClient(),
+                CreateScoringClient(settings),
                 sp.GetRequiredService<IEffectiveOptions>(),
-                o => o.OpenAIModel));
+                o => o.OpenAIModel,
+                o => o.OpenAIReasoningEffort));
         });
         services.AddKeyedChatClient(ChatClientKey, sp => Recording(sp, "chat", new ModelSelectingChatClient(
             CreateChatClient(sp.GetRequiredService<IOptions<AgentOptions>>().Value),
@@ -35,6 +36,10 @@ public static class AiServices
 
     private static IChatClient Recording(IServiceProvider sp, string purpose, IChatClient inner) => new UsageRecordingChatClient(
         inner, sp.GetRequiredService<IUsageStore>(), sp.GetRequiredService<TimeProvider>(), purpose, sp.GetRequiredService<ILogger<UsageRecordingChatClient>>());
+
+    // Chat Completions with strict JSON schemas, for scoring and the digest. The options parameter lets a test put its own transport under the real client.
+    public static IChatClient CreateScoringClient(AgentOptions settings, OpenAIClientOptions? options = null) =>
+        new OpenAIClient(new ApiKeyCredential(settings.OpenAIApiKey), options).GetChatClient(settings.OpenAIModel).AsIChatClient();
 
     // The Responses API, not Chat Completions: OpenAI rejects function tools together with reasoning on /v1/chat/completions (HTTP 400).
     // The options parameter lets a test put its own transport under the real client.

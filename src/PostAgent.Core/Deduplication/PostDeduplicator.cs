@@ -77,7 +77,7 @@ public sealed class PostDeduplicator(
     {
         var window = TimeSpan.FromHours(settings.DuplicateWindowHours);
         var inBatch = batch.Select(p => p.ToRef()).ToHashSet();
-        var stored = await posts.GetSinceAsync(batch.Min(p => p.PublishedAt) - window, time.GetUtcNow(), ct);
+        var stored = await posts.GetSinceAsync(batch.Min(p => p.PublishedAt) - window, time.GetUtcNow(), PostFields.All, ct);
         var known = stored.Where(p => !inBatch.Contains(p.ToRef())).Concat(batch).ToList();
         return DuplicateFinder.Mark(batch, known, settings.DuplicateSimilarityThreshold, window);
     }
