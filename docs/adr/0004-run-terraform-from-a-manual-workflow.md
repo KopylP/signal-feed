@@ -30,3 +30,4 @@ Deploying code and changing infrastructure stay independent, so an infra change 
 ## Updates
 
 2026-11-24: The one-time bootstrap is no longer in the README. It lives in [CI/CD](../developer-guide/ci-cd.md#bootstrap).
+2026-12-03: The pipeline identity is no longer created by hand with subscription-wide roles. The platform layer (`infra/platform/`) creates a separate identity per pipeline, each trusting one GitHub Environment, and the `infra` workflow waits for an approval ([ADR-0027](0027-split-azure-access-into-a-platform-layer-and-a-workload-layer.md)). The bootstrap moved to [identity and access](../developer-guide/identity-and-access.md).

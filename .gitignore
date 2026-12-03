@@ -33,20 +33,20 @@ AzuriteConfig
 azurite-debug.log
 .azurite/
 
-# Terraform
-infra/.terraform/
-infra/*.tfstate
-infra/*.tfstate.*
-infra/terraform.tfvars
-infra/*.auto.tfvars
-infra/*.tfvars.json
-infra/backend.tf
-infra/crash.log
-infra/crash.*.log
-infra/*.tfplan
-infra/tfplan
-infra/override.tf
-infra/override.tf.json
+# Terraform (both layers: infra/ and infra/platform/)
+infra/**/.terraform/
+infra/**/*.tfstate
+infra/**/*.tfstate.*
+infra/**/terraform.tfvars
+infra/**/*.auto.tfvars
+infra/**/*.tfvars.json
+infra/**/backend.tf
+infra/**/crash.log
+infra/**/crash.*.log
+infra/**/*.tfplan
+infra/**/tfplan
+infra/**/override.tf
+infra/**/override.tf.json
 .terraform.lock.hcl
 
 # Claude Code: personal and local files only (CLAUDE.md, .claude/settings.json, skills and hooks are shared)

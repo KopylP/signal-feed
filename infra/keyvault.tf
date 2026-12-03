@@ -1,8 +1,8 @@
 # Key Vault in RBAC mode. Terraform does not create secret values, so they never end up in the state.
 resource "azurerm_key_vault" "main" {
   name                       = local.key_vault_name
-  resource_group_name        = azurerm_resource_group.main.name
-  location                   = azurerm_resource_group.main.location
+  resource_group_name        = data.azurerm_resource_group.main.name
+  location                   = data.azurerm_resource_group.main.location
   tenant_id                  = data.azurerm_client_config.current.tenant_id
   sku_name                   = "standard"
   rbac_authorization_enabled = true
@@ -19,6 +19,7 @@ locals {
 # The key that encrypts the Telegram session and the sign-in in progress (ADR-0017). Key Vault generates it and the private
 # part never leaves the vault, so nothing secret reaches the state. The app only wraps and unwraps data keys with it.
 # Deleting it makes the stored session unreadable: sign in again with /login or TgLogin.
+# Whoever runs Terraform creates and rotates it with "Session Key Manager" (infra/platform/roles.tf), a role that cannot unwrap.
 resource "azurerm_key_vault_key" "session" {
   name         = "tg-session"
   key_vault_id = azurerm_key_vault.main.id
@@ -38,5 +39,4 @@ resource "azurerm_key_vault_key" "session" {
     notify_before_expiry = "P30D"
   }
 
-  depends_on = [azurerm_role_assignment.terraform_keys]
 }

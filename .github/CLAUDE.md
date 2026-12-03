@@ -8,7 +8,8 @@
 
 - Sign in to Azure only through OIDC (`azure/login`), no passwords or keys in GitHub. Settings are passed as GitHub Variables (`vars.*`). Personal data (phone, email, chat id) goes through Secrets (`secrets.*`): the repository is public and Variables are not masked in logs.
 - Pin actions to a major version (`@v4`) and Terraform to an exact version (`.terraform-version` at the repo root, read by `deploy.yml` and `infra.yml`).
-- The Azure OIDC credential accepts only `refs/heads/main`: `infra` apply and deploy cannot run from a branch, so infra changes merge first and are applied from `main`.
+- Each Azure identity trusts one GitHub Environment (ADR-0027): the deploy job runs in `production`, the infra job in `infra` (a reviewer approves each run). A job outside its environment cannot sign in, and `AZURE_CLIENT_ID` is an environment variable, so read it in job-level `env`, never workflow-level. Both environments accept only `main`: infra changes merge first and are applied from `main`.
+- The identities, their roles and the environments' Azure side come from `infra/platform/`, applied by the Owner; a workflow never creates or widens them.
 - `deploy.yml` never changes infrastructure and `infra.yml` never deploys code. Do not mix them.
 - The version is `YYYY.MM.DD.<run_number>`, calculated once in the build job and reused for the tag, which adds the changelog word: `vYYYY.MM.DD.N-word` (ADR-0005, ADR-0007). `scripts/changelog.py` finds the word and renames the changelog headings; run its tests when you change it. Only the build job (to push the formatting fix on a PR) and the release job get `contents: write`; keep the release job's explicit `if` (it drops the implicit `success()`).
 - A commit pushed with `GITHUB_TOKEN` starts no workflow, so the formatting commit gets no check of its own (the check stays on the earlier commit; a re-run does not help). A same-repo PR is built on its branch tip, not on the merge with `main` (ADR-0006).

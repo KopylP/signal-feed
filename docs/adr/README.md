@@ -49,3 +49,4 @@ If a future maintainer would ask "why on earth is it done like this?", write it 
 | [0024](0024-decide-alerts-where-posts-are-scored-and-send-them-from-a-queue.md) | Decide alerts where posts are scored and send them from a queue | Accepted |
 | [0025](0025-let-the-chat-agent-rewrite-whole-prompt-sections.md) | Let the chat agent rewrite whole prompt sections | Superseded by ADR-0026 |
 | [0026](0026-split-each-prompt-into-an-editable-brief-and-a-fixed-contract.md) | Split each prompt into an editable brief and a fixed contract | Accepted |
+| [0027](0027-split-azure-access-into-a-platform-layer-and-a-workload-layer.md) | Split Azure access into a platform layer and a workload layer | Accepted |

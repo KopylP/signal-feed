@@ -14,8 +14,15 @@ locals {
   }
 }
 
-resource "azurerm_resource_group" "main" {
-  name     = "rg-${var.name_prefix}"
-  location = var.location
-  tags     = local.tags
+# The resource group belongs to the platform layer (infra/platform/), so that the infra pipeline's roles stop at it (ADR-0027).
+data "azurerm_resource_group" "main" {
+  name = "rg-${var.name_prefix}"
+}
+
+# Created by this layer before ADR-0027: forget it without deleting it; infra/platform/ imports it.
+removed {
+  from = azurerm_resource_group.main
+  lifecycle {
+    destroy = false
+  }
 }

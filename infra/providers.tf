@@ -16,11 +16,14 @@ terraform {
 
 # The subscription comes from the ARM_SUBSCRIPTION_ID environment variable.
 provider "azurerm" {
-  features {}
-
-  # Containers, tables and queues are managed through Entra ID, because the storage account keys are off
-  # (shared_access_key_enabled in storage.tf). The Terraform identity holds the data roles (roles.tf).
-  storage_use_azuread = true
+  features {
+    # Terraform never touches the storage data plane: containers and queues go through the Resource Manager (storage_account_id)
+    # and tables through azapi (ADR-0019). So whoever runs Terraform needs no blob, table or queue data role, and the infra
+    # pipeline cannot read the app's blobs, the Telegram session among them (ADR-0027).
+    storage {
+      data_plane_available = false
+    }
+  }
 }
 
 # Signs in like azurerm: ARM_USE_OIDC, ARM_CLIENT_ID, ARM_TENANT_ID and ARM_SUBSCRIPTION_ID.

@@ -13,7 +13,7 @@ Stay read-only until the cause is known. "Running" in the portal says nothing ab
 ## Pipeline failed
 
 - `gh run list --workflow deploy.yml --limit 5`, then `gh run view <run-id> --log-failed`. Read the first failing step, not the last error.
-- Build or tests: fix in code. Deploy step: check the `AZURE_*` variables and the pipeline identity's roles (ADR-0004). Azure sign-in fails outside `main`: the credential accepts only `refs/heads/main`.
+- Build or tests: fix in code. Deploy step: check the `AZURE_*` variables (`AZURE_CLIENT_ID` is a variable of the `production` or `infra` environment) and the pipeline identity's roles (ADR-0027, `infra/platform/roles.tf`). Azure sign-in fails (`AADSTS700213`, no matching federated identity) when the job is not in its environment or the run is not from `main`. An infra apply that fails with an authorization error naming a condition grants a role missing from the platform allow-list.
 - Release step (403, "Resource not accessible by integration"): the build and deploy already succeeded, so no rollback. Settings → Actions → Workflow permissions must allow `contents: write`, and a tag ruleset must not block `v*`. Re-run only the failed job.
 - `infra` run failed: read the plan in the run summary; a state lock means another `infra` run is active.
 - Which version is live: the last successful `deploy` job and the latest release tag.

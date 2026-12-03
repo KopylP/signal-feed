@@ -1,13 +1,7 @@
 # ---------- Infrastructure ----------
 
-variable "location" {
-  description = "Azure region. Make sure Flex Consumption is available there: az functionapp list-flexconsumption-locations"
-  type        = string
-  default     = "westeurope"
-}
-
 variable "name_prefix" {
-  description = "Resource name prefix: 3-11 lowercase letters or digits. Storage account and Key Vault names are built from it."
+  description = "Resource name prefix: 3-11 lowercase letters or digits. Storage account and Key Vault names are built from it, and the resource group rg-<prefix> must exist (infra/platform/ with the same prefix creates it in its region)."
   type        = string
   default     = "signalfeed"
 
@@ -23,8 +17,8 @@ variable "dotnet_version" {
   default     = "10.0"
 }
 
-variable "deployer_object_id" {
-  description = "Object ID of your user (az ad signed-in-user show --query id -o tsv). Gets access to secrets and Blob."
+variable "operators_group_object_id" {
+  description = "Object ID of the operators group: the output operators_group_object_id of infra/platform/. Its members get access to secrets, the session blob and key, the ChatBinding table and the run-now queue."
   type        = string
 }
 
