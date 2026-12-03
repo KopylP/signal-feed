@@ -1,11 +1,13 @@
 # ---------- The custom role ----------
 
-# Creates, rotates and deletes the session key, but cannot use it: no wrap, unwrap, encrypt, decrypt, sign or verify, and no backup,
-# which could be restored into another vault. It replaces "Key Vault Crypto Officer", which can unwrap (ADR-0027).
-resource "azurerm_role_definition" "session_key_manager" {
-  name        = "Session Key Manager (${var.name_prefix})"
+# A capability, not a resource: manage the lifecycle of Key Vault keys (create, rotate, change the rotation policy, delete) without
+# being able to use them. Built-in roles have no such split, and "Key Vault Crypto Officer" can unwrap (ADR-0027). Left out:
+# wrap, unwrap, encrypt, decrypt, sign and verify (using a key); backup (a copy could be restored into another vault); release;
+# and import, which would let someone install a key whose private part they know. Keys are always generated inside the vault.
+resource "azurerm_role_definition" "key_lifecycle_manager" {
+  name        = "Key Vault Key Lifecycle Manager (${var.name_prefix})"
   scope       = azurerm_resource_group.main.id
-  description = "Manages the Signal Feed session key in Key Vault without being able to use it."
+  description = "Creates, rotates and deletes Key Vault keys without being able to use, export or import them."
 
   permissions {
     data_actions = [
@@ -21,10 +23,17 @@ resource "azurerm_role_definition" "session_key_manager" {
       "Microsoft.KeyVault/vaults/keys/verify/action",
       "Microsoft.KeyVault/vaults/keys/backup/action",
       "Microsoft.KeyVault/vaults/keys/release/action",
+      "Microsoft.KeyVault/vaults/keys/import/action",
     ]
   }
 
   assignable_scopes = [azurerm_resource_group.main.id]
+}
+
+# The role was named "Session Key Manager" before it became generic; a rename updates it in place, so its assignments stay.
+moved {
+  from = azurerm_role_definition.session_key_manager
+  to   = azurerm_role_definition.key_lifecycle_manager
 }
 
 # ---------- What the infra pipeline may grant ----------
@@ -117,7 +126,7 @@ resource "azurerm_role_assignment" "infra_role_assignments" {
 # Creates and rotates the tg-session key (infra/keyvault.tf) without being able to unwrap it.
 resource "azurerm_role_assignment" "infra_session_key" {
   scope              = azurerm_resource_group.main.id
-  role_definition_id = azurerm_role_definition.session_key_manager.role_definition_resource_id
+  role_definition_id = azurerm_role_definition.key_lifecycle_manager.role_definition_resource_id
   principal_id       = azuread_service_principal.pipeline["infra"].object_id
   principal_type     = "ServicePrincipal"
 }
@@ -153,7 +162,7 @@ resource "azurerm_role_assignment" "deploy_website" {
 # Rotating the session key by hand (docs/user-guide/configuration.md) and creating it when an operator runs infra/ locally.
 resource "azurerm_role_assignment" "operators_session_key" {
   scope              = azurerm_resource_group.main.id
-  role_definition_id = azurerm_role_definition.session_key_manager.role_definition_resource_id
+  role_definition_id = azurerm_role_definition.key_lifecycle_manager.role_definition_resource_id
   principal_id       = azuread_group.operators.object_id
   principal_type     = "Group"
 }

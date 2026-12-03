@@ -21,17 +21,17 @@ Azure issues a token only to a job that names that environment (federated subjec
 
 ## Who holds which role
 
-![Four cards. The infra identity holds Contributor, RBAC Administrator with the ABAC condition and Session Key Manager on rg-prefix, Blob Data Contributor on the tfstate container and Blob Data Reader on tfstate-platform. The deploy identity holds Website Contributor. The operators group holds Session Key Manager and state access from the platform layer, and Key Vault Secrets Officer, Blob, Table and Queue Data Contributor and Crypto Service Encryption User on the key from the workload layer. The function identity holds Blob Data Owner, Queue and Table Data Contributor, Key Vault Secrets User and Crypto Service Encryption User on the key, all from the workload layer](images/identity-roles.drawio.svg)
+![Four cards. The infra identity holds Contributor, RBAC Administrator with the ABAC condition and Key Vault Key Lifecycle Manager on rg-prefix, Blob Data Contributor on the tfstate container and Blob Data Reader on tfstate-platform. The deploy identity holds Website Contributor. The operators group holds Key Vault Key Lifecycle Manager and state access from the platform layer, and Key Vault Secrets Officer, Blob, Table and Queue Data Contributor and Crypto Service Encryption User on the key from the workload layer. The function identity holds Blob Data Owner, Queue and Table Data Contributor, Key Vault Secrets User and Crypto Service Encryption User on the key, all from the workload layer](images/identity-roles.drawio.svg)
 
 | Principal | Role | Scope | Granted by |
 |---|---|---|---|
 | `<prefix>-github-infra` | Contributor | `rg-<prefix>` | platform |
 | | Role Based Access Control Administrator, with the [condition](#the-abac-condition) | `rg-<prefix>` | platform |
-| | Session Key Manager (custom) | `rg-<prefix>` | platform |
+| | Key Vault Key Lifecycle Manager (custom) | `rg-<prefix>` | platform |
 | | Storage Blob Data Contributor | container `tfstate` (its own state) | platform |
 | | Storage Blob Data Reader | container `tfstate-platform` (the platform's outputs) | platform |
 | `<prefix>-github-deploy` | Website Contributor | `rg-<prefix>` | platform |
-| `sg-<prefix>-operators` | Session Key Manager (custom) | `rg-<prefix>` | platform |
+| `sg-<prefix>-operators` | Key Vault Key Lifecycle Manager (custom) | `rg-<prefix>` | platform |
 | | Storage Blob Data Contributor | state storage account | platform |
 | | Key Vault Secrets Officer | Key Vault | workload |
 | | Storage Blob, Table and Queue Data Contributor | app storage account (TgLogin, `ChatBinding`, `run-now`) | workload |
@@ -42,8 +42,10 @@ Azure issues a token only to a job that names that environment (federated subjec
 
 The code lives in `infra/platform/roles.tf` (platform) and `infra/roles.tf` (workload).
 
-**Session Key Manager** is a custom role made by the platform layer. It creates, rotates and deletes keys and their rotation policies.
-It cannot wrap, unwrap, encrypt, decrypt, sign, verify, back up or release a key. Terraform needs exactly this to create `tg-session`, and it can never open the session with it.
+**Key Vault Key Lifecycle Manager** is a custom role made by the platform layer. Like a role in a corporate catalog it names a capability, not a resource: manage keys without using them.
+It creates, rotates and deletes keys and their rotation policies. It cannot wrap, unwrap, encrypt, decrypt, sign, verify, back up, release or import a key.
+Terraform needs exactly this to create `tg-session`, and it can never open the session with it. Import is left out because keys are always generated inside the vault (ADR-0017): an imported key could be one whose private part someone knows.
+The platform defines it because the infra pipeline holds it, and a pipeline never defines or grants its own rights. Built-in roles have no such split (Key Vault Crypto Officer can unwrap).
 
 **People get roles through `sg-<prefix>-operators`, never one by one.** Adding a colleague, or removing a former owner ([handover](../user-guide/handover.md)), is a change of the members in `infra/platform/terraform.tfvars`, not of roles.
 The pipelines and the function hold their roles directly, because each has its own set.
@@ -86,8 +88,8 @@ The account has its keys off, versioning and 30-day soft delete, so a damaged st
 | What | Who | How |
 |---|---|---|
 | Key `tg-session` | Key Vault itself | the rotation policy in `infra/keyvault.tf`: a new version every 90 days, each version expires after a year |
-| The key's rotation policy | the infra pipeline | Terraform, with Session Key Manager |
-| An early key rotation (a leaked session copy, a handover) | an operator | [Rotating the session key](../user-guide/configuration.md#rotating-the-session-key), with Session Key Manager from the group |
+| The key's rotation policy | the infra pipeline | Terraform, with Key Vault Key Lifecycle Manager |
+| An early key rotation (a leaked session copy, a handover) | an operator | [Rotating the session key](../user-guide/configuration.md#rotating-the-session-key), with Key Vault Key Lifecycle Manager from the group |
 | Secrets (OpenAI, bot token, pairing key, webhook secret) | an operator | `az keyvault secret set`, with Key Vault Secrets Officer from the group |
 | Pipeline credentials | nothing to rotate | OIDC: a short-lived token per run, no client secret |
 | Storage account keys | nothing to rotate | off (`shared_access_key_enabled = false`) |

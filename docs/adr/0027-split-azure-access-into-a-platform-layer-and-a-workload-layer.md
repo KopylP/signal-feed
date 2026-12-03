@@ -63,3 +63,4 @@ We split Azure access into two Terraform layers with separate state, identity an
 ## Updates
 
 <!-- Append dated notes only (YYYY-MM-DD: note). Never rewrite the sections above after acceptance. -->
+2026-12-03: The custom role is now the generic "Key Vault Key Lifecycle Manager" (manage keys without using them), a capability like a role in a corporate catalog rather than one named for the session key. It also loses `keys/import/action`: keys are always generated in the vault, and an imported key could be one whose private part someone knows. The platform layer still defines it, because the infra pipeline holds it.

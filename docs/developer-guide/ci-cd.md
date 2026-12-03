@@ -28,7 +28,7 @@ Both pipelines sign in to Azure without passwords (OIDC), each as its own identi
 | Workflow job | GitHub Environment | Identity | Roles |
 |---|---|---|---|
 | `build-test-deploy` → `deploy` | `production` (no reviewer) | `<prefix>-github-deploy` | Website Contributor on `rg-<prefix>` |
-| `infra` → `terraform` | `infra` (a reviewer approves each run) | `<prefix>-github-infra` | Contributor, fenced RBAC Administrator and Session Key Manager on `rg-<prefix>`, and the state |
+| `infra` → `terraform` | `infra` (a reviewer approves each run) | `<prefix>-github-infra` | Contributor, fenced RBAC Administrator and Key Vault Key Lifecycle Manager on `rg-<prefix>`, and the state |
 
 Each identity trusts only jobs in its environment, and both environments accept only `main`. `AZURE_CLIENT_ID` is a variable of each environment, so the two jobs read the same name and get different identities.
 The identities, their roles and the setup of the environments are in [identity and access](identity-and-access.md).
