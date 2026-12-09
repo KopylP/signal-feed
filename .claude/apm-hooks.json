@@ -1,0 +1,122 @@
+{
+  "PostToolUse": [
+    {
+      "matcher": "Bash",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/verification-recorder.sh\""
+        }
+      ],
+      "_apm_source": "_local/signal-feed"
+    }
+  ],
+  "PreToolUse": [
+    {
+      "matcher": "Bash",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/git-workflow-guard.sh\""
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/commit-message-guard.sh\""
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/github-guard.sh\""
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/azure-guard.sh\""
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/forbidden-files-guard.sh\""
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/apm-sync-guard.sh\"",
+          "timeout": 60
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/personal-data-guard.sh\""
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/language-guard.sh\""
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/package-version-guard.sh\""
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/instructions-size-guard.sh\""
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/test-guard.sh\""
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/docs-sync-guard.sh\""
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/changelog-guard.sh\""
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/format-guard.sh\"",
+          "timeout": 120
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/verification-guard.sh\""
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/deploy-order-guard.sh\""
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/pr-description-guard.sh\""
+        }
+      ],
+      "_apm_source": "_local/signal-feed"
+    },
+    {
+      "matcher": "Edit|Write",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/generated-files-guard.sh\""
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/orient-guard.sh\""
+        },
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/adr-guard.sh\""
+        }
+      ],
+      "_apm_source": "_local/signal-feed"
+    }
+  ],
+  "Stop": [
+    {
+      "matcher": "*",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/signal-feed/verification-stop.sh\""
+        }
+      ],
+      "_apm_source": "_local/signal-feed"
+    }
+  ]
+}

@@ -41,3 +41,5 @@ Flex Consumption has no deployment slots, so rollback is a redeploy of older cod
 ## Updates
 
 2026-11-24: The tag now carries the changelog word: `vYYYY.MM.DD.N-word`. See [ADR-0007](0007-name-each-release-with-a-changelog-word.md). The rest of this decision stands.
+
+2026-12-09: The agent configuration also does not run the pipeline: `**/AGENTS.md`, `.apm/**`, `.githooks/**`, `apm.yml` and `apm.lock.yaml` joined `**/CLAUDE.md` and `.claude/**` in `paths-ignore`. See [ADR-0028](0028-manage-the-agent-configuration-with-apm.md).

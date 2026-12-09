@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# After a pull or a merge that changed the APM sources, regenerate the agent configuration (ADR-0028).
+set -u
+cd "$(git rev-parse --show-toplevel)" || exit 0
+. .githooks/lib.sh
+sync_after_change "$(git diff --name-only ORIG_HEAD HEAD 2>/dev/null)"

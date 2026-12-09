@@ -1,0 +1,50 @@
+name: agent-config
+
+# The agent configuration (ADR-0028): the guard hooks pass their tests, and what APM generated and is committed
+# (.claude/, apm.lock.yaml, every AGENTS.md and CLAUDE.md) matches its sources in .apm/ and apm.yml.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".apm/**"
+      - ".claude/**"
+      - ".githooks/**"
+      - "apm.yml"
+      - "apm.lock.yaml"
+      - "**/AGENTS.md"
+      - "**/CLAUDE.md"
+      - ".github/workflows/agent-config.yml"
+  pull_request:
+    paths:
+      - ".apm/**"
+      - ".claude/**"
+      - ".githooks/**"
+      - "apm.yml"
+      - "apm.lock.yaml"
+      - "**/AGENTS.md"
+      - "**/CLAUDE.md"
+      - ".github/workflows/agent-config.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-config-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the APM version the lockfile was written with
+        run: |
+          version="$(sed -n 's/^apm_version: *//p' apm.lock.yaml | tr -d "'\"")"
+          pip install "apm-cli==$version"
+      - name: Generated files match .apm/ (drift)
+        run: apm audit --ci --no-policy
+      - name: Hook tests
+        run: bash .apm/tests/guards.test.sh

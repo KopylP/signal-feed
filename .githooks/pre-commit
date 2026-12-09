@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Keeps the generated agent configuration in step with its sources (ADR-0028): when a commit touches what APM manages,
+# regenerate it from the staged sources and stage the result. Enable with: git config core.hooksPath .githooks
+set -u
+cd "$(git rev-parse --show-toplevel)" || exit 1
+. .githooks/lib.sh
+
+git diff --cached --name-only | grep -qE "$APM_MANAGED" || exit 0
+
+# APM reads the working tree, so an unstaged edit of a source would end up in the generated files of this commit.
+unstaged="$(git diff --name-only | grep -E "$APM_SOURCES")"
+if [ -n "$unstaged" ]; then
+  printf 'pre-commit: these APM sources have unstaged changes; stage or stash them, then commit again:\n%s\n' "$unstaged" >&2
+  exit 1
+fi
+
+bash .githooks/apm-sync.sh || exit 1
+changed_generated | while IFS= read -r file; do
+  git add -A -- "$file" || exit 1
+done

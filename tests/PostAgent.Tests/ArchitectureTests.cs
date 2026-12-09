@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace PostAgent.Tests;
 
-// Dependency rules from CLAUDE.md that the compiler does not enforce (the rule that Core has no Functions host reference, and that the
+// Dependency rules from src/PostAgent.Core/AGENTS.md that the compiler does not enforce (the rule that Core has no Functions host reference, and that the
 // [Function] classes are only in the host, is checked here too because a NuGet package can flow in transitively).
 public class ArchitectureTests
 {

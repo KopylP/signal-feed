@@ -38,5 +38,7 @@ Explains how the system is built and how to work on it.
 3. [Local development](developer-guide/local-development.md): run with Azurite, tests, formatting.
 4. [CI/CD](developer-guide/ci-cd.md): GitHub Actions, OIDC, the infra workflow, releases, rollback.
 5. [Identity and access](developer-guide/identity-and-access.md): the platform and workload layers, who holds which role, the ABAC condition, setup and migration.
+6. [Code conventions](developer-guide/code-conventions.md): how code is written here; read it before writing or reviewing code.
+7. [Self-improvement](developer-guide/self-improvement.md): the Improve phase of every change, and the lessons learned so far.
 
-The rules for contributors (and for Claude Code) live in the `CLAUDE.md` files next to the code they cover.
+The rules for contributors (and for Claude Code) live in the `AGENTS.md` files next to the code they cover. APM generates them from `.apm/instructions/`, together with the skills and hooks in `.claude/` ([ADR-0028](adr/0028-manage-the-agent-configuration-with-apm.md), [local development](developer-guide/local-development.md#agent-configuration-apm)).

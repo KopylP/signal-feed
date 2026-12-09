@@ -1,0 +1,49 @@
+# Agent configuration managed by APM (ADR-0028). Sources live in .apm/ (skills, hooks, instructions);
+# `apm install` deploys them to .claude/ and `apm compile` writes AGENTS.md and CLAUDE.md in each folder.
+# The generated files are committed, so a fresh clone and a cloud session work without APM; the git hooks
+# in .githooks/ regenerate them. Edit the sources, never the generated files.
+name: signal-feed
+version: 1.0.0
+description: Telegram post-selection agent on Azure Functions
+includes: auto
+targets:
+  - claude
+dependencies:
+  apm:
+    # obra/superpowers (MIT), one entry per skill (ADR-0029). Left out on purpose: using-git-worktrees and
+    # finishing-a-development-branch (the session gives the branch; merging is the owner's, see the ship skill),
+    # using-superpowers and diagnosing-superpowers (they serve the plugin, which is not installed).
+    - git: https://github.com/obra/superpowers.git
+      path: skills/brainstorming
+      ref: v7.0.2
+    - git: https://github.com/obra/superpowers.git
+      path: skills/writing-plans
+      ref: v7.0.2
+    - git: https://github.com/obra/superpowers.git
+      path: skills/executing-plans
+      ref: v7.0.2
+    - git: https://github.com/obra/superpowers.git
+      path: skills/subagent-driven-development
+      ref: v7.0.2
+    - git: https://github.com/obra/superpowers.git
+      path: skills/dispatching-parallel-agents
+      ref: v7.0.2
+    - git: https://github.com/obra/superpowers.git
+      path: skills/test-driven-development
+      ref: v7.0.2
+    - git: https://github.com/obra/superpowers.git
+      path: skills/systematic-debugging
+      ref: v7.0.2
+    - git: https://github.com/obra/superpowers.git
+      path: skills/verification-before-completion
+      ref: v7.0.2
+    - git: https://github.com/obra/superpowers.git
+      path: skills/requesting-code-review
+      ref: v7.0.2
+    - git: https://github.com/obra/superpowers.git
+      path: skills/receiving-code-review
+      ref: v7.0.2
+    - git: https://github.com/obra/superpowers.git
+      path: skills/writing-skills
+      ref: v7.0.2
+  mcp: []

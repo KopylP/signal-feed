@@ -17,7 +17,7 @@ If a future maintainer would ask "why on earth is it done like this?", write it 
 - Do not change the decision of an accepted ADR. To change course, write a new ADR and mark the old one `Superseded by ADR-NNNN`
   (the only edit allowed to the old file besides dated notes in `Updates`).
 - Keep each ADR short, in English, and link related ADRs and code paths instead of copying them.
-- Add every new ADR to the index below in the same commit. The `write-adr` skill (`.claude/skills/write-adr`) walks through this.
+- Add every new ADR to the index below in the same commit. The `write-adr` skill (`.apm/skills/write-adr`) walks through this.
 
 ## Index
 
@@ -50,3 +50,5 @@ If a future maintainer would ask "why on earth is it done like this?", write it 
 | [0025](0025-let-the-chat-agent-rewrite-whole-prompt-sections.md) | Let the chat agent rewrite whole prompt sections | Superseded by ADR-0026 |
 | [0026](0026-split-each-prompt-into-an-editable-brief-and-a-fixed-contract.md) | Split each prompt into an editable brief and a fixed contract | Accepted |
 | [0027](0027-split-azure-access-into-a-platform-layer-and-a-workload-layer.md) | Split Azure access into a platform layer and a workload layer | Accepted |
+| [0028](0028-manage-the-agent-configuration-with-apm.md) | Manage the agent configuration with APM | Accepted |
+| [0029](0029-take-the-superpowers-skills-as-apm-dependencies.md) | Take the superpowers skills as APM dependencies | Accepted |
