@@ -8,7 +8,7 @@ Each pull request adds one section named by a random word, `## [falcon] - 2026-1
 The structure, categories and templates are in the `write-changelog` skill (`.claude/skills/write-changelog/SKILL.md`).
 Categories, in order: Setup required, Contract changes, Added, Logic, Improved, Fixed, Security, Removed / Deprecated, Dependencies.
 
-## [horizon] - 2026-12-09
+## [v2026.12.09.160-horizon] - 2026-12-09
 
 ### Fixed
 - An alert message on the `to-alert` queue that cannot be read is dropped with a warning in the log, like the other queues, instead of being retried into `to-alert-poison`.
