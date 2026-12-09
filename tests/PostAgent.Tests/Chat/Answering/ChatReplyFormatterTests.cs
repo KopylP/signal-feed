@@ -3,7 +3,7 @@ using PostAgent.Chat.Answering;
 
 namespace PostAgent.Tests.Chat.Answering;
 
-public class ChatReplyFormatterTests
+public sealed class ChatReplyFormatterTests
 {
     private const int TelegramLimit = 4096;
 

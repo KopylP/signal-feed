@@ -4,7 +4,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Shared.Chat;
 
-public class ChatStateStoreExtensionsTests
+public sealed class ChatStateStoreExtensionsTests
 {
     private readonly InMemoryChatStateStore _store = new();
 

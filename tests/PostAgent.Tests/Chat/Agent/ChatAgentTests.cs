@@ -12,7 +12,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Chat.Agent;
 
-public class ChatAgentTests
+public sealed class ChatAgentTests
 {
     private static readonly PostEntity Stored = StoredPost();
     private static readonly string StoredId = ChatPostId.Format(Stored.ToRef());

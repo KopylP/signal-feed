@@ -5,7 +5,7 @@ using PostAgent.Tests.Fakes;
 namespace PostAgent.Tests.Shared.Settings;
 
 // The pure part of a settings change: no store, no retries (those are in SettingsEditorTests).
-public class OverridesChangesTests
+public sealed class OverridesChangesTests
 {
     private static readonly OverridesChanges Changes = new(Options.Create(OverridesApplierTests.ValidApp()), DefaultPrompts.Library);
 

@@ -2,7 +2,7 @@ using PostAgent.Shared.Common;
 
 namespace PostAgent.Tests.Shared.Common;
 
-public class SecretComparisonTests
+public sealed class SecretComparisonTests
 {
     [Fact]
     public void Equal_secrets_match()

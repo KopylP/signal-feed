@@ -3,7 +3,7 @@ using PostAgent.Shared.Chat;
 
 namespace PostAgent.Tests.Shared.Chat;
 
-public class ChatStateSerializationTests
+public sealed class ChatStateSerializationTests
 {
     private static readonly DateTimeOffset Created = new(2026, 11, 25, 7, 0, 0, TimeSpan.Zero);
 

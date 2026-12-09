@@ -6,7 +6,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Cleanup;
 
-public class ChatStateCleanupTests
+public sealed class ChatStateCleanupTests
 {
     private static async Task<(ChatStateCleanup Task, InMemoryChatStateStore Store)> Create(DateTimeOffset reportCreatedAt, int retentionDays = 1)
     {

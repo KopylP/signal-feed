@@ -1,6 +1,6 @@
 using Microsoft.Azure.Functions.Worker;
 using PostAgent.Shared.Infrastructure;
-using PostAgent.Shared.Posts.Storage;
+using PostAgent.Shared.Posts.Infrastructure;
 
 namespace PostAgent.Scoring;
 

@@ -4,7 +4,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Collecting;
 
-public class PostBuilderTests
+public sealed class PostBuilderTests
 {
     private static readonly SourceInfo Channel = new("news", SourceType.Channel);
     private static readonly SourceInfo Group = new("chat", SourceType.Group);

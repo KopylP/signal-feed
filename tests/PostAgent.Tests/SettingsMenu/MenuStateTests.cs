@@ -8,7 +8,7 @@ using PostAgent.Tests.Shared.Settings;
 
 namespace PostAgent.Tests.SettingsMenu;
 
-public class MenuStateTests
+public sealed class MenuStateTests
 {
     private readonly InMemoryOverridesStore _store = new();
 

@@ -4,7 +4,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Alerts;
 
-public class AlertMessageTests
+public sealed class AlertMessageTests
 {
     [Fact]
     public void Bundle_shows_message_count_instead_of_author()

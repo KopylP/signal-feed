@@ -6,7 +6,7 @@ using PostAgent.TopicFollowing;
 
 namespace PostAgent.Tests.TopicFollowing;
 
-public class TopicFollowerTests
+public sealed class TopicFollowerTests
 {
     private readonly InMemoryFollowedTopicStore _topics = new();
     private readonly FakeEmbeddingGenerator _embeddings = new();

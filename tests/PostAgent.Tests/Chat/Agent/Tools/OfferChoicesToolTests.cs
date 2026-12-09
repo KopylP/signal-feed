@@ -4,7 +4,7 @@ using PostAgent.Tests.SettingsMenu;
 
 namespace PostAgent.Tests.Chat.Agent.Tools;
 
-public class OfferChoicesToolTests
+public sealed class OfferChoicesToolTests
 {
     private readonly MenuHarness _h = new();
     private readonly List<SettingChange> _draft = [];

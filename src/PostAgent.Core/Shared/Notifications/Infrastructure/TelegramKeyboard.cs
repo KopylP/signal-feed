@@ -2,7 +2,7 @@ using Telegram.Bot.Types;
 using Telegram.Bot.Types.ReplyMarkups;
 using TelegramReplyButton = Telegram.Bot.Types.ReplyMarkups.KeyboardButton;
 
-namespace PostAgent.Shared.Notifications.Telegram;
+namespace PostAgent.Shared.Notifications.Infrastructure;
 
 public static class TelegramKeyboard
 {

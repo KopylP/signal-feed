@@ -2,7 +2,7 @@ using PostAgent.Login;
 
 namespace PostAgent.Tests.Login;
 
-public class LoginCommandTests
+public sealed class LoginCommandTests
 {
     [Theory]
     [InlineData("/login", true)]

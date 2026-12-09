@@ -2,7 +2,7 @@ using PostAgent.Shared.Settings;
 
 namespace PostAgent.Tests.Shared.Settings;
 
-public class QuietHoursTests
+public sealed class QuietHoursTests
 {
     private const string Kyiv = "Europe/Kyiv";
 

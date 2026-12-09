@@ -8,7 +8,7 @@ using Telegram.Bot.Types.Enums;
 
 namespace PostAgent.Tests.Pairing;
 
-public class PairingInboxTests
+public sealed class PairingInboxTests
 {
     private const string Key = "pairing-key-0123456789";
 

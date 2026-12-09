@@ -10,7 +10,7 @@ using Telegram.Bot.Types.Enums;
 
 namespace PostAgent.Tests.Login;
 
-public class LoginInboxTests
+public sealed class LoginInboxTests
 {
     private const long Owner = MenuHarness.BoundChat;
 

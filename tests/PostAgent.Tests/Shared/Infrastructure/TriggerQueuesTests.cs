@@ -3,7 +3,7 @@ using PostAgent.Shared.Infrastructure;
 
 namespace PostAgent.Tests.Shared.Infrastructure;
 
-public class TriggerQueuesTests
+public sealed class TriggerQueuesTests
 {
     [Fact]
     public void Every_queue_a_function_is_triggered_by_is_watched_for_poison_messages()

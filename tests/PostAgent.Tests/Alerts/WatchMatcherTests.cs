@@ -4,7 +4,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Alerts;
 
-public class WatchMatcherTests
+public sealed class WatchMatcherTests
 {
     private static PostEntity Text(string text, string? topic = null)
     {

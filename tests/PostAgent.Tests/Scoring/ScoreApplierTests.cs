@@ -4,7 +4,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Scoring;
 
-public class ScoreApplierTests
+public sealed class ScoreApplierTests
 {
     private static readonly PostScore[] TwoScores =
     [

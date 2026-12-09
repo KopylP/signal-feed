@@ -7,7 +7,7 @@ using PostAgent.Shared.TelegramSession;
 using TL;
 using WTelegram;
 
-namespace PostAgent.Collecting.Infrastructure.Telegram;
+namespace PostAgent.Collecting.Infrastructure;
 
 public sealed class TelegramSourceReader(
     IOptions<AgentOptions> options,

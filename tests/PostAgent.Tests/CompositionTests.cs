@@ -23,7 +23,7 @@ using PostAgent.Webhook;
 
 namespace PostAgent.Tests;
 
-public class CompositionTests
+public sealed class CompositionTests
 {
     private static readonly Dictionary<string, string?> ValidSettings = new()
     {

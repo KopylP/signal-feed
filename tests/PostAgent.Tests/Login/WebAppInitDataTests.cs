@@ -3,7 +3,7 @@ using static PostAgent.Tests.Login.InitDataSigner;
 
 namespace PostAgent.Tests.Login;
 
-public class WebAppInitDataTests
+public sealed class WebAppInitDataTests
 {
     private static readonly DateTimeOffset Now = TestData.Now;
     private static readonly TimeSpan MaxAge = TimeSpan.FromMinutes(10);

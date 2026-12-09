@@ -9,7 +9,7 @@ using PostAgent.Tests.Fakes;
 namespace PostAgent.Tests.Shared.Ai;
 
 // The real OpenAI client over a recording HTTP handler: only the request body shows whether the effort and the limit reach OpenAI.
-public class ScoringModelRequestTests
+public sealed class ScoringModelRequestTests
 {
     private const string Completion =
         """{"id":"chatcmpl_1","object":"chat.completion","created":1,"model":"gpt-5.4-nano","choices":[{"index":0,"message":{"role":"assistant","content":"{\"value\":1}"},"finish_reason":"stop"}]}""";

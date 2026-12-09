@@ -5,7 +5,7 @@ using PostAgent.Shared.Notifications;
 
 namespace PostAgent.Tests.Shared.Notifications;
 
-public class TelegramResilienceTests
+public sealed class TelegramResilienceTests
 {
     private sealed class CountingHandler(HttpStatusCode status) : HttpMessageHandler
     {

@@ -10,7 +10,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.DailySummary;
 
-public class DailySummaryJobTests
+public sealed class DailySummaryJobTests
 {
     // Now is 2026-11-24 08:00 UTC: today is the 24th and yesterday the 23rd.
     private readonly InMemoryDailyStatsStore _store = new();

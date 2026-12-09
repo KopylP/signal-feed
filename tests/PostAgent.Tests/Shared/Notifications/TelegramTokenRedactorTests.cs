@@ -3,7 +3,7 @@ using PostAgent.Shared.Notifications;
 
 namespace PostAgent.Tests.Shared.Notifications;
 
-public class TelegramTokenRedactorTests
+public sealed class TelegramTokenRedactorTests
 {
     private const string Token = "123456:ABC-DEF_secret";
 

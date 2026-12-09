@@ -2,7 +2,7 @@ using Azure;
 using Azure.Data.Tables;
 using PostAgent.Shared.Infrastructure;
 
-namespace PostAgent.Shared.Notifications.Telegram;
+namespace PostAgent.Shared.Notifications.Infrastructure;
 
 // One row per chat: partition "chat", row key = the chat id. The single row of the earlier version (row key "digest") still counts as a chat.
 public sealed class ChatBindingStore(TableServiceClient tables) : IChatBindingStore

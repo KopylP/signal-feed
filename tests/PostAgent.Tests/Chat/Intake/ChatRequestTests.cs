@@ -2,7 +2,7 @@ using PostAgent.Chat.Intake;
 
 namespace PostAgent.Tests.Chat.Intake;
 
-public class ChatRequestTests
+public sealed class ChatRequestTests
 {
     [Fact]
     public void A_request_survives_the_queue_round_trip()

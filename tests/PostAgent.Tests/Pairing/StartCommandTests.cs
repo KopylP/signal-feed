@@ -2,7 +2,7 @@ using PostAgent.Pairing;
 
 namespace PostAgent.Tests.Pairing;
 
-public class StartCommandTests
+public sealed class StartCommandTests
 {
     [Theory]
     [InlineData("/start abc123", "abc123")]

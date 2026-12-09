@@ -2,7 +2,7 @@ using PostAgent.Chat.Agent;
 
 namespace PostAgent.Tests.Chat.Agent;
 
-public class DataBlockTests
+public sealed class DataBlockTests
 {
     [Fact]
     public void A_closing_tag_inside_the_text_cannot_close_the_block()

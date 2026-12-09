@@ -8,7 +8,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Alerts;
 
-public class AlertDeciderTests
+public sealed class AlertDeciderTests
 {
     private readonly FakeAlertQueue _queue = new();
     private readonly FakeAlertDecisionLock _lock = new();

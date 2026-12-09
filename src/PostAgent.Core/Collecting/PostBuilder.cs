@@ -1,6 +1,7 @@
 using PostAgent.Shared.Common;
 using PostAgent.Shared.Posts;
 using PostAgent.Shared.Settings;
+using Item = (PostAgent.Collecting.TgMessage Message, string Text);
 
 namespace PostAgent.Collecting;
 
@@ -10,8 +11,6 @@ namespace PostAgent.Collecting;
 // more are split into MaxItemsPerGroup consecutive bundles of about equal size.
 public static class PostBuilder
 {
-    private sealed record Item(TgMessage Message, string Text);
-
     public static IReadOnlyList<PostEntity> Build(SourceInfo source, IEnumerable<TgMessage> messages, AgentOptions options)
     {
         var items = ToTextItems(messages);
@@ -35,8 +34,8 @@ public static class PostBuilder
         messages
             .Where(m => !m.IsService)
             .OrderBy(m => m.Id)
-            .Select(m => m.Text?.Trim() is { Length: > 0 } text ? new Item(m, text) : null)
-            .OfType<Item>()
+            .Select(m => (Message: m, Text: m.Text?.Trim() ?? string.Empty))
+            .Where(item => item.Text.Length > 0)
             .ToList();
 
     // A single post. Returns null for a message that is too short.

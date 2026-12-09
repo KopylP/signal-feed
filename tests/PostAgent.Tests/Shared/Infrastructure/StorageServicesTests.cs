@@ -5,7 +5,7 @@ using PostAgent.Shared.Infrastructure;
 
 namespace PostAgent.Tests.Shared.Infrastructure;
 
-public class StorageRegistrationTests
+public sealed class StorageServicesTests
 {
     private static ServiceProvider Build(Dictionary<string, string?> settings)
     {

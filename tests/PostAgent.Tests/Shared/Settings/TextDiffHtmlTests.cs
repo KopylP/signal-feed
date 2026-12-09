@@ -2,7 +2,7 @@ using PostAgent.Shared.Settings;
 
 namespace PostAgent.Tests.Shared.Settings;
 
-public class TextDiffHtmlTests
+public sealed class TextDiffHtmlTests
 {
     private static List<string> Html(string before, string after) => [.. TextDiffHtml.Lines(LineDiff.Compare(before, after))];
 

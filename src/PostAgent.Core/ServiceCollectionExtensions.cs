@@ -50,7 +50,7 @@ public static class ServiceCollectionExtensions
             .AddWebhook()
             .AddPairing()
             .AddLogin()
-            .AddStatsCommand()
+            .AddStats()
             .AddSettingsMenu()
             .AddChat()
             .AddCollecting()

@@ -7,7 +7,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Scoring;
 
-public class ScoringStageTests
+public sealed class ScoringStageTests
 {
     private readonly FakeAlertDecider _alerts = new();
 

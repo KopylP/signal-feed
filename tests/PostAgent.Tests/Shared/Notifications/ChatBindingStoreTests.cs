@@ -1,12 +1,12 @@
 using Azure.Data.Tables;
 using PostAgent.Shared.Infrastructure;
 using PostAgent.Shared.Notifications;
-using PostAgent.Shared.Notifications.Telegram;
+using PostAgent.Shared.Notifications.Infrastructure;
 using PostAgent.Tests.Fakes;
 
 namespace PostAgent.Tests.Shared.Notifications;
 
-public class ChatBindingStoreTests
+public sealed class ChatBindingStoreTests
 {
     private readonly FakeTableServiceClient _tables = new();
 

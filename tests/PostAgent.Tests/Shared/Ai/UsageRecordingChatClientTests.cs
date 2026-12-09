@@ -6,7 +6,7 @@ using PostAgent.Tests.Fakes;
 
 namespace PostAgent.Tests.Shared.Ai;
 
-public class UsageRecordingChatClientTests
+public sealed class UsageRecordingChatClientTests
 {
     private readonly InMemoryUsageStore _store = new();
 

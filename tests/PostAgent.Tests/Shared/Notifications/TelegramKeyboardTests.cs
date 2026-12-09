@@ -1,11 +1,11 @@
 using PostAgent.Shared.Notifications;
-using PostAgent.Shared.Notifications.Telegram;
+using PostAgent.Shared.Notifications.Infrastructure;
 using Telegram.Bot.Types.ReplyMarkups;
 using KeyboardButton = PostAgent.Shared.Notifications.KeyboardButton;
 
 namespace PostAgent.Tests.Shared.Notifications;
 
-public class TelegramKeyboardTests
+public sealed class TelegramKeyboardTests
 {
     [Fact]
     public void Rejects_callback_data_longer_than_64_bytes()

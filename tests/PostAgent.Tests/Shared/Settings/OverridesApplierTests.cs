@@ -2,7 +2,7 @@ using PostAgent.Shared.Settings;
 
 namespace PostAgent.Tests.Shared.Settings;
 
-public class OverridesApplierTests
+public sealed class OverridesApplierTests
 {
     internal static AgentOptions ValidApp(Action<AgentOptions>? configure = null)
     {

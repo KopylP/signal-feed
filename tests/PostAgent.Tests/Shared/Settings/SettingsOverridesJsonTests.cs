@@ -2,7 +2,7 @@ using PostAgent.Shared.Settings;
 
 namespace PostAgent.Tests.Shared.Settings;
 
-public class SettingsOverridesJsonTests
+public sealed class SettingsOverridesJsonTests
 {
     [Fact]
     public void Round_trips_overrides_through_json()

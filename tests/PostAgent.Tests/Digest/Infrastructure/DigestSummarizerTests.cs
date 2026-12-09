@@ -6,7 +6,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Digest.Infrastructure;
 
-public class DigestSummarizerTests
+public sealed class DigestSummarizerTests
 {
     private const string OneHeadline = """
         {"overview":"Головне","headlines":[{"id":"src_1","title":"Заголовок","summary":"Суть","why_it_matters":"Чому"}],

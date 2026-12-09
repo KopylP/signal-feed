@@ -3,7 +3,7 @@ using PostAgent.Tests.SettingsMenu;
 
 namespace PostAgent.Tests.Shared.Settings;
 
-public class SettingsProposalTests
+public sealed class SettingsProposalTests
 {
     private readonly MenuHarness _h = new();
 

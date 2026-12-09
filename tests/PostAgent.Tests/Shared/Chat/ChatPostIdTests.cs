@@ -3,7 +3,7 @@ using PostAgent.Shared.Posts;
 
 namespace PostAgent.Tests.Shared.Chat;
 
-public class ChatPostIdTests
+public sealed class ChatPostIdTests
 {
     [Fact]
     public void Format_joins_the_partition_and_the_row()

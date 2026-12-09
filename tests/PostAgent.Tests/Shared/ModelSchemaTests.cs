@@ -7,7 +7,7 @@ namespace PostAgent.Tests.Shared;
 
 // OpenAI strict structured output accepts a "$ref" only when it points into "$defs". A type used in two places of the schema makes the
 // generator point the second use at the first one ("#/properties/..."), and OpenAI answers 400. The fake chat client cannot see it.
-public partial class ModelSchemaTests
+public sealed partial class ModelSchemaTests
 {
     [GeneratedRegex("\"\\$ref\"\\s*:\\s*\"([^\"]+)\"")]
     private static partial Regex RefPattern();

@@ -4,7 +4,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Collecting;
 
-public class ReadWindowTests
+public sealed class ReadWindowTests
 {
     private static readonly AgentOptions Settings = new() { FirstRunLookbackHours = 24, RetentionDays = 2 };
 

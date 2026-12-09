@@ -2,7 +2,7 @@ using Azure;
 using Microsoft.Extensions.Logging.Abstractions;
 using PostAgent.Shared.Infrastructure;
 using PostAgent.Shared.Posts;
-using PostAgent.Shared.Posts.Storage;
+using PostAgent.Shared.Posts.Infrastructure;
 using PostAgent.Tests.Fakes;
 
 namespace PostAgent.Tests.Shared.Posts;

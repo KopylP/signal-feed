@@ -7,7 +7,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Chat.Agent.Tools;
 
-public class TrendsAndCommandsToolsTests
+public sealed class TrendsAndCommandsToolsTests
 {
     private static DailyStats Day(string day, int collected = 10, params TopicStats[] topics) =>
         new(day, collected, collected, 3, 0, 5.5, [], topics, [new TopPost("d/" + day, "chan", topics.FirstOrDefault()?.Topic, 9, "https://t.me/chan/1")]);

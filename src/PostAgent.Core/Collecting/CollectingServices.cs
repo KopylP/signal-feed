@@ -1,5 +1,4 @@
 using PostAgent.Collecting.Infrastructure;
-using PostAgent.Collecting.Infrastructure.Telegram;
 using PostAgent.Shared.Jobs;
 using PostAgent.Shared.TelegramSession;
 

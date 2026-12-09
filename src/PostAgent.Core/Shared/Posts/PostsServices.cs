@@ -1,6 +1,6 @@
 using Azure.Storage.Queues;
 using PostAgent.Shared.Infrastructure;
-using PostAgent.Shared.Posts.Storage;
+using PostAgent.Shared.Posts.Infrastructure;
 
 namespace PostAgent.Shared.Posts;
 

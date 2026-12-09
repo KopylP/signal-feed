@@ -7,7 +7,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Collecting;
 
-public class CollectorJobTests
+public sealed class CollectorJobTests
 {
     private readonly InMemoryPostRepository _repo = new();
     private FakePostQueue _queue = new();

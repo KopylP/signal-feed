@@ -4,7 +4,7 @@ using PostAgent.Tests.SettingsMenu;
 
 namespace PostAgent.Tests.Shared.Settings;
 
-public class PromptEditsTests
+public sealed class PromptEditsTests
 {
     private const long Chat = TestData.ChatId;
     // A one-day retention makes a 20 h window plus a 20 h cooldown an invalid combination.

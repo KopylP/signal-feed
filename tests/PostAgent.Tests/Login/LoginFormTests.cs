@@ -12,7 +12,7 @@ using static PostAgent.Tests.Login.InitDataSigner;
 
 namespace PostAgent.Tests.Login;
 
-public class LoginFormTests
+public sealed class LoginFormTests
 {
     private const long Owner = 42;
     private const string AttemptId = "attempt-0123456789abcdef0123456789abcdef";

@@ -2,7 +2,7 @@ using PostAgent.Shared.Stats;
 
 namespace PostAgent.Tests.Shared.Stats;
 
-public class UsageLogTests
+public sealed class UsageLogTests
 {
     private static readonly DateOnly Day = new(2026, 11, 24);
 

@@ -10,7 +10,7 @@ namespace PostAgent.Tests.Login;
 
 // The 2FA proof is computed by the Mini App, in JavaScript, on the owner's phone. These tests play Telegram's side of SRP:
 // the verifier is first checked against WTelegram's own client implementation, then used on the page's script run under Node.
-public class LoginSrpTests
+public sealed class LoginSrpTests
 {
     // The 2048-bit safe prime of RFC 3526 (group 14), with g = 2: a prime that passes WTelegram's checks.
     private const string PrimeHex =

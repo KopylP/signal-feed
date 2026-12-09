@@ -7,7 +7,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Digest;
 
-public class OnDemandDigestTests
+public sealed class OnDemandDigestTests
 {
     private const long Asking = 42;
 

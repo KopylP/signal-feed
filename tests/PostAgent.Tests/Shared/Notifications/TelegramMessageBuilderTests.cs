@@ -2,7 +2,7 @@ using PostAgent.Shared.Notifications;
 
 namespace PostAgent.Tests.Shared.Notifications;
 
-public class TelegramMessageBuilderTests
+public sealed class TelegramMessageBuilderTests
 {
     [Fact]
     public void Blocks_that_fit_go_into_one_message_separated_by_a_blank_line()

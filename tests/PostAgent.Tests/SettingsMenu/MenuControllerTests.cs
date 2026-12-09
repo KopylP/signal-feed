@@ -3,7 +3,7 @@ using PostAgent.Shared.Settings;
 
 namespace PostAgent.Tests.SettingsMenu;
 
-public class MenuControllerTests
+public sealed class MenuControllerTests
 {
     private const long Chat = MenuHarness.BoundChat;
     private const int MenuMessage = 7;

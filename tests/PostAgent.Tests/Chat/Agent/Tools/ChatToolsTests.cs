@@ -8,7 +8,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Chat.Agent.Tools;
 
-public class ChatToolsTests
+public sealed class ChatToolsTests
 {
     private static ToolShim Create(InMemoryPostRepository repo, Action<AgentOptions>? configure = null) =>
         new(new PostAgent.Tests.SettingsMenu.MenuHarness(configure) { Posts = repo }.Tools([], TestData.ChatId));

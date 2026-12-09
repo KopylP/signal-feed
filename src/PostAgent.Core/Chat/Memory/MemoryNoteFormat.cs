@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 
@@ -24,7 +25,7 @@ public static class MemoryNoteFormat
     public const int MaxNoteChars = 3000;
     private const int MaxSlugChars = 60;
 
-    public static bool TryBuild(string? title, IReadOnlyList<string>? keywords, IReadOnlyList<string>? facts, DateOnly day, out MemoryNote? note, out string? error)
+    public static bool TryBuild(string? title, IReadOnlyList<string>? keywords, IReadOnlyList<string>? facts, DateOnly day, [NotNullWhen(true)] out MemoryNote? note, [NotNullWhen(false)] out string? error)
     {
         note = null;
         title = OneLine(title);

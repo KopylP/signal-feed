@@ -22,7 +22,7 @@ public sealed class ReaderMemory(IReaderMemoryStore store, IEffectiveOptions opt
         }
 
         var notes = await ListAsync(chatId, ct);
-        var clash = notes.FirstOrDefault(n => n.Note.FileName.Equals(built!.FileName, StringComparison.OrdinalIgnoreCase));
+        var clash = notes.FirstOrDefault(n => n.Note.FileName.Equals(built.FileName, StringComparison.OrdinalIgnoreCase));
         if (string.IsNullOrWhiteSpace(note))
         {
             if (clash is not null)
@@ -35,8 +35,8 @@ public sealed class ReaderMemory(IReaderMemoryStore store, IEffectiveOptions opt
                 return new MemoryEdit($"Not saved: the memory is full ({MemoryNoteFormat.MaxNotes} notes). Merge this into an existing note (note=its file name), or forget_memory a note that no longer matters first.");
             }
 
-            return await store.TryCreateAsync(chatId, built!, ct)
-                ? new MemoryEdit($"Saved as {built!.FileName}.", $"🧠 Запам'ятав: «{built!.Title}»")
+            return await store.TryCreateAsync(chatId, built, ct)
+                ? new MemoryEdit($"Saved as {built.FileName}.", $"🧠 Запам'ятав: «{built.Title}»")
                 : new MemoryEdit("Not saved: the memory changed meanwhile. Try again.");
         }
 
@@ -50,7 +50,7 @@ public sealed class ReaderMemory(IReaderMemoryStore store, IEffectiveOptions opt
             return new MemoryEdit($"Not saved: the note {clash.Note.FileName} already has these keywords today. Update that one, or forget_memory one of the two.");
         }
 
-        var notice = $"🧠 Оновив нотатку: «{built!.Title}»";
+        var notice = $"🧠 Оновив нотатку: «{built.Title}»";
         if (clash == current)
         {
             return await store.TryReplaceAsync(chatId, current, built.Text, ct)
@@ -108,7 +108,7 @@ public sealed class ReaderMemory(IReaderMemoryStore store, IEffectiveOptions opt
             var day = DateOnly.FromDateTime(profile.LastModified.UtcDateTime);
             if (lines.Count > 0 && MemoryNoteFormat.TryBuild("Про мене", ["about-me"], lines, day, out var note, out _))
             {
-                await store.TryCreateAsync(chatId, note!, ct);
+                await store.TryCreateAsync(chatId, note, ct);
             }
 
             await store.TryDeleteLegacyProfileAsync(chatId, profile, ct);

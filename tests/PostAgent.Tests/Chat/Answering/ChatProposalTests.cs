@@ -11,7 +11,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Chat.Answering;
 
-public class ChatProposalTests
+public sealed class ChatProposalTests
 {
     private readonly MenuHarness _h = new();
     private readonly InMemoryChatStateStore _state = new();

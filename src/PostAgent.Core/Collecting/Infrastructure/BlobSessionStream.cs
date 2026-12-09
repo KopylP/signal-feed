@@ -2,7 +2,7 @@ using Azure.Storage.Blobs;
 using PostAgent.Shared.Infrastructure;
 using PostAgent.Shared.TelegramSession;
 
-namespace PostAgent.Collecting.Infrastructure.Telegram;
+namespace PostAgent.Collecting.Infrastructure;
 
 // The WTelegramClient session in Blob Storage, encrypted with the Key Vault key (ADR-0017). It is read into memory,
 // and every Flush (the library calls it when the session changes) encrypts it and uploads it back.

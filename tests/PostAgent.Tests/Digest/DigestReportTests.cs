@@ -5,7 +5,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Digest;
 
-public class DigestReportTests
+public sealed class DigestReportTests
 {
     private static readonly DigestItem[] Items =
     [

@@ -3,7 +3,7 @@ using PostAgent.Shared.TelegramSession;
 
 namespace PostAgent.Tests.Shared.TelegramSession;
 
-public class KeyVaultKeyWrapperTests
+public sealed class KeyVaultKeyWrapperTests
 {
     private const string KeyId = "https://kv-signal.vault.azure.net/keys/tg-session";
 

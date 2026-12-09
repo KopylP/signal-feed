@@ -2,7 +2,7 @@ using PostAgent.Shared.Common;
 
 namespace PostAgent.Tests.Shared.Common;
 
-public class TextExtensionsTests
+public sealed class TextExtensionsTests
 {
     [Fact]
     public void Short_text_is_returned_unchanged()

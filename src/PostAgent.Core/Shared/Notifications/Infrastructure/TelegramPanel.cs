@@ -5,7 +5,7 @@ using Telegram.Bot.Exceptions;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 
-namespace PostAgent.Shared.Notifications.Telegram;
+namespace PostAgent.Shared.Notifications.Infrastructure;
 
 public sealed class TelegramPanel(HttpClient http, IOptions<AgentOptions> options, ILogger<TelegramPanel> log) : ITelegramPanel
 {

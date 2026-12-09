@@ -20,7 +20,7 @@ and `Shared/` never depends on a feature (an architecture test enforces this). T
 ```
 src/PostAgent.Core/                (the function classes of a feature, e.g. Chat/ChatFunction.cs, are in src/PostAgent.Functions/<same folder>/)
 ├── Collecting/            collecting posts from Telegram (CollectorJob loops over sources; SourceCollector reads and stores one, queues the posts of all at once, then moves the cursors; ReadWindow: how far back a read goes)
-│   └── Infrastructure/    Telegram/ (channel and group reader, WTelegramClient, session in Blob), source read cursors
+│   └── Infrastructure/    the channel and group reader (WTelegramClient, session in Blob), source read cursors
 ├── Deduplication/         the stage between collecting and scoring (ADR-0023, ADR-0024): PostDeduplicator (embed, drop near-duplicates, queue the rest to to-score), DuplicateFinder (no I/O), IDeduplicationLock
 │   └── Infrastructure/    BlobDeduplicationLock (the lease of settings/locks/deduplication.lock, waited for)
 ├── Scoring/               scoring posts: ScoringStage (score, save, ask IAlertDecider), IPostScorer
@@ -38,7 +38,6 @@ src/PostAgent.Core/                (the function classes of a feature, e.g. Chat
 ├── Alerts/                alerts (ADR-0024): AlertDecider (IAlertDecider: chooses under IAlertDecisionLock, marks, publishes AlertRequest to to-alert), AlertSelector (the rules, no I/O), AlertSender (sends and marks sent; AlertSenderFunction is the queue trigger), WatchMatcher (the word match)
 │   └── Infrastructure/    the to-alert queue, BlobAlertDecisionLock
 ├── TopicFollowing/        TopicFollower: embeds a newly followed topic once, stores its vector, asks IAlertDecider for its recent matches (FollowTopicFunction is the queue trigger)
-├── RunNow/                RunNowFunction: starts any IJob by name from the run-now queue
 ├── SettingsMenu/          /settings: SettingsInbox (checks the chat and replays), MenuController (button and typed answer to the next screen), MenuScreens (what it looks like), MenuState (the pending question and the handled update ids), CallbackData (the screen in the button)
 ├── Login/                 /login (ADR-0016): LoginInbox (the command), LoginProcessor (the waiting side: phone, code, password; LoginProgress and LoginButtons hold one sign-in's step and buttons), LoginForm and LoginPage (the Mini App), WebAppInitData (checks the signature)
 │   └── Infrastructure/    the attempt blob, the session blob, the tg-login queue, the WTelegram sign-in
@@ -47,8 +46,8 @@ src/PostAgent.Core/                (the function classes of a feature, e.g. Chat
 ├── DailySummary/          the daily summary of the finished days (DailySummaryFunction is the timer, DailySummaryJob writes the summaries and queues a CleanupRequest)
 ├── Cleanup/               cleanup of old data, started by that request (CleanupFunction is the queue trigger, CleanupRunner runs every ICleanupTask)
 ├── Shared/                shared by features
-│   ├── Posts/             post model, IPostRepository, IPostQueue (to-deduplicate and to-score, keyed by the queue name), PostVectors (embeddings, similarity), PostFields (which columns a read brings back) (Storage/: Posts table, PostColumns, PostQueue)
-│   ├── Notifications/     sending to Telegram (ITelegramNotifier, ITelegramPanel: buttons and edits, ReplyKeyboard: tiles in place of the keyboard, TelegramMessageBuilder: packs blocks into messages), ChatResolver and IChatBindingStore: which chats (the digest goes to all of them, an answer to one; ServesAsync: is this a bound private chat) (Telegram/: Telegram.Bot, ChatBinding table)
+│   ├── Posts/             post model, IPostRepository, IPostQueue (to-deduplicate and to-score, keyed by the queue name), PostVectors (embeddings, similarity), PostFields (which columns a read brings back) (Infrastructure/: Posts table, PostColumns, PostQueue)
+│   ├── Notifications/     sending to Telegram (ITelegramNotifier, ITelegramPanel: buttons and edits, ReplyKeyboard: tiles in place of the keyboard, TelegramMessageBuilder: packs blocks into messages), ChatResolver and IChatBindingStore: which chats (the digest goes to all of them, an answer to one; ServesAsync: is this a bound private chat) (Infrastructure/: Telegram.Bot, ChatBinding table)
 │   ├── Cleanup/           CleanupRequest ("the summaries are written through day D") and its queue: the contract between DailySummary and Cleanup
 │   ├── Stats/             the long memory: DailyStats and DailyStatsBuilder (a summary of one day), IDailyStatsStore, IUsageStore and UsageLog (tokens per day), Infrastructure/ (the blobs)
 │   ├── Topics/            the followed topics' vectors (IFollowedTopicStore, Infrastructure/: settings/followed-topics.json) and the topics-to-follow queue
@@ -62,8 +61,9 @@ src/PostAgent.Core/                (the function classes of a feature, e.g. Chat
 │   ├── TelegramSession/   ISessionLock (a renewed blob lease): a collection and a sign-in never use the session at once; ISessionCipher, EnvelopeCipher and SessionEnvelope: the session and the sign-in are encrypted with the Key Vault key (KeyVaultKeyWrapper, ADR-0017)
 │   ├── Infrastructure/    Table, Queue and Blob clients, StorageNames (every storage resource), BlobLock and RenewedBlobLease (a lock shared by all instances: a renewed lease on an empty blob, one blob per protected resource), ConditionalBlobAccess (read with the ETag, write or delete only that version)
 │   └── Common/            small extensions
-├── Program.cs
 └── ServiceCollectionExtensions.cs   composes the app from all features
+src/PostAgent.Functions/           the host: Program.cs, host.json and the [Function] classes, each in the folder of its feature;
+                                   RunNow/ (RunNowFunction: starts any IJob by name from the run-now queue)
 src/TgLogin/               Telegram sign-in from a terminal (first installation; later /login in the bot)
 tools/                     run-now.cs, a file-based app (`dotnet run tools/run-now.cs`) that starts a job through the queue
 tests/PostAgent.Tests/     xUnit, same folders; Fakes/ holds the fake dependencies for function tests
@@ -97,7 +97,7 @@ apm.yml, apm.lock.yaml     the APM package and the lockfile of what it generated
 | HTTP retries and timeouts | `Microsoft.Extensions.Http.Resilience` |
 | Settings validation | `Options` with DataAnnotations and `ValidateOnStart` |
 
-To replace the model or the provider, register `IChatClient` differently in `Program.cs`: the scoring and summary code does not know about the provider.
+To replace the model or the provider, register `IChatClient` differently in `Shared/Ai/AiServices.cs`: the scoring and summary code does not know about the provider.
 Package versions live only in `Directory.Packages.props`.
 
 ## Common changes

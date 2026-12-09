@@ -43,7 +43,7 @@ Sources in parentheses: a project rule (this file is where it lives), an ADR, an
 
 ## Types and classes
 
-- Make every class `sealed` (or `static`) unless it is designed for inheritance (project rule).
+- Make every class `sealed` (or `static`) unless it is designed for inheritance, test classes and fakes included (project rule, `ArchitectureTests`).
 - Make pure logic, rules and message formatting a `static` class with no I/O (`AlertSelector`, `DuplicateFinder`, `ScoreApplier`, `DigestMessage`), and test it directly (seen in `src/PostAgent.Core/Alerts/AlertSelector.cs`).
 - Use `sealed record` for data: models, queue messages, results (seen in `src/PostAgent.Core/Shared/Cleanup/CleanupRequest.cs`).
 - Keep `Nullable` on and do not silence warnings with `#pragma` or `!`; fix the cause (project rule, PR #7).
@@ -54,7 +54,7 @@ Sources in parentheses: a project rule (this file is where it lives), an ADR, an
 
 - Use primary constructors for DI (project rule).
 - Register a feature's services in a `static class XxxServices` with an `AddXxx(this IServiceCollection)` extension that `AddPostAgent` calls (seen in `src/PostAgent.Core/Scoring/ScoringServices.cs`).
-- Register a scheduled job with `AddJob<T>()` (scoped, also as `IJob`), and webhook handlers as scoped `IIncomingMessageHandler` (seen in `src/PostAgent.Core/Shared/Jobs/JobsRegistration.cs`).
+- Register a scheduled job with `AddJob<T>()` (scoped, also as `IJob`), and webhook handlers as scoped `IIncomingMessageHandler` (seen in `src/PostAgent.Core/Shared/Jobs/JobsServices.cs`).
 - Add a chat tool as one `IChatTool` class in `Chat/Agent/Tools/`; it is found by assembly scan, nothing to register (`src/PostAgent.Core/AGENTS.md`).
 - Make an outgoing HTTP client typed (`AddHttpClient<TInterface, TImpl>`) with `AddStandardResilienceHandler`; never hand-write retries (seen in `src/PostAgent.Core/Shared/Notifications/NotificationsServices.cs`).
 - Swap the model or provider only by registering `IChatClient` differently; feature code never knows the provider (`docs/developer-guide/code-structure.md`).
@@ -66,7 +66,7 @@ Sources in parentheses: a project rule (this file is where it lives), an ADR, an
 
 ## Errors and logging
 
-- When catching `Exception`, exclude cancellation: `catch (Exception ex) when (ex is not OperationCanceledException)` (project rule).
+- When catching `Exception`, exclude cancellation: `catch (Exception ex) when (ex is not OperationCanceledException)` (project rule); the only exception is a token the method made itself, such as its own timeout, and a comment says so (seen in `Shared/Ai/UsageRecordingChatClient.cs`).
 - Catch only what you can handle; log a failure that is deliberately not rethrown and say in a comment why a retry would be wrong (seen in `src/PostAgent.Core/Scoring/ScoringStage.cs`).
 - Keep side work from failing the main work: a feedback read error never fails scoring, a usage-record failure never touches the model call, a draft failure never slows the answer (`src/PostAgent.Core/AGENTS.md`).
 - Log with message templates and PascalCase named parameters (`log.LogInformation("Digest sent: {Count} posts", n)`), never string interpolation (project rule).

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Azure.Storage.Queues;
 
-namespace PostAgent.Shared.Posts.Storage;
+namespace PostAgent.Shared.Posts.Infrastructure;
 
 public sealed class PostQueue(QueueClient queue) : IPostQueue
 {

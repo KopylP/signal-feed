@@ -2,7 +2,7 @@ using PostAgent.Shared.Chat;
 
 namespace PostAgent.Tests.Shared.Chat;
 
-public class BotCommandTextTests
+public sealed class BotCommandTextTests
 {
     [Theory]
     [InlineData("/stats", "/stats", "")]

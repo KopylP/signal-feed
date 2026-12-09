@@ -11,7 +11,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Chat.Answering;
 
-public class ChatProcessorTests
+public sealed class ChatProcessorTests
 {
     private readonly InMemoryChatStateStore _state = new();
     private RecordingNotifier _notifier = new();

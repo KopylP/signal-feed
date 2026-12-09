@@ -5,7 +5,7 @@ using PostAgent.Tests.Fakes;
 
 namespace PostAgent.Tests.RunNow;
 
-public class RunNowFunctionTests
+public sealed class RunNowFunctionTests
 {
     private readonly FakeJob _digest = new("digest");
     private readonly FakeJob _alert = new("alert");

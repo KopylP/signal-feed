@@ -2,7 +2,7 @@ using PostAgent.Shared.Settings;
 
 namespace PostAgent.Tests.Shared.Settings;
 
-public class TextEditTests
+public sealed class TextEditTests
 {
     [Fact]
     public void A_fragment_is_replaced_once()

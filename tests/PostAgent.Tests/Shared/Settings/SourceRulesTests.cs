@@ -2,7 +2,7 @@ using PostAgent.Shared.Settings;
 
 namespace PostAgent.Tests.Shared.Settings;
 
-public class SourceRulesTests
+public sealed class SourceRulesTests
 {
     [Theory]
     [InlineData("@MyChannel", "mychannel")]

@@ -10,7 +10,7 @@ using PostAgent.Webhook;
 
 namespace PostAgent.Tests.Webhook;
 
-public class TelegramWebhookTests
+public sealed class TelegramWebhookTests
 {
     private const string Key = "pairing-key-0123456789";
     private const string Secret = "webhook_secret-token";

@@ -5,7 +5,7 @@ using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 using Telegram.Bot.Types.ReplyMarkups;
 
-namespace PostAgent.Shared.Notifications.Telegram;
+namespace PostAgent.Shared.Notifications.Infrastructure;
 
 public sealed class TelegramNotifier(
     HttpClient http,

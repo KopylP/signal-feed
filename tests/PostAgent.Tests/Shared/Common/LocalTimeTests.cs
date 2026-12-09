@@ -2,7 +2,7 @@ using PostAgent.Shared.Common;
 
 namespace PostAgent.Tests.Shared.Common;
 
-public class LocalTimeTests
+public sealed class LocalTimeTests
 {
     private static readonly DateTimeOffset Moment = new(2026, 11, 24, 8, 0, 0, TimeSpan.Zero);
 

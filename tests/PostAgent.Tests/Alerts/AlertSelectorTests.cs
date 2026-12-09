@@ -5,7 +5,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Alerts;
 
-public class AlertSelectorTests
+public sealed class AlertSelectorTests
 {
     private static AgentOptions Options(Action<AgentOptions>? configure = null) =>
         TestData.Options(o =>
