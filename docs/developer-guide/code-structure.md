@@ -74,7 +74,7 @@ infra/platform/            Terraform, platform layer, applied by the Owner: reso
                            the operators group, the Key Vault Key Lifecycle Manager role, the pipelines' roles (ADR-0027)
 prompts/                   the editable briefs scoring.md (scoring), digest.md (digest summary), chat.md (chat about the digest) and profile.md (shared by scoring and digest), and the fixed <name>.contract.md of each prompt (ADR-0026)
 docs/                      this documentation (user-guide, developer-guide, adr)
-.claude/                   project skills and the commit guard hook
+.claude/                   project skills, and the hooks that guard what the agent may do (hooks/CLAUDE.md)
 .github/workflows/         deploy.yml (format, build, test, code deploy), infra.yml (manual terraform plan/apply)
 .editorconfig              code style and formatting rules (dotnet format)
 .terraform-version         Terraform version used by deploy.yml and infra.yml

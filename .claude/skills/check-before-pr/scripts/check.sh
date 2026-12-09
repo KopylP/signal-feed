@@ -29,9 +29,17 @@ else
   step "terraform (skipped: infra/ unchanged)"
 fi
 
-step "changelog structure and its script tests"
+step "changelog rules and its script tests"
 python3 .github/scripts/changelog.py validate CHANGELOG.md || fail=1
+bash .claude/skills/write-changelog/scripts/validate.sh CHANGELOG.md || fail=1
 (cd .github/scripts && python3 -m unittest -q) || fail=1
+
+if printf '%s\n' "$changed" | grep -q '^\.claude/'; then
+  step "hook tests"
+  bash .claude/hooks/tests/guards.test.sh > /dev/null || { bash .claude/hooks/tests/guards.test.sh | grep FAIL; fail=1; }
+else
+  step "hook tests (skipped: .claude/ unchanged)"
+fi
 
 step "forbidden files in the diff"
 forbidden='(^|/)(local\.settings\.json|terraform\.tfvars|backend\.tf|crash\.log)$|\.tfstate(\.|$)|(^|/)\.terraform/|\.session$|(^|/)\.env($|\.)'

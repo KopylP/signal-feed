@@ -21,7 +21,8 @@ Write for the operator: what is different, and what to do. Never describe how th
 | Dependency update | Yes, one line (`Dependencies`) |
 | Refactoring, tests, CI, formatting, docs, comments with no visible effect | **No** |
 
-If unsure whether an operator would notice, write the entry. If a PR has no entry, say so in the PR description ("no changelog: internal only").
+If unsure whether an operator would notice, write the entry. If a PR has no entry, say so in the PR description ("no changelog: internal only"),
+and give the commit that changes `src/`, `prompts/`, `infra/` or `Directory.Packages.props` the trailer `No-changelog: <reason>`: `changelog-guard.sh` blocks it otherwise.
 
 ## Choose the category
 
@@ -151,8 +152,15 @@ One line, the symptom or effect first, no class names:
 ## Release step
 
 Automatic, in `deploy.yml` (ADR-0007): after a deploy the release job creates the release `vYYYY.MM.DD.N-word` with the section as notes, renames the heading
-and commits that to `main`. You do nothing after the merge. Run `python3 .github/scripts/changelog.py validate` before a pull request (`check-before-pr` does it): it rejects
+and commits that to `main`. You do nothing after the merge. `python3 .github/scripts/changelog.py validate` (the pipeline's check) rejects
 a wrong heading, an unknown or misordered category and a duplicate word.
+
+## Checking the rules
+
+`bash .claude/skills/write-changelog/scripts/validate.sh` checks this page's rules: on every section the structure, and on the sections that are not on `main` yet
+the templates (every field, `breaking`/`compatible`, a migration for a breaking change), one line per short entry, no empty category, no "refactored" and no commit hashes,
+one new section per branch, at the top, named by a word that no tag uses, dated no later than today, and no `v...` heading by hand.
+`changelog-guard.sh` runs it on every `git commit` that stages `CHANGELOG.md` and blocks the commit when it fails; `check-before-pr` runs it too.
 
 ## Common mistakes
 
