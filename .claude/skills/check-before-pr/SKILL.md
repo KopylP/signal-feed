@@ -13,8 +13,8 @@ the rest needs judgment about the diff and cannot be scripted.
 ## Mechanical checks
 
 Run `bash .claude/skills/check-before-pr/scripts/check.sh` from the repository root, even for docs-only changes (it is fast).
-It builds with warnings as errors, runs the tests, runs `terraform fmt -check` and `validate` when `infra/` changed, and fails if a forbidden file
-(secrets, state, local settings, Telegram sessions, `.env`) is in the diff. Report which checks passed and which were not run.
+It builds with warnings as errors, runs the tests, runs `terraform fmt -check` and `validate` when `infra/` changed, checks the changelog against the `write-changelog` rules,
+runs the hook tests when `.claude/` changed, and fails if a forbidden file (secrets, state, local settings, Telegram sessions, `.env`) is in the diff. Report which checks passed and which were not run. A `PASSED` run is recorded, and the push of that exact tree is allowed (`verification-guard.sh`).
 Do not run `terraform plan` or `apply`: they need Azure, and applying is the manual `infra` workflow.
 
 ## Judgment checks

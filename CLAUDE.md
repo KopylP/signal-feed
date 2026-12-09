@@ -1,7 +1,7 @@
 # Signal Feed
 
 Telegram post-selection agent on Azure Functions (.NET 10, isolated worker): `src/PostAgent.Core` (features, contracts, adapters) and `src/PostAgent.Functions` (the host and the function entry points). Documentation map: `docs/README.md` (User Guide for operators, Developer Guide for architecture, code, CI/CD).
-Rules for each part live in the `CLAUDE.md` of its folder: `infra/`, `src/PostAgent.Core/`, `src/PostAgent.Functions/`, `src/TgLogin/`, `tools/`, `tests/PostAgent.Tests/`, `prompts/`, `.github/`.
+Rules for each part live in the `CLAUDE.md` of its folder: `infra/`, `src/PostAgent.Core/`, `src/PostAgent.Functions/`, `src/TgLogin/`, `tools/`, `tests/PostAgent.Tests/`, `prompts/`, `.github/`, `.claude/hooks/`.
 
 ## Language
 
@@ -29,7 +29,7 @@ It is the roadmap and links the rest: `write-adr`, `write-changelog`, `check-bef
 ## Releases
 
 A push to `main` that changes code is deployed and released as `vYYYY.MM.DD.<run_number>` (ADR-0005). Write PR titles that read well as release notes (squash merge).
-A hook in `.claude/hooks/` blocks committing secret, state and local-settings files.
+Hooks in `.claude/hooks/` enforce the skills' rules (git, commit messages, PRs, GitHub, Azure, language, packages, tests, docs, changelog, verification, ADRs) and ask before a merge or a deploy; never bypass them.
 
 ## Commands
 
