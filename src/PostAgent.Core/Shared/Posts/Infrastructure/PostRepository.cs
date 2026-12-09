@@ -2,7 +2,7 @@ using Azure;
 using Azure.Data.Tables;
 using PostAgent.Shared.Infrastructure;
 
-namespace PostAgent.Shared.Posts.Storage;
+namespace PostAgent.Shared.Posts.Infrastructure;
 
 public sealed class PostRepository(TableServiceClient tables, ILogger<PostRepository> log) : IPostRepository
 {

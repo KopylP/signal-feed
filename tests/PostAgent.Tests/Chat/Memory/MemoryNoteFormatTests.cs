@@ -2,7 +2,7 @@ using PostAgent.Chat.Memory;
 
 namespace PostAgent.Tests.Chat.Memory;
 
-public class MemoryNoteFormatTests
+public sealed class MemoryNoteFormatTests
 {
     private static readonly DateOnly Day = new(2026, 11, 27);
 

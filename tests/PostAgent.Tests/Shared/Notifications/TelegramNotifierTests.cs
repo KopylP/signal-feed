@@ -4,13 +4,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using PostAgent.Shared.Notifications;
-using PostAgent.Shared.Notifications.Telegram;
+using PostAgent.Shared.Notifications.Infrastructure;
 using PostAgent.Shared.Settings;
 using PostAgent.Tests.Fakes;
 
 namespace PostAgent.Tests.Shared.Notifications;
 
-public class TelegramNotifierTests
+public sealed class TelegramNotifierTests
 {
     // Answers like the Bot API: ok for every chat except those in "blocked", where the bot was blocked by the user.
     private sealed class FakeBotApi(params long[] blocked) : HttpMessageHandler

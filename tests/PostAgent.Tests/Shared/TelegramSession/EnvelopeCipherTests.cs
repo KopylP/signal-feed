@@ -4,7 +4,7 @@ using PostAgent.Tests.Fakes;
 
 namespace PostAgent.Tests.Shared.TelegramSession;
 
-public class EnvelopeCipherTests
+public sealed class EnvelopeCipherTests
 {
     private readonly FakeKeyWrapper _vault = new();
 

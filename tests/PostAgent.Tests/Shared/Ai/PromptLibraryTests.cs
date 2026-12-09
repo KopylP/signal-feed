@@ -3,7 +3,7 @@ using PostAgent.Tests.Fakes;
 
 namespace PostAgent.Tests.Shared.Ai;
 
-public class PromptLibraryTests
+public sealed class PromptLibraryTests
 {
     private static readonly PromptLibrary Library = DefaultPrompts.Library;
 

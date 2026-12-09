@@ -149,11 +149,11 @@ public sealed class MenuController(
     private async Task<Screen?> ApplyProposalAsync(string id, long chatId, CancellationToken ct)
     {
         var outcome = await proposals.ApplyAsync(id, chatId, time.GetUtcNow(), ct);
-        return outcome.Status switch
+        return outcome switch
         {
-            ProposalStatus.Applied => new Screen(SettingsProposalMessage.Applied(outcome.Proposal!), InlineKeyboard.Empty),
-            ProposalStatus.Expired => new Screen(SettingsProposalMessage.Expired, InlineKeyboard.Empty),
-            ProposalStatus.Failed => new Screen(SettingsProposalMessage.Failed(outcome.Error), InlineKeyboard.Empty),
+            { Status: ProposalStatus.Applied, Proposal: { } applied } => new Screen(SettingsProposalMessage.Applied(applied), InlineKeyboard.Empty),
+            { Status: ProposalStatus.Expired } => new Screen(SettingsProposalMessage.Expired, InlineKeyboard.Empty),
+            { Status: ProposalStatus.Failed } => new Screen(SettingsProposalMessage.Failed(outcome.Error), InlineKeyboard.Empty),
             _ => null,
         };
     }

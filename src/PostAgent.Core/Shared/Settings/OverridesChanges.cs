@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Options;
 using PostAgent.Shared.Ai;
 
@@ -7,7 +8,7 @@ namespace PostAgent.Shared.Settings;
 public sealed class OverridesChanges(IOptions<AgentOptions> app, PromptLibrary prompts)
 {
     // All or nothing, and the result is checked as a whole. Resets are not checked: they are the way out of a bad state.
-    public bool TryApplyAll(SettingsOverrides current, IReadOnlyList<SettingChange> changes, out SettingsOverrides updated, out string? error)
+    public bool TryApplyAll(SettingsOverrides current, IReadOnlyList<SettingChange> changes, out SettingsOverrides updated, [NotNullWhen(false)] out string? error)
     {
         updated = current;
         error = null;

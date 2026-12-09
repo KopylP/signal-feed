@@ -4,7 +4,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Embedding;
 
-public class DuplicateFinderTests
+public sealed class DuplicateFinderTests
 {
     private static readonly TimeSpan Window = TimeSpan.FromHours(3);
 

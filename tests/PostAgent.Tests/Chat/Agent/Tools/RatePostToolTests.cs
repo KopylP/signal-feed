@@ -7,7 +7,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Chat.Agent.Tools;
 
-public class RatePostToolTests
+public sealed class RatePostToolTests
 {
     private static readonly PostAgent.Shared.Posts.PostEntity Stored = Post("chan_7", source: "chan");
     private static readonly string Id = ChatPostId.Format(Stored.ToRef());

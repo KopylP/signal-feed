@@ -2,7 +2,7 @@ using PostAgent.Shared.Notifications;
 
 namespace PostAgent.Tests.Shared.Notifications;
 
-public class TelegramHtmlTests
+public sealed class TelegramHtmlTests
 {
     [Theory]
     [InlineData("a < b && c > d", "a &lt; b &amp;&amp; c &gt; d")]

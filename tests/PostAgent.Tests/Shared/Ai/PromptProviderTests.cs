@@ -6,7 +6,7 @@ using PostAgent.Tests.Fakes;
 
 namespace PostAgent.Tests.Shared.Ai;
 
-public class PromptProviderTests
+public sealed class PromptProviderTests
 {
     private readonly InMemoryOverridesStore _store = new();
     private readonly FakeTimeProvider _time = new(TestData.Now);

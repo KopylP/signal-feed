@@ -4,7 +4,7 @@ using PostAgent.Login;
 
 namespace PostAgent.Tests.Login;
 
-public partial class LoginPageTests
+public sealed partial class LoginPageTests
 {
     private const string Nonce = "bm9uY2UtZm9yLXRlc3Rz";
 

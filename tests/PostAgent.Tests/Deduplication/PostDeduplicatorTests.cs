@@ -8,7 +8,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Embedding;
 
-public class PostDeduplicatorTests
+public sealed class PostDeduplicatorTests
 {
     private readonly FakeEmbeddingGenerator _embeddings = new();
     private readonly FakePostQueue _scoring = new();

@@ -1,7 +1,7 @@
 using PostAgent.Shared.Posts;
 using TL;
 
-namespace PostAgent.Collecting.Infrastructure.Telegram;
+namespace PostAgent.Collecting.Infrastructure;
 
 // Turns a WTelegramClient library message into our TgMessage.
 public static class TgMessageMapper

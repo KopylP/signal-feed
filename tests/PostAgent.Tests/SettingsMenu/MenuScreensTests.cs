@@ -4,7 +4,7 @@ using PostAgent.Shared.Settings;
 
 namespace PostAgent.Tests.SettingsMenu;
 
-public class MenuScreensTests
+public sealed class MenuScreensTests
 {
     private static SettingsOverrides Set(string key, string value) =>
         SettingsOverrides.Empty with { Values = new Dictionary<string, string> { [key] = value } };

@@ -33,3 +33,5 @@ It cannot prove what OpenAI does with it: the first questions after a deploy are
 
 <!-- Append dated notes only (YYYY-MM-DD: note). Never rewrite the sections above after acceptance. -->
 2026-12-03: Scoring and the digest now send a reasoning effort too: `OpenAIReasoningEffort` (default `low`), with an output limit per call. They stay on Chat Completions.
+
+2026-12-09: Since ADR-0020 moved the agent into `PostAgent.Core`, `OPENAI001` is suppressed in both `PostAgent.Core.csproj` (where the client is built, with the comment saying why) and `PostAgent.Functions.csproj` (which compiles against the same types), still for this one experimental client.

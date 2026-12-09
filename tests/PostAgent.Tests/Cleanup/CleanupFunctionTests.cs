@@ -7,7 +7,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Cleanup;
 
-public class CleanupFunctionTests
+public sealed class CleanupFunctionTests
 {
     private static (CleanupFunction Function, FakeCleanupTask Task) Create()
     {

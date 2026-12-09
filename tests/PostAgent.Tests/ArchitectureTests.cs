@@ -5,7 +5,7 @@ namespace PostAgent.Tests;
 
 // Dependency rules from src/PostAgent.Core/AGENTS.md that the compiler does not enforce (the rule that Core has no Functions host reference, and that the
 // [Function] classes are only in the host, is checked here too because a NuGet package can flow in transitively).
-public class ArchitectureTests
+public sealed class ArchitectureTests
 {
     private static readonly string SourceRoot = FindSourceRoot();
 
@@ -50,6 +50,24 @@ public class ArchitectureTests
 
         Assert.Empty(core.GetTypes().Where(IsFunction).Select(t => t.FullName));
         Assert.Contains(host.GetTypes(), IsFunction);
+    }
+
+    // Code conventions: every class is sealed or static unless it is designed for inheritance (abstract), the tests included.
+    [Fact]
+    public void Every_class_is_sealed_static_or_abstract()
+    {
+        Assembly[] assemblies = [typeof(PostAgent.ServiceCollectionExtensions).Assembly, typeof(PostAgent.Chat.ChatFunction).Assembly, typeof(ArchitectureTests).Assembly];
+
+        var open = assemblies.SelectMany(a => a.GetTypes())
+            .Where(t => t.IsClass && !t.IsSealed && !t.IsAbstract)
+            .Where(t => t.Namespace?.StartsWith("PostAgent", StringComparison.Ordinal) == true && t.FullName?.Contains('<', StringComparison.Ordinal) == false)
+            // The compiler's closures and the Functions SDK's generated executor are not our code.
+            .Where(t => t.GetCustomAttribute<System.Runtime.CompilerServices.CompilerGeneratedAttribute>() is null
+                && t.GetCustomAttribute<System.CodeDom.Compiler.GeneratedCodeAttribute>() is null)
+            .Select(t => t.FullName)
+            .ToList();
+
+        Assert.True(open.Count == 0, "Seal these classes (or make them static or abstract):\n" + string.Join('\n', open));
     }
 
     private static string FindSourceRoot()

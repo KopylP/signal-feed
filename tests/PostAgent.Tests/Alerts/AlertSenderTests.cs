@@ -6,7 +6,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Alerts;
 
-public class AlertSenderTests
+public sealed class AlertSenderTests
 {
     private static AlertRequest Request(AlertKind kind, params (PostEntity Post, string? Topic)[] items) =>
         new(kind, items.Select(i => new AlertedPost(i.Post.PartitionKey, i.Post.RowKey, i.Topic)).ToList());
@@ -79,7 +79,7 @@ public class AlertSenderTests
     {
         var request = Request(AlertKind.Topic, (Post("w1"), "ai"));
 
-        var parsed = AlertRequest.Parse(request.ToMessage());
+        var parsed = Assert.IsType<AlertRequest>(AlertRequest.Parse(request.ToMessage()));
 
         Assert.Equal(AlertKind.Topic, parsed.Kind);
         Assert.Equal(request.Posts, parsed.Posts);

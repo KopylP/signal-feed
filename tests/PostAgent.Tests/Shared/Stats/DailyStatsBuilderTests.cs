@@ -4,7 +4,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Shared.Stats;
 
-public class DailyStatsBuilderTests
+public sealed class DailyStatsBuilderTests
 {
     private static PostEntity P(string key, int? score, string source = "src", string? topic = "Google", string? duplicateOf = null, PostStatus status = PostStatus.Scored)
     {

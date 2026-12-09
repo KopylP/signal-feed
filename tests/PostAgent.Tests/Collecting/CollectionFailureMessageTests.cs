@@ -2,7 +2,7 @@ using PostAgent.Collecting;
 
 namespace PostAgent.Tests.Collecting;
 
-public class CollectionFailureMessageTests
+public sealed class CollectionFailureMessageTests
 {
     [Fact]
     public void Lists_failures_escaped()

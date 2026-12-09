@@ -8,7 +8,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Scoring.Infrastructure;
 
-public class PostScorerTests
+public sealed class PostScorerTests
 {
     private const string TwoScores = """
         {"posts":[

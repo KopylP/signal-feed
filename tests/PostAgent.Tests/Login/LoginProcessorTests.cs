@@ -8,7 +8,7 @@ using TL;
 
 namespace PostAgent.Tests.Login;
 
-public class LoginProcessorTests
+public sealed class LoginProcessorTests
 {
     private const long Owner = 42;
     private const string Host = "func-signal.azurewebsites.net";

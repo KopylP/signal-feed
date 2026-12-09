@@ -14,7 +14,7 @@ namespace PostAgent.Tests.Chat.Agent;
 
 // The production path: the real OpenAI client in streaming mode over a transport that answers with the events of the Responses API.
 // A version mismatch between OpenAI and Microsoft.Extensions.AI.OpenAI made this path throw MissingMethodException while every offline test was green.
-public class ChatStreamingRequestTests
+public sealed class ChatStreamingRequestTests
 {
     private const string Reasoning = """{"type":"reasoning","id":"rs_1","summary":[],"encrypted_content":"ENC-1"}""";
     private const string FunctionCall = """{"type":"function_call","id":"fc_1","call_id":"call_1","name":"get_post","arguments":"{\"id\":\"2026-11-25/missing\"}","status":"completed"}""";

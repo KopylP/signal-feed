@@ -2,7 +2,7 @@ using PostAgent.Login;
 
 namespace PostAgent.Tests.Login;
 
-public class LoginInputTests
+public sealed class LoginInputTests
 {
     private static readonly string A = Convert.ToBase64String(new byte[PasswordProof.ALength]);
     private static readonly string M1 = Convert.ToBase64String(new byte[PasswordProof.M1Length]);

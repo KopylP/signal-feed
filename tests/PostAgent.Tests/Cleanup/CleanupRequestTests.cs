@@ -2,7 +2,7 @@ using PostAgent.Shared.Cleanup;
 
 namespace PostAgent.Tests.Cleanup;
 
-public class CleanupRequestTests
+public sealed class CleanupRequestTests
 {
     [Fact]
     public void A_request_survives_the_queue_round_trip()

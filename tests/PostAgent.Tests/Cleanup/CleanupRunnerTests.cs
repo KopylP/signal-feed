@@ -9,7 +9,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Cleanup;
 
-public class CleanupRunnerTests
+public sealed class CleanupRunnerTests
 {
     private static readonly CleanupRequest Through23 = CleanupRequest.For(new DateOnly(2026, 11, 23));
 

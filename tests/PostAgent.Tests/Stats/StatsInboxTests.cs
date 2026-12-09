@@ -12,7 +12,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Stats;
 
-public class StatsInboxTests
+public sealed class StatsInboxTests
 {
     private const long BoundChat = 42;
 

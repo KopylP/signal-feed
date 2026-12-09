@@ -7,7 +7,7 @@ using PostAgent.Shared.Settings;
 
 namespace PostAgent.Shared.Infrastructure;
 
-public static class StorageRegistration
+public static class StorageServices
 {
     public static IServiceCollection AddStorage(this IServiceCollection services, IConfiguration config)
     {

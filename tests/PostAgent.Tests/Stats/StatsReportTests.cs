@@ -3,7 +3,7 @@ using PostAgent.Stats;
 
 namespace PostAgent.Tests.Stats;
 
-public class StatsReportTests
+public sealed class StatsReportTests
 {
     private static DailyStats Day(string day, int collected, int scored, int interesting, double average, SourceStats[] sources, TopicStats[]? topics = null) =>
         new(day, collected, scored, interesting, 0, average, sources, topics ?? [], []);

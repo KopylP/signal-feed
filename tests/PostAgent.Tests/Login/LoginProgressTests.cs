@@ -2,7 +2,7 @@ using PostAgent.Login;
 
 namespace PostAgent.Tests.Login;
 
-public class LoginProgressTests
+public sealed class LoginProgressTests
 {
     [Fact]
     public void The_third_failure_uses_up_the_last_try()

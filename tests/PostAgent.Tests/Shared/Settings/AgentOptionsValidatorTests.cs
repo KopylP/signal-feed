@@ -3,7 +3,7 @@ using PostAgent.Shared.Settings;
 
 namespace PostAgent.Tests.Shared.Settings;
 
-public class AgentOptionsValidatorTests
+public sealed class AgentOptionsValidatorTests
 {
     private static ValidateOptionsResult Validate(Action<AgentOptions> configure)
     {

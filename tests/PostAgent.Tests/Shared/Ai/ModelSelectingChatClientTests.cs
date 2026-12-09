@@ -5,7 +5,7 @@ using PostAgent.Tests.Fakes;
 
 namespace PostAgent.Tests.Shared.Ai;
 
-public class ModelSelectingChatClientTests
+public sealed class ModelSelectingChatClientTests
 {
     private static readonly ChatMessage[] Question = [new(ChatRole.User, "q")];
 

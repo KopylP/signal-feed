@@ -22,7 +22,7 @@ public sealed class SettingsProposals(
             return EditResult.Fail(SettingsEditor.UnreadableMessage);
         }
 
-        return changes.TryApplyAll(handle?.Value ?? SettingsOverrides.Empty, plan, out _, out var error) ? EditResult.Success : EditResult.Fail(error!);
+        return changes.TryApplyAll(handle?.Value ?? SettingsOverrides.Empty, plan, out _, out var error) ? EditResult.Success : EditResult.Fail(error);
     }
 
     public Task<EditResult> AddAsync(SettingsProposal proposal, CancellationToken ct) =>
@@ -52,7 +52,7 @@ public sealed class SettingsProposals(
                     return o;
                 }
 
-                return updated with { Proposals = o.Proposals!.Where(p => p.Id != id).ToList() };
+                return updated with { Proposals = Without(o.Proposals, id) };
             },
             validate: false,
             ct);
@@ -81,13 +81,15 @@ public sealed class SettingsProposals(
             o =>
             {
                 existed = o.Proposals?.Any(p => p.Id == id && p.IsFor(chatId)) ?? false;
-                return existed ? o with { Proposals = o.Proposals!.Where(p => p.Id != id).ToList() } : o;
+                return existed ? o with { Proposals = Without(o.Proposals, id) } : o;
             },
             validate: false,
             ct);
 
         return result.Ok && existed;
     }
+
+    private static List<SettingsProposal>? Without(IReadOnlyList<SettingsProposal>? proposals, string id) => proposals?.Where(p => p.Id != id).ToList();
 
     private async Task<bool> TryClearConversationAsync(long chatId, CancellationToken ct)
     {

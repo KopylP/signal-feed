@@ -3,7 +3,7 @@ using PostAgent.Shared.Settings;
 
 namespace PostAgent.Tests.SettingsMenu;
 
-public class CallbackDataTests
+public sealed class CallbackDataTests
 {
     public static TheoryData<MenuAction> Actions() =>
     [

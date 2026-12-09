@@ -16,7 +16,7 @@ using static PostAgent.Tests.TestData;
 namespace PostAgent.Tests.Chat.Agent;
 
 // The real OpenAI client over a recording HTTP handler: the fake IChatClient cannot show what OpenAI is actually sent.
-public class ChatModelRequestTests
+public sealed class ChatModelRequestTests
 {
     private const string ResponseJson =
         """{"id":"resp_1","object":"response","created_at":1,"status":"completed","model":"gpt-6.1-terra","output":[{"type":"message","id":"msg_1","status":"completed","role":"assistant","content":[{"type":"output_text","text":"Відповідь","annotations":[]}]}],"parallel_tool_calls":true,"tool_choice":"auto","tools":[]}""";

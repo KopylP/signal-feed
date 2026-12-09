@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace PostAgent.Shared.Posts.Storage;
+namespace PostAgent.Shared.Posts.Infrastructure;
 
 // The $select list of a table query for each PostFields; null selects every column.
 public static class PostColumns

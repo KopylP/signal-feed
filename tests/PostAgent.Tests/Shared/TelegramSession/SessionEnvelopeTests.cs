@@ -4,7 +4,7 @@ using PostAgent.Shared.TelegramSession;
 
 namespace PostAgent.Tests.Shared.TelegramSession;
 
-public class SessionEnvelopeTests
+public sealed class SessionEnvelopeTests
 {
     private static readonly WrappedKey Wrapped = new("https://kv-test.vault.azure.net/keys/tg-session/v1", [1, 2, 3, 4]);
     private static readonly byte[] Plaintext = Encoding.UTF8.GetBytes("auth key of the reader account");

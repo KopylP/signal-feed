@@ -4,7 +4,7 @@ using PostAgent.Tests.SettingsMenu;
 
 namespace PostAgent.Tests.Chat.Agent.Tools;
 
-public class ChatToolRegistrationTests
+public sealed class ChatToolRegistrationTests
 {
     private static IReadOnlyList<AIFunction> Functions() => new MenuHarness().Tools([], TestData.ChatId);
 

@@ -3,7 +3,7 @@ using PostAgent.Tests.SettingsMenu;
 
 namespace PostAgent.Tests.Chat.Agent.Tools;
 
-public class MemoryToolsTests
+public sealed class MemoryToolsTests
 {
     private readonly MenuHarness _h = new();
     private readonly List<SettingChange> _draft = [];

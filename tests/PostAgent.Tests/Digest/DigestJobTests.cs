@@ -10,7 +10,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Digest;
 
-public class DigestJobTests
+public sealed class DigestJobTests
 {
     private RecordingNotifier _notifier = new();
     private InMemoryChatStateStore _chatState = new();

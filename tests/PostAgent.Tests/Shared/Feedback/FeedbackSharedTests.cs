@@ -2,7 +2,7 @@ using PostAgent.Shared.Feedback;
 
 namespace PostAgent.Tests.Shared.Feedback;
 
-public class FeedbackSharedTests
+public sealed class FeedbackSharedTests
 {
     private static readonly DateTimeOffset At = TestData.Now;
 

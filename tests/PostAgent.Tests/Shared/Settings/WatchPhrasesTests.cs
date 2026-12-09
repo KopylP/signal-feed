@@ -2,7 +2,7 @@ using PostAgent.Shared.Settings;
 
 namespace PostAgent.Tests.Shared.Settings;
 
-public class WatchPhrasesTests
+public sealed class WatchPhrasesTests
 {
     [Theory]
     [InlineData("google core update", "google core update")]

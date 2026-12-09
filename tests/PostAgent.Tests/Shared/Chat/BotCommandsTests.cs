@@ -2,7 +2,7 @@ using PostAgent.Shared.Chat;
 
 namespace PostAgent.Tests.Shared.Chat;
 
-public class BotCommandsTests
+public sealed class BotCommandsTests
 {
     [Fact]
     public void Every_command_starts_with_a_slash_and_is_unique_and_described()

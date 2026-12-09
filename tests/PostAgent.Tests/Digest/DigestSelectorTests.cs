@@ -4,7 +4,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Digest;
 
-public class DigestSelectorTests
+public sealed class DigestSelectorTests
 {
     [Fact]
     public void Normal_day_takes_best_posts_sorted_by_score_then_newer_first()

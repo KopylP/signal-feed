@@ -10,7 +10,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Digest;
 
-public class DigestInboxTests
+public sealed class DigestInboxTests
 {
     private const long BoundChat = 42;
 

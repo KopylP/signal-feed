@@ -2,7 +2,7 @@ using PostAgent.Login;
 
 namespace PostAgent.Tests.Login;
 
-public class LoginButtonsTests
+public sealed class LoginButtonsTests
 {
     [Fact]
     public void Each_stage_opens_the_form_for_its_own_field()

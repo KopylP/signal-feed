@@ -9,7 +9,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Chat;
 
-public class ChatFunctionTests
+public sealed class ChatFunctionTests
 {
     private readonly InMemoryChatStateStore _state = new();
     private readonly RecordingNotifier _notifier = new();

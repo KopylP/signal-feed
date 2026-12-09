@@ -4,7 +4,7 @@ using Telegram.Bot.Types.Enums;
 
 namespace PostAgent.Tests.SettingsMenu;
 
-public class SettingsInboxTests
+public sealed class SettingsInboxTests
 {
     [Fact]
     public async Task Opens_the_menu_on_settings_command_addressed_to_the_bot()

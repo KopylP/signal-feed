@@ -3,7 +3,7 @@ using PostAgent.Tests.SettingsMenu;
 
 namespace PostAgent.Tests.Chat.Memory;
 
-public class ReaderMemoryTests
+public sealed class ReaderMemoryTests
 {
     private const long Chat = TestData.ChatId;
     private readonly MenuHarness _h = new();

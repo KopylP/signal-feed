@@ -6,7 +6,7 @@ using Telegram.Bot.Types.Enums;
 
 namespace PostAgent.Tests.Shared.Notifications;
 
-public class ChatResolverTests
+public sealed class ChatResolverTests
 {
     private static ChatResolver Resolver(long configured, params long[] bound) =>
         new(Options.Create(new AgentOptions { TelegramChatId = configured }), new InMemoryChatBindingStore(bound));

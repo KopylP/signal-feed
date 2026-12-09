@@ -10,6 +10,16 @@ public sealed record AlertRequest(AlertKind Kind, List<AlertedPost> Posts)
 
     public string ToMessage() => JsonSerializer.Serialize(this, Json);
 
-    public static AlertRequest Parse(string message) =>
-        JsonSerializer.Deserialize<AlertRequest>(message, Json) ?? throw new FormatException("An empty alert request");
+    // Null for anything that is not a complete request: such a message can never succeed, so it must not be retried.
+    public static AlertRequest? Parse(string message)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<AlertRequest>(message, Json) is { Posts: not null } request ? request : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 }

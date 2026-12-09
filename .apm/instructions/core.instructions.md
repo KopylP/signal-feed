@@ -50,7 +50,7 @@ C# rules: `docs/developer-guide/code-conventions.md`. Structure and the why behi
 
 - `ChatProcessor`: ask the model, save with the blob ETag, then send. Never send before the save succeeds. A turn whose digest changed is dropped.
 - One conversation blob per chat (`chat-state/<chat id>.json`); a digest replaces it, no history of old ones. `/clear` and `clear_context` drop the session, never the snapshot; an empty conversation never replaces a digest.
-- Dedupe updates by id sets (`ProcessedUpdateIds`, the menu's last 30), never a watermark. An unparsable queue message is dropped, not retried.
+- Dedupe updates by id sets, never a watermark: the chat's `ProcessedUpdateIds` (last 20) and the menu's `HandledUpdateIds` (last 30) are separate. An unparsable queue message is dropped, not retried.
 - A draft (`ChatDraftStream`) is only a preview: its failure never fails or slows the answer.
 - A Telegram send is never retried (a repeat duplicates a delivered message). Broadcast with `SendAsync` (one failing chat does not stop the others), answer with `SendToAsync`. Log length and time, never text.
 

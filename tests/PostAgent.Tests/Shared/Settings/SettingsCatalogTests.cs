@@ -2,7 +2,7 @@ using PostAgent.Shared.Settings;
 
 namespace PostAgent.Tests.Shared.Settings;
 
-public class SettingsCatalogTests
+public sealed class SettingsCatalogTests
 {
     private static readonly string[] NotEditable =
     [

@@ -2,7 +2,7 @@ using PostAgent.Shared.Settings;
 
 namespace PostAgent.Tests.Shared.Settings;
 
-public class LineDiffTests
+public sealed class LineDiffTests
 {
     [Fact]
     public void A_changed_line_is_shown_as_removed_and_added_and_the_rest_is_left_out()

@@ -14,7 +14,7 @@ public static class SessionCipherServices
             return services.AddSingleton<ISessionCipher>(new EnvelopeCipher(new KeyVaultKeyWrapper(keyId, new DefaultAzureCredential())));
         }
 
-        if (StorageRegistration.IsLocal(config))
+        if (StorageServices.IsLocal(config))
         {
             return services.AddSingleton<ISessionCipher, UnencryptedLocalCipher>();
         }

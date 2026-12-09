@@ -2,7 +2,7 @@ using PostAgent.Digest;
 
 namespace PostAgent.Tests.Digest;
 
-public class DigestRequestTests
+public sealed class DigestRequestTests
 {
     [Fact]
     public void A_request_survives_the_queue_round_trip()

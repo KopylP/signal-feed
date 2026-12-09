@@ -6,7 +6,7 @@ using PostAgent.Tests.Fakes;
 
 namespace PostAgent.Tests.Shared.Settings;
 
-public class EffectiveOptionsTests
+public sealed class EffectiveOptionsTests
 {
     private readonly InMemoryOverridesStore _store = new();
     private readonly FakeTimeProvider _time = new(TestData.Now);

@@ -2,7 +2,7 @@ using PostAgent.Login;
 
 namespace PostAgent.Tests.Login;
 
-public class LoginPageUrlTests
+public sealed class LoginPageUrlTests
 {
     [Fact]
     public void Points_at_the_page_of_the_function_app_over_https()

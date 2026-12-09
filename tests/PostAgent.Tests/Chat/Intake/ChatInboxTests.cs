@@ -13,7 +13,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Chat.Intake;
 
-public class ChatInboxTests
+public sealed class ChatInboxTests
 {
     private const long BoundChat = 42;
 

@@ -4,7 +4,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Shared.Posts;
 
-public class PostEntityTests
+public sealed class PostEntityTests
 {
     [Fact]
     public void Partition_is_the_utc_date_of_publication()

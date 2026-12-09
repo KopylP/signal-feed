@@ -2,7 +2,7 @@ using PostAgent.Shared.Posts;
 
 namespace PostAgent.Tests.Shared.Posts;
 
-public class PostVectorsTests
+public sealed class PostVectorsTests
 {
     [Theory]
     [InlineData(new float[] { 1, 0 }, new float[] { 2, 0 }, 1.0)]

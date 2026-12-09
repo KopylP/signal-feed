@@ -6,7 +6,7 @@ using PostAgent.Tests.SettingsMenu;
 
 namespace PostAgent.Tests.Shared.Settings;
 
-public class ClearContextTests
+public sealed class ClearContextTests
 {
     private const long Chat = TestData.ChatId;
     private readonly MenuHarness _h = new();

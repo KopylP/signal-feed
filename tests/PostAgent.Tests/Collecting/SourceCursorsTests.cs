@@ -5,7 +5,7 @@ using PostAgent.Tests.Fakes;
 
 namespace PostAgent.Tests.Collecting;
 
-public class SourceCursorsTests
+public sealed class SourceCursorsTests
 {
     [Fact]
     public async Task Starts_from_zero_when_the_source_has_no_cursor_yet()

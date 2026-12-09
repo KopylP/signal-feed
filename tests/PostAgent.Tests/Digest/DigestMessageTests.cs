@@ -3,7 +3,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Digest;
 
-public class DigestMessageTests
+public sealed class DigestMessageTests
 {
     private const int TelegramLimit = 4096;
 

@@ -6,7 +6,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Chat.Agent;
 
-public class ChatDraftStreamTests
+public sealed class ChatDraftStreamTests
 {
     private readonly RecordingDrafts _drafts = new();
     private readonly FakeTimeProvider _time = new(Now);

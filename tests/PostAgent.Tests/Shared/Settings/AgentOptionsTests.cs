@@ -3,7 +3,7 @@ using PostAgent.Shared.Settings;
 
 namespace PostAgent.Tests.Shared.Settings;
 
-public class AgentOptionsTests
+public sealed class AgentOptionsTests
 {
     [Fact]
     public void Sources_are_trimmed_normalized_and_deduplicated()

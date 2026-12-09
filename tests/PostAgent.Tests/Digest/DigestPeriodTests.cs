@@ -2,7 +2,7 @@ using PostAgent.Digest;
 
 namespace PostAgent.Tests.Digest;
 
-public class DigestPeriodTests
+public sealed class DigestPeriodTests
 {
     // 2026-11-24 08:00 UTC is 10:00 in Kyiv (UTC+02:00).
     private static readonly DateTimeOffset Now = TestData.Now;

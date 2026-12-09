@@ -3,7 +3,7 @@ using PostAgent.Stats;
 
 namespace PostAgent.Tests.Stats;
 
-public class StatsMessageTests
+public sealed class StatsMessageTests
 {
     private static StatsReport Report(IReadOnlyList<SourceRank>? best = null, IReadOnlyList<TopicStats>? topics = null, IReadOnlyList<UsageTotal>? usage = null) =>
         new(7, 400, 380, 50, 4.84, best ?? [], best ?? [], topics ?? [], usage ?? []);

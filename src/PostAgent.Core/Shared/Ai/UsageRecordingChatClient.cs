@@ -56,6 +56,7 @@ public sealed class UsageRecordingChatClient(IChatClient inner, IUsageStore stor
             using var timeout = new CancellationTokenSource(RecordTimeout);
             await store.RecordAsync(DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime), purpose, usage.InputTokenCount ?? 0, usage.OutputTokenCount ?? 0, timeout.Token);
         }
+        // Cancellation too: the token is this record's own timeout, never the caller's, and a lost record must not fail a call that already happened.
         catch (Exception ex)
         {
             log.LogWarning(ex, "The token usage of a model call could not be recorded");

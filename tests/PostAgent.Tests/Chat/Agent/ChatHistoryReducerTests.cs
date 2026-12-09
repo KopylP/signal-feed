@@ -3,7 +3,7 @@ using PostAgent.Chat.Agent;
 
 namespace PostAgent.Tests.Chat.Agent;
 
-public class ChatHistoryReducerTests
+public sealed class ChatHistoryReducerTests
 {
     private static ChatMessage User(string text) => new(ChatRole.User, text);
     private static ChatMessage Assistant(string text) => new(ChatRole.Assistant, text);

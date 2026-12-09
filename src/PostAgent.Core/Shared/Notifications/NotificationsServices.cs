@@ -1,6 +1,6 @@
 using Microsoft.ApplicationInsights.Extensibility;
 using Microsoft.Extensions.Http.Resilience;
-using PostAgent.Shared.Notifications.Telegram;
+using PostAgent.Shared.Notifications.Infrastructure;
 
 namespace PostAgent.Shared.Notifications;
 

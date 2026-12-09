@@ -6,7 +6,7 @@ using PostAgent.Tests.Fakes;
 
 namespace PostAgent.Tests.Shared.Settings;
 
-public class SettingsEditorSourcesTests
+public sealed class SettingsEditorSourcesTests
 {
     private readonly InMemoryOverridesStore _store = new();
 

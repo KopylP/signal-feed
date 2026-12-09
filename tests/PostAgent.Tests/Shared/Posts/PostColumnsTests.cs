@@ -1,9 +1,9 @@
 using PostAgent.Shared.Posts;
-using PostAgent.Shared.Posts.Storage;
+using PostAgent.Shared.Posts.Infrastructure;
 
 namespace PostAgent.Tests.Shared.Posts;
 
-public class PostColumnsTests
+public sealed class PostColumnsTests
 {
     [Fact]
     public void All_fields_select_every_column()

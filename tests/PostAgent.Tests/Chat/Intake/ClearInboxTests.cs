@@ -11,7 +11,7 @@ using static PostAgent.Tests.TestData;
 
 namespace PostAgent.Tests.Chat.Intake;
 
-public class ClearInboxTests
+public sealed class ClearInboxTests
 {
     private const long BoundChat = 42;
 
