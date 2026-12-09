@@ -82,3 +82,22 @@ current_branch() {
 mentions_model_name() {
   printf '%s\n' "$1" | grep -viE '^[[:space:]]*(Co-Authored-By|Claude-Session):' | grep -qiE 'claude[ -](opus|sonnet|haiku|fable)'
 }
+
+# True when the command's commit message carries the trailer, for example `No-changelog: <reason>`.
+# The trailer may open a line of the message or a `-m` argument of its own, and needs a reason.
+has_trailer() {
+  printf '%s\n' "$2" | grep -qiE "(^|[[:space:]\"'])$1:[[:space:]]*[^[:space:]\"']"
+}
+
+# Adds context for Claude without blocking (for example, a check that could not run).
+note() {
+  python3 -c '
+import json, sys
+print(json.dumps({"hookSpecificOutput": {"hookEventName": sys.argv[1], "additionalContext": sys.argv[2]}}))' "$(hook_field hook_event_name)" "$*"
+  exit 0
+}
+
+# Prints the staged files of the repository in the current directory, optionally filtered by `--diff-filter`.
+staged_files() {
+  git diff --cached --name-only ${1:+--diff-filter=$1}
+}

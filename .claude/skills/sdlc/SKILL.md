@@ -62,7 +62,9 @@ Do this before phase 10, in this order:
 ## Commit rules
 
 - **One logical change per commit.** The code, its tests, the docs, the `CHANGELOG.md` section and the ADR it needs go in the same commit, so the code and its reasoning stay together.
-- **No changelog:** a commit that changes `src/`, `prompts/`, `infra/` or package versions without a `CHANGELOG.md` section carries the trailer `No-changelog: <reason>` (`changelog-guard.sh` blocks it otherwise).
+- **Trailers that say why a rule does not apply** (the hooks in `.claude/hooks/` block the commit otherwise): `No-changelog: <reason>` for code with no `CHANGELOG.md` section,
+  `No-test: <reason>` for a change in `src/` no test can see, `No-docs: <reason>` when a change needs none of the files `docs-sync-guard.sh` asks for. Never use one to skip work the rule asks for.
+- **Verified code only:** a commit of code needs a passing `dotnet test` on exactly that code, and a push of code or infra a passing `check.sh` on exactly the pushed tree.
 - **Message:** English, imperative mood, subject up to about 72 characters, no trailing period, naming what changed for a reader of the history ("Add alert quiet hours", not "fixes"). Add a body when the why is not obvious: say why, not how.
 - **Attribution:** the author is the configured git identity. Do not change `git config` and do not invent names. Claude's part is shown with the trailer lines the session gives you
   (`Co-Authored-By: ...` and `Claude-Session: ...`), copied exactly, after a blank line at the end of the message. Never put a model name anywhere else: not in code, comments, branch names or titles.

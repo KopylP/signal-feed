@@ -12,7 +12,7 @@ dir="$(commit_dir "$command")"
 root="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" || exit 0
 cd "$root" || exit 0
 
-staged="$(git diff --cached --name-only)"
+staged="$(staged_files)"
 base="$(git show origin/main:CHANGELOG.md 2>/dev/null || true)"
 validate=".claude/skills/write-changelog/scripts/validate.sh"
 
@@ -28,8 +28,7 @@ if printf '%s\n' "$staged" | grep -qx 'CHANGELOG.md'; then
 fi
 
 printf '%s\n' "$staged" | grep -qE '^(src|prompts|infra)/|^Directory\.Packages\.props$' || exit 0
-# The trailer may open a line of the message or a `-m` argument of its own.
-printf '%s\n' "$command" | grep -qiE "(^|[[:space:]\"'])No-changelog:[[:space:]]*[^[:space:]\"']" && exit 0
+has_trailer No-changelog "$command" && exit 0
 
 if [ -z "$base" ]; then
   echo "changelog-guard: origin/main is not fetched, so a missing changelog section cannot be detected" >&2

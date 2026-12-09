@@ -207,6 +207,107 @@ tool_input Write "{\"file_path\": \"$adr\", \"content\": \"$(sed 's/blobs/tables
 tool_input Write "{\"file_path\": \"$adr\", \"content\": \"$(sed 's/Cheap./Cheap and simple./' "$adr" | awk '{printf "%s\\n", $0}')\"}" | expect allow adr-guard.sh "rewrite another section"
 tool_input Edit "{\"file_path\": \"$work/repo/docs/adr/0002-draft.md\", \"old_string\": \"We use blobs.\", \"new_string\": \"We use tables.\"}" | expect allow adr-guard.sh "edit a proposed ADR"
 
+# Back to the pushed state of `feat`, with nothing staged.
+reset_repo() {
+  cd "$work/repo" && git checkout -q feat && git reset -q --hard origin/feat && git clean -fdq
+}
+
+# A PATH without dotnet, for the cases that check what happens on a machine that has none.
+mkdir -p "$work/nodotnet"
+for tool in git python3 awk sed grep tr mktemp cat cp rm mkdir dirname basename sort head tail wc env bash sh date cut; do
+  ln -sf "$(command -v "$tool")" "$work/nodotnet/$tool"
+done
+
+post_input() { python3 -c 'import json, sys; print(json.dumps({"tool_name": "Bash", "cwd": sys.argv[1], "tool_input": {"command": sys.argv[2]}, "tool_response": {"stdout": sys.argv[3]}}))' "$work/repo" "$1" "$2"; }
+stop_input() { python3 -c 'import json, sys; print(json.dumps({"hook_event_name": "Stop", "cwd": sys.argv[1], "stop_hook_active": sys.argv[2] == "1"}))' "$work/repo" "$1"; }
+
+echo "== test-guard"
+reset_repo
+echo "// change" >> src/A.cs && g add src/A.cs
+bash_input 'git commit -m "Change A"' | expect deny test-guard.sh "code without a test"
+bash_input 'git commit -m "Reword a comment" -m "No-test: comment only"' | expect allow test-guard.sh "code with a No-test trailer"
+mkdir -p tests && echo "class ATests {}" > tests/ATests.cs && g add tests/ATests.cs
+bash_input 'git commit -m "Change A"' | expect allow test-guard.sh "code with a test"
+reset_repo
+echo "more" >> docs/adr/0002-draft.md && g add docs/adr/0002-draft.md
+bash_input 'git commit -m "Docs"' | expect allow test-guard.sh "docs only"
+
+echo "== verification (dotnet stand-in on the PATH)"
+reset_repo
+export PATH="$work/bin:$PATH"
+echo "// change" >> src/A.cs && g add src/A.cs
+bash_input 'git commit -m "Change A"' | expect deny verification-guard.sh "commit code that was not tested"
+post_input 'dotnet test -c Release 2>&1 | tail -5' 'Failed!  - Failed: 1, Passed: 9' | expect allow verification-recorder.sh "a failing run"
+bash_input 'git commit -m "Change A"' | expect deny verification-guard.sh "a failing run records nothing"
+post_input 'dotnet build -c Release && dotnet test -c Release' 'Passed!  - Failed: 0, Passed: 10' | expect allow verification-recorder.sh "a passing run"
+bash_input 'git commit -m "Change A"' | expect allow verification-guard.sh "commit the tested code"
+echo "// later" >> src/A.cs
+bash_input 'git commit -m "Change A"' | expect deny verification-guard.sh "the code changed after the run"
+stop_input 0 | expect deny verification-stop.sh "stop with untested code"
+stop_input 1 | expect allow verification-stop.sh "stop asks only once"
+post_input 'dotnet test' 'Passed!' | expect allow verification-recorder.sh "run again"
+stop_input 0 | expect allow verification-stop.sh "stop with tested code"
+g commit -q -am "Change A" -m "No-test: fixture"
+bash_input 'git push' | expect deny verification-guard.sh "push without the pre-PR check"
+post_input 'bash .claude/skills/check-before-pr/scripts/check.sh' "$(printf '== result\nPASSED')" | expect allow verification-recorder.sh "check.sh passed"
+bash_input 'git push' | expect allow verification-guard.sh "push what was checked"
+echo "// after the check" >> src/A.cs && g commit -q -am "More" -m "No-test: fixture"
+bash_input 'git push' | expect deny verification-guard.sh "push a commit made after the check"
+reset_repo && git checkout -q --detach origin/main
+stop_input 0 | expect allow verification-stop.sh "stop with no code change"
+reset_repo
+PATH="$work/nodotnet" bash_input 'git push' | PATH="$work/nodotnet" expect allow verification-guard.sh "no dotnet: allowed with a note"
+
+echo "== docs-sync-guard"
+reset_repo
+mkdir -p src/PostAgent.Core/Shared/Settings
+printf 'public sealed class AgentOptions\n{\n}\n' > src/PostAgent.Core/Shared/Settings/AgentOptions.cs
+g add src/PostAgent.Core && g commit -q -m "Options" && git push -q origin feat 2>/dev/null
+sed -i.bak 's/^{$/{\n    public int QuietHours { get; set; } = 0;/' src/PostAgent.Core/Shared/Settings/AgentOptions.cs && rm -f src/PostAgent.Core/Shared/Settings/AgentOptions.cs.bak
+g add src/PostAgent.Core/Shared/Settings/AgentOptions.cs
+bash_input 'git commit -m "Add quiet hours"' | expect deny docs-sync-guard.sh "a setting without its docs"
+bash_input 'git commit -m "Add quiet hours" -m "No-docs: renamed in a later commit"' | expect allow docs-sync-guard.sh "a setting with a No-docs trailer"
+mkdir -p docs/user-guide src/PostAgent.Functions
+echo "QuietHours" > docs/user-guide/configuration.md && echo "{}" > src/PostAgent.Functions/local.settings.json.example
+g add docs/user-guide/configuration.md src/PostAgent.Functions/local.settings.json.example
+bash_input 'git commit -m "Add quiet hours"' | expect allow docs-sync-guard.sh "a setting with its docs"
+reset_repo
+echo "# New" > docs/adr/0003-new.md && g add docs/adr/0003-new.md
+bash_input 'git commit -m "Record a decision"' | expect deny docs-sync-guard.sh "an ADR without its index row"
+reset_repo
+mkdir -p src/PostAgent.Core/QuietHours && echo "class Q {}" > src/PostAgent.Core/QuietHours/Q.cs && g add src/PostAgent.Core/QuietHours/Q.cs
+bash_input 'git commit -m "Add quiet hours"' | expect deny docs-sync-guard.sh "a new feature folder without the folder tree"
+
+echo "== personal-data-guard"
+reset_repo
+# Built at run time, so this file holds no value the guard would block.
+real_phone="+380 50 $((300 + 81)) $((10 + 4)) $((50 + 9))"
+real_mail="ivan.petrenko$(printf '@')gmail.com"
+real_chat="-100$((1800000000 + 2468135))"
+printf 'Phone: %s\n' "$real_phone" > notes.md && g add notes.md
+bash_input 'git commit -m x' | expect deny personal-data-guard.sh "a phone number"
+printf 'Write to %s\n' "$real_mail" > notes.md && g add notes.md
+bash_input 'git commit -m x' | expect deny personal-data-guard.sh "an email"
+printf 'TelegramChatId = "%s"\n' "$real_chat" > notes.md && g add notes.md
+bash_input 'git commit -m x' | expect deny personal-data-guard.sh "a chat id"
+printf 'chat_id: %s\n' "$((500000000 + 2468135))" > notes.md && g add notes.md
+bash_input 'git commit -m x' | expect deny personal-data-guard.sh "a user chat id"
+printf 'Phone +380671234567, someone@example.com, chat -1001234567890, chat_id 123456789, at 20261125070000\n' > notes.md && g add notes.md
+bash_input 'git commit -m x' | expect allow personal-data-guard.sh "placeholders"
+
+echo "== deploy-order-guard"
+reset_repo && git checkout -q -B split origin/main
+mkdir -p infra && echo 'variable "quiet_hours" {}' > infra/variables.tf
+cp CHANGELOG.md CHANGELOG.main
+{ sed -n '1,2p' CHANGELOG.main; printf '%s\n' '## [falcon] - 2026-12-09' '' '### Setup required' '- **`QuietHours`**: required, the app does not start without it' '  - Where: App Setting (`app_settings`)' '  - Value: `23:00-07:00`' '  - Apply: `infra` workflow before the code' ''; sed -n '3,$p' CHANGELOG.main; } > CHANGELOG.md
+rm CHANGELOG.main
+g add infra/variables.tf CHANGELOG.md && g commit -q -m "Add the quiet hours setting"
+bash_input 'gh pr create --title "Add quiet hours" --body b' | expect allow deploy-order-guard.sh "infra and its setting alone"
+echo "// uses QuietHours" >> src/A.cs && g commit -q -am "Use quiet hours"
+bash_input 'gh pr create --title "Add quiet hours" --body b' | expect deny deploy-order-guard.sh "a required setting with the code that needs it"
+bash_input 'gh api repos/o/r/pulls -f title=t -f head=feat -f base=main' | expect deny deploy-order-guard.sh "the same through the API"
+bash_input 'gh pr view 3' | expect allow deploy-order-guard.sh "reading a pull request"
+
 echo
 count="$(wc -l < "$failures" | tr -d ' ')"
 if [ "$count" -eq 0 ]; then echo "PASSED"; else echo "FAILED: $count"; fi

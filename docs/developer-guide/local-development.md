@@ -61,6 +61,7 @@ The tests of the `/login` Mini App run its JavaScript (the SRP proof of the 2FA 
 ## Before opening a pull request
 
 The whole path from idea to a change that is ready to deploy is the `sdlc` skill (`.claude/skills/sdlc`). Its last gate is the `check-before-pr` skill. Keep the documentation current in the same commit, add a [`CHANGELOG.md`](../../CHANGELOG.md) entry when behavior, a contract or a setting changes (`write-changelog` skill), and record hard-to-reverse decisions as an [ADR](../adr/README.md).
-When you work with Claude Code, the hooks in `.claude/hooks/` hold it to the skills' rules: they block a force push, a release by hand, `terraform apply`, a commit with a broken or missing changelog section, an unformatted staged file or a rewritten ADR decision,
+When you work with Claude Code, the hooks in `.claude/hooks/` hold it to the skills' rules: they block a force push, a release by hand, `terraform apply`, a commit with a broken or missing changelog section, code without a test,
+a setting or a function without its docs, personal data, an unformatted staged file, untested code, a push that did not pass `check.sh`, a pull request that breaks the deploy order or a rewritten ADR decision,
 and ask you before a merge, a pull request, a workflow run or a change in Azure. The list is in [`.claude/hooks/CLAUDE.md`](../../.claude/hooks/CLAUDE.md).
 What happens after the merge: [CI/CD](ci-cd.md).

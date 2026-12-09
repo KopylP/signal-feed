@@ -1,6 +1,6 @@
 # .claude/hooks: what the agent may and may not do
 
-PreToolUse hooks registered in `.claude/settings.json`. Each one turns a "never" or "only when the owner says so" from the skills into a check:
+Hooks registered in `.claude/settings.json`. Each one turns a "never" or "only when the owner says so" from the skills into a check:
 `deny` (exit 2) blocks the call and tells Claude why; `ask` makes the user confirm it. A deny always wins over an ask.
 
 | Hook | On | Enforces |
@@ -9,14 +9,21 @@ PreToolUse hooks registered in `.claude/settings.json`. Each one turns a "never"
 | `github-guard.sh` | Bash | `sdlc`, `ship`: no releases or tags by hand, no approving, no GitHub Variables or Secrets; ask before opening or merging a PR and before running a workflow (`gh` and `gh api`) |
 | `azure-guard.sh` | Bash | `check-before-pr`, `triage-deploy-failure`, `infra/CLAUDE.md`: Terraform only `fmt`, `validate`, `init -backend=false`; no secret values or storage keys; ask before an `az` command that changes Azure |
 | `forbidden-files-guard.sh` | `git commit` | root `CLAUDE.md`: secrets, state and local settings are never committed |
+| `personal-data-guard.sh` | `git commit` | `check-before-pr` question 5: no phone, email or chat id in added lines (placeholders like `1234567` and `example.com` pass) |
+| `test-guard.sh` | `git commit` | `sdlc` Build test first: a change in `src/**/*.cs` comes with a change in `tests/`, or a `No-test: <reason>` trailer |
+| `docs-sync-guard.sh` | `git commit` | `sdlc` Document and the folder `CLAUDE.md` files: an App Setting, a Terraform variable, a function, a queue trigger, an ADR or a feature folder comes with the files that describe it, or a `No-docs: <reason>` trailer |
 | `changelog-guard.sh` | `git commit` | `write-changelog`: the staged `CHANGELOG.md` passes `validate.sh`; code changes (`src/`, `prompts/`, `infra/`, `Directory.Packages.props`) add a section or carry a `No-changelog: <reason>` trailer |
 | `format-guard.sh` | `git commit` | `.editorconfig`, `terraform fmt`: staged `.cs` and `.tf` files are formatted (skipped with a note when `dotnet` or `terraform` is missing) |
+| `verification-guard.sh` | `git commit`, `git push` | `sdlc` Verify and Gate: committed code passed `dotnet test`; a pushed branch that changes code or infra passed `check.sh` on exactly that tree (a note instead when `dotnet` is missing) |
+| `deploy-order-guard.sh` | `gh pr create` | `ship` Before merging, step 2: no pull request with a required App Setting, secret or variable together with the code that needs it |
+| `verification-recorder.sh` | PostToolUse Bash | records the tree a passing `dotnet test` or `check.sh` ran on (`.git/claude-sdlc/`), for the two verification hooks |
+| `verification-stop.sh` | Stop | root `CLAUDE.md`: Claude does not finish while changed code has not passed the tests (asks once) |
 | `adr-guard.sh` | Edit, Write | `write-adr`: the Decision of an accepted or superseded ADR is never rewritten |
 
 ## Rules
 
 - Scripts are bash, portable to macOS and Git Bash: POSIX awk, no gawk extensions, no `sed -i` without a suffix. `python3` only reads and writes the hook JSON (`lib/hook.sh`).
-- Every guard sources `lib/hook.sh`: `hook_field` reads the input, `simple_commands`, `git_invocations` and `invocations_of` split the command with quoted text and heredoc bodies blanked (`lib/blank-quotes.awk`), so a commit message that mentions `git push` is not a command.
+- Every hook sources `lib/hook.sh` (and `lib/verification.sh` for the fingerprints of verified trees): `hook_field` reads the input, `simple_commands`, `git_invocations` and `invocations_of` split the command with quoted text and heredoc bodies blanked (`lib/blank-quotes.awk`), so a commit message that mentions `git push` is not a command.
 - A message names the rule and its source (skill or `CLAUDE.md`) and says what to do instead.
 - A guard derives from a written rule. A new "never" in a skill or a `CLAUDE.md` that a command can break gets a guard here, a row above and cases in `tests/guards.test.sh`.
 - Never bypass a guard (`--no-verify`, editing it to pass, `disableAllHooks`). When a guard is wrong, fix the guard and its test, in its own commit.
