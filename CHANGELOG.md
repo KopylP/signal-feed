@@ -13,7 +13,7 @@ Categories, in order: Setup required, Contract changes, Added, Logic, Improved, 
 ### Fixed
 - An alert message on the `to-alert` queue that cannot be read is dropped with a warning in the log, like the other queues, instead of being retried into `to-alert-poison`.
 
-## [coral] - 2026-12-03
+## [v2026.12.09.157-coral] - 2026-12-03
 
 ### Setup required
 - **Platform layer apply**: required, to rename the role and remove the import permission
