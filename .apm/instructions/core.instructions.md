@@ -6,7 +6,7 @@ applyTo: "src/PostAgent.Core/**"
 # src/PostAgent.Core: the agent (features, shared contracts, adapters)
 
 `[Function]` classes, `Program` and `host.json` live in `src/PostAgent.Functions`; this project has no Functions host package on purpose.
-C# rules: root `AGENTS.md`. Structure and the why behind each rule: `docs/developer-guide/` and the ADRs named below.
+C# rules: `docs/developer-guide/code-conventions.md`. Structure and the why behind each rule: `docs/developer-guide/` and the ADRs named below.
 
 ## Structure
 

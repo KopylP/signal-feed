@@ -53,3 +53,5 @@ workflow fails a pull request whose generated files do not match their sources.
 ## Updates
 
 <!-- Append dated notes only (YYYY-MM-DD: note). Never rewrite the sections above after acceptance. -->
+
+- 2026-12-09: The first external dependency, the `obra/superpowers` skills, is recorded in [ADR-0029](0029-take-the-superpowers-skills-as-apm-dependencies.md).

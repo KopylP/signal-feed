@@ -6,7 +6,7 @@ applyTo: "src/PostAgent.Functions/**"
 # src/PostAgent.Functions: the Azure Functions host
 
 Only the entry points live here: `Program.cs`, `host.json` and the classes with `[Function]` (a timer, queue or HTTP trigger). Everything else is in `src/PostAgent.Core`,
-whose `AGENTS.md` holds the feature rules. General C# rules are in the root `AGENTS.md`; the project layout is in `docs/developer-guide/code-structure.md`.
+whose `AGENTS.md` holds the feature rules. General C# rules are in `docs/developer-guide/code-conventions.md`; the project layout is in `docs/developer-guide/code-structure.md`.
 
 ## Rules
 

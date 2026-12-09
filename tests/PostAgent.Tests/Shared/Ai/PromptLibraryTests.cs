@@ -52,6 +52,17 @@ public class PromptLibraryTests
         Assert.EndsWith("[fixed rules, not editable]\n" + Library.Contract("digest"), text);
     }
 
+    // prompts/*.md is copied into the package by a glob, so a Markdown file that is not a prompt (AGENTS.md, CLAUDE.md) would ship unnoticed.
+    [Fact]
+    public void The_package_ships_only_the_prompts_the_library_loads()
+    {
+        var expected = PromptLibrary.Names.SelectMany(n => new[] { n + ".md", n + ".contract.md" }).Append(PromptLibrary.Profile + ".md").Order();
+
+        var shipped = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "prompts")).Select(Path.GetFileName).Order();
+
+        Assert.Equal(expected, shipped);
+    }
+
     [Fact]
     public void Every_fixed_contract_opens_with_the_rule_that_it_wins()
     {

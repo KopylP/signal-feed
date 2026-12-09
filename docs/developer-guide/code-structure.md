@@ -1,7 +1,7 @@
 # Code structure
 
 **Audience:** developers about to change or extend the code. Big picture first: [architecture](architecture.md).
-The coding rules (nullable, sealed classes, cancellation tokens, logging) are in the root `AGENTS.md`, in `src/PostAgent.Core/AGENTS.md` (features) and in `src/PostAgent.Functions/AGENTS.md` (the host), generated from `.apm/instructions/`.
+The coding rules (nullable, sealed classes, cancellation tokens, logging) are in [code conventions](code-conventions.md), in `src/PostAgent.Core/AGENTS.md` (features) and in `src/PostAgent.Functions/AGENTS.md` (the host), generated from `.apm/instructions/`.
 
 ## Two projects
 

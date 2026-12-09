@@ -31,5 +31,5 @@ git diff --name-only origin/main...HEAD 2>/dev/null | grep -qE "$code_pattern|^i
 command -v dotnet >/dev/null 2>&1 ||
   note "dotnet is not installed here, so check-before-pr's check.sh could not pass before this push. Say so in your report (sdlc, Gate)."
 [ "$(recorded check-passed)" = "$(git rev-parse 'HEAD^{tree}')" ] && exit 0
-deny "Blocked: check-before-pr has not passed on what you push (sdlc: phase 10, Gate, comes before the push)." \
+deny "Blocked: check-before-pr has not passed on what you push (sdlc: phase 11, Gate, comes before the push)." \
   "Run \`bash .claude/skills/check-before-pr/scripts/check.sh\` with everything committed, answer its judgment questions, then push."

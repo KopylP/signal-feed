@@ -51,3 +51,4 @@ If a future maintainer would ask "why on earth is it done like this?", write it 
 | [0026](0026-split-each-prompt-into-an-editable-brief-and-a-fixed-contract.md) | Split each prompt into an editable brief and a fixed contract | Accepted |
 | [0027](0027-split-azure-access-into-a-platform-layer-and-a-workload-layer.md) | Split Azure access into a platform layer and a workload layer | Accepted |
 | [0028](0028-manage-the-agent-configuration-with-apm.md) | Manage the agent configuration with APM | Accepted |
+| [0029](0029-take-the-superpowers-skills-as-apm-dependencies.md) | Take the superpowers skills as APM dependencies | Accepted |

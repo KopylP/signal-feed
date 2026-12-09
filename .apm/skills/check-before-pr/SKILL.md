@@ -34,6 +34,7 @@ Read the whole change: `git diff origin/main` (committed, staged and unstaged) a
 6. **Changelog?** If the change alters behavior, a contract or a setting, is there a section named by a new word in `CHANGELOG.md` in the same change? Use the `write-changelog` skill.
    Internal-only changes need no entry; say so.
 7. **Language?** English everywhere except the Telegram messages and the Ukrainian text the model returns.
+8. **Improved?** Did the `sdlc` Improve phase run: is what this change taught (a correction, a review finding, a blocked or failed check) held in a guard, a test, `docs/developer-guide/code-conventions.md`, a skill step or a lesson in `docs/developer-guide/self-improvement.md`, or is there a stated reason why nothing was worth recording?
 
 ## Output
 

@@ -73,12 +73,13 @@ bash .apm/tests/guards.test.sh        # the hook tests
 ```
 
 Edit only the sources: a hand edit of a generated file is overwritten by the next sync, and Claude Code is blocked from making one.
+The skills from [`obra/superpowers`](https://github.com/obra/superpowers) that the `sdlc` skill links (`brainstorming`, `writing-plans`, `test-driven-development` and others) are dependencies in `apm.yml`, pinned to a tag ([ADR-0029](../adr/0029-take-the-superpowers-skills-as-apm-dependencies.md)); to update them, change the `ref` and run the sync.
 
 ## Before opening a pull request
 
-The whole path from idea to a change that is ready to deploy is the `sdlc` skill (`.apm/skills/sdlc`). Its last gate is the `check-before-pr` skill. Keep the documentation current in the same commit, add a [`CHANGELOG.md`](../../CHANGELOG.md) entry when behavior, a contract or a setting changes (`write-changelog` skill), and record hard-to-reverse decisions as an [ADR](../adr/README.md).
+Write code by the [code conventions](code-conventions.md). The whole path from idea to a change that is ready to deploy is the `sdlc` skill (`.apm/skills/sdlc`); it ends each change with the [Improve phase](self-improvement.md), which turns what the change taught into a guard, a test, a convention or a lesson. Its last gate is the `check-before-pr` skill. Keep the documentation current in the same commit, add a [`CHANGELOG.md`](../../CHANGELOG.md) entry when behavior, a contract or a setting changes (`write-changelog` skill), and record hard-to-reverse decisions as an [ADR](../adr/README.md).
 When you work with Claude Code, the hooks in `.apm/hooks/` hold it to the skills' rules: they block a force push, a release by hand, `terraform apply`, a commit with a broken or missing changelog section, code without a test,
 a setting or a function without its docs, personal data, an unformatted staged file, untested code, a push that did not pass `check.sh`, a pull request that breaks the deploy order or leaves out a setup step, a rewritten ADR decision,
-a commit message or a title that is not an English imperative, Ukrainian outside quotes, a package version outside `Directory.Packages.props`, an instruction over 70 lines, an edit before reading its folder's `AGENTS.md`, an edit of a file APM generates or a commit of generated files that do not match their sources,
+a commit message or a title that is not an English imperative, Ukrainian outside quotes, a package version outside `Directory.Packages.props`, an instruction over 70 lines, an edit before reading its folder's `AGENTS.md` (and a `.cs` edit before reading the code conventions), an edit of a file APM generates or a commit of generated files that do not match their sources,
 and ask you before a merge, a pull request, a workflow run or a change in Azure. The list is in [`.apm/instructions/agent-config.instructions.md`](../../.apm/instructions/agent-config.instructions.md).
 What happens after the merge: [CI/CD](ci-cd.md).
