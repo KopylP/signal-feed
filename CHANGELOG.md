@@ -8,7 +8,7 @@ Each pull request adds one section named by a random word, `## [falcon] - 2026-1
 The structure, categories and templates are in the `write-changelog` skill (`.claude/skills/write-changelog/SKILL.md`).
 Categories, in order: Setup required, Contract changes, Added, Logic, Improved, Fixed, Security, Removed / Deprecated, Dependencies.
 
-## [coral] - 2026-12-03
+## [v2026.12.09.157-coral] - 2026-12-03
 
 ### Setup required
 - **Platform layer apply**: required, to rename the role and remove the import permission
