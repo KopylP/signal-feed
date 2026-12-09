@@ -1,0 +1,13 @@
+# Agent configuration managed by APM (ADR-0028). Sources live in .apm/ (skills, hooks, instructions);
+# `apm install` deploys them to .claude/ and `apm compile` writes AGENTS.md and CLAUDE.md in each folder.
+# The generated files are committed, so a fresh clone and a cloud session work without APM; the git hooks
+# in .githooks/ regenerate them. Edit the sources, never the generated files.
+name: signal-feed
+version: 1.0.0
+description: Telegram post-selection agent on Azure Functions
+includes: auto
+targets:
+  - claude
+dependencies:
+  apm: []
+  mcp: []

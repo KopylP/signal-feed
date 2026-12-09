@@ -1,0 +1,119 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./git-workflow-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "./commit-message-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "./github-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "./azure-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "./forbidden-files-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "./apm-sync-guard.sh",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "./personal-data-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "./language-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "./package-version-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "./instructions-size-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "./test-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "./docs-sync-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "./changelog-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "./format-guard.sh",
+            "timeout": 120
+          },
+          {
+            "type": "command",
+            "command": "./verification-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "./deploy-order-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "./pr-description-guard.sh"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./generated-files-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "./orient-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "./adr-guard.sh"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./verification-recorder.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./verification-stop.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -9,6 +9,7 @@ Installing by hand without GitHub Actions: [installation](../user-guide/installa
 |---|---|---|
 | [`deploy.yml`](../../.github/workflows/deploy.yml) (`build-test-deploy`) | push to `main`, every PR, or by hand | Formats, builds and tests; from `main` also deploys the code and creates a release |
 | [`infra.yml`](../../.github/workflows/infra.yml) (`infra`) | by hand only | `terraform plan`, and `apply` when the checkbox is set |
+| [`agent-config.yml`](../../.github/workflows/agent-config.yml) (`agent-config`) | push to `main` or a PR that changes the agent configuration | Checks that the files APM generated match `.apm/` (`apm audit --ci`) and runs the hook tests ([ADR-0028](../adr/0028-manage-the-agent-configuration-with-apm.md)) |
 
 Code deploys are frequent and low risk, so they are automatic. Infrastructure changes are rare and can be destructive, so they are manual.
 
@@ -16,7 +17,7 @@ Code deploys are frequent and low risk, so they are automatic. Infrastructure ch
 
 Workflow: [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml). It builds and tests on a push to `main` and on every PR, and from `main` it also deploys (deploys never run at the same time) and then creates a release. It can also be started by hand (`workflow_dispatch`).
 
-Pushes that only change `docs/**`, `README.md`, `CHANGELOG.md`, `CLAUDE.md` files, `.claude/**` or `infra/**` do not run it (the `prompts/*.md` files do, because they ship with the build).
+Pushes that only change `docs/**`, `README.md`, `CHANGELOG.md`, `AGENTS.md` and `CLAUDE.md` files, the agent configuration (`.apm/**`, `.claude/**`, `.githooks/**`, `apm.yml`, `apm.lock.yaml`) or `infra/**` do not run it (the `prompts/*.md` files do, because they ship with the build).
 Formatting follows [`.editorconfig`](../../.editorconfig). The build job of `deploy.yml` runs `dotnet format` first: on a pull request from this repository it (and `terraform fmt`) commits any fix to the PR branch as `github-actions[bot]` and builds the fixed code; on `main`, forks and Dependabot it only verifies. Run `dotnet format` locally to fix it before you push.
 
 The same build job runs `terraform validate` on `infra/` (no backend, no Azure sign-in), so a broken Terraform change blocks the deploy too. Dependabot opens weekly grouped updates for NuGet, GitHub Actions and Terraform.

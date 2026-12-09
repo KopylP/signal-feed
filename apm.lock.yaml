@@ -1,0 +1,475 @@
+lockfile_version: '4'
+apm_version: 0.40.0
+manifest_targets:
+- claude
+dependencies: []
+deployments:
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/adr-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:c549ce4bb56ee5d9b065cf8dac3677b4aed6149c1598c5dbe6d7c34f0eab4a1d
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/apm-sync-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:f904e9c276c2a100330d326d527d4e315184fa8a668000f8784b38cf02b523e8
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/azure-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:49510b2c32d2298d23e78cf9e35606415c06d78fddb6e18dfe1254b22b3d054c
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/changelog-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:a2eaf61ab645da56d4335e693bb7ea25e9b182c04667f692ac8451864dadbba1
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/commit-message-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:74bf4ed754d2086b987412415e6cabc9153acd5767b3771c005a5b0f35e8e9de
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/deploy-order-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:ffa0bfa4720880f1e84876c2d5c5213b63cac86bcde5e418eb8acce608c36ed4
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/docs-sync-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:f8b4c384ed3da67a8ff66b40d39113df0425dc6c95fda5ffe29f7da43b27451f
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/forbidden-files-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:18da28a028bc46cb29892054c9566176b1fca0a402fa35a1a8cfed735922a5e0
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/format-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:282e7f062274603b943aa9fa3a292039505900373e5aa03fb1fb734411b99a95
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/generated-files-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:b15b2e874485acc873b5bf54f31747e7d405aeeaa63904cf46d9576bdae7d6e2
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/git-workflow-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:75405e8a38e0d4fd94a7e2c3d3e5810b12456e21d99867b2fef7549bbfde4843
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/github-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:aa463d69ff07fe2901992d5f468dadd37d211e48097bce71759dffa01da426bb
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/instructions-size-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:82f583877826190e1f1e889dde6b28dd230afc6869e5789ede9e0d4cc0b1e48f
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/language-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:d3f9640781b1f5367602c8f2b2d5dfa38a5146e7d46c6cc1061a8ef8d8b2bba9
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/lib/blank-quotes.awk
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:0859b9805eb43c0e90976b03f6ab5c40bacce601f89de36f6220670a9f865bb9
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/lib/english-only.awk
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:87cb6d733a3a6a1918ba9d120c55160b437dd66ff0ea0c58ea4beea824eef3df
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/lib/hook.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:cbb63bb0a608a3290938e8aa4931a7aeee42e1afcdb0b68f5cb62217bcc5570c
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/lib/option-value.awk
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:080bb68386e5c71cd391058f6dde77d9f1e3977806a8ccb441aa180af24204f9
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/lib/verification.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:cee9ff91294d7c0d621d9e2a007c12ff1d46e35c285f5f788c4ecb274924295c
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/orient-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:e4df8743641cb6e92463910ccde5ce840c947c1a06e0a38dc21804fcb864a5ff
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/package-version-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:e3413629aa76b458c4e5a81bab554525dce5509f54192c10ce1ecb4ffcc149c4
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/personal-data-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:018c92e6dc8d5a8bb8d126fc194266c81d35faa9c144ddd924a38eb898e6e9e3
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/pr-description-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:c0ea25069c2470521e45327a56df2affe3810c52a560352c60f5091f6816016a
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/test-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:0c7e5cfdfe59f5779d6a6aca4c8f60ac4885fac704685310a532a8b4553b7b5b
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/verification-guard.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:ec1b84a6c8a82f69dc2c59e56bf8886910a9492bf5f99fe63f4b7f3c17f17a63
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/verification-recorder.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:e4d0794d41ca36c6408cbb995a5cddc76ad8e27b4e8fe3ff3b8e67f8b0cd6a69
+- kind: project-relative
+  target: claude
+  value: .claude/hooks/signal-feed/verification-stop.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:1590f68603bf6c5cd241bb6ab29207d8a91aff7dee506f796765ee4d274a3e55
+- kind: project-relative
+  target: claude
+  value: .claude/skills/check-before-pr
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/check-before-pr/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:6d1ee4927f0ff391a79e0103f18cde050d8900395857a8854a2efc454ad7b8cb
+- kind: project-relative
+  target: claude
+  value: .claude/skills/check-before-pr/scripts/check.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:9aade972bb195ca5fbe454a754f705774f83b771b8805f947bb734e2082e83d3
+- kind: project-relative
+  target: claude
+  value: .claude/skills/sdlc
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/sdlc/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:9ba6ad5f9512b9b690155708815e0a5f55496f9b59b91466fd85c2b4218c0a55
+- kind: project-relative
+  target: claude
+  value: .claude/skills/ship
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/ship/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:5e9362785e7dba1a236f49fd2c18029da0be5baed085ed2d1a530c7e576e5cfa
+- kind: project-relative
+  target: claude
+  value: .claude/skills/triage-deploy-failure
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/triage-deploy-failure/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:8614ac7f143440488f83f3528706f374415584b8865a971e22405b84db1da048
+- kind: project-relative
+  target: claude
+  value: .claude/skills/write-adr
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/write-adr/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:9b5695218fe18fa1462fc7e4e682b59e8c65f7a58573bf83db9e64195a79d5ae
+- kind: project-relative
+  target: claude
+  value: .claude/skills/write-changelog
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/write-changelog/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:a6f06f51037731436e20f3afc522b6811cc3dbce2aabeabf6226bcfe0435a561
+- kind: project-relative
+  target: claude
+  value: .claude/skills/write-changelog/scripts/changelog-rules.awk
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:3eb4b6f10e35f91008e37af861666d94a6785321b6ad6b8648e358efb778b8ff
+- kind: project-relative
+  target: claude
+  value: .claude/skills/write-changelog/scripts/new-word.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:95fb144a55d1a2c073cc8b80f78ddf81b1eb2f33290c6ad18cba643242e8ed13
+- kind: project-relative
+  target: claude
+  value: .claude/skills/write-changelog/scripts/validate.sh
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:744f53932ad2a785d98a04b20b446cd60b33ed44341c069933994df9c22cf100
+local_deployed_files:
+- .claude/hooks/signal-feed/adr-guard.sh
+- .claude/hooks/signal-feed/apm-sync-guard.sh
+- .claude/hooks/signal-feed/azure-guard.sh
+- .claude/hooks/signal-feed/changelog-guard.sh
+- .claude/hooks/signal-feed/commit-message-guard.sh
+- .claude/hooks/signal-feed/deploy-order-guard.sh
+- .claude/hooks/signal-feed/docs-sync-guard.sh
+- .claude/hooks/signal-feed/forbidden-files-guard.sh
+- .claude/hooks/signal-feed/format-guard.sh
+- .claude/hooks/signal-feed/generated-files-guard.sh
+- .claude/hooks/signal-feed/git-workflow-guard.sh
+- .claude/hooks/signal-feed/github-guard.sh
+- .claude/hooks/signal-feed/instructions-size-guard.sh
+- .claude/hooks/signal-feed/language-guard.sh
+- .claude/hooks/signal-feed/lib/blank-quotes.awk
+- .claude/hooks/signal-feed/lib/english-only.awk
+- .claude/hooks/signal-feed/lib/hook.sh
+- .claude/hooks/signal-feed/lib/option-value.awk
+- .claude/hooks/signal-feed/lib/verification.sh
+- .claude/hooks/signal-feed/orient-guard.sh
+- .claude/hooks/signal-feed/package-version-guard.sh
+- .claude/hooks/signal-feed/personal-data-guard.sh
+- .claude/hooks/signal-feed/pr-description-guard.sh
+- .claude/hooks/signal-feed/test-guard.sh
+- .claude/hooks/signal-feed/verification-guard.sh
+- .claude/hooks/signal-feed/verification-recorder.sh
+- .claude/hooks/signal-feed/verification-stop.sh
+- .claude/skills/check-before-pr
+- .claude/skills/check-before-pr/SKILL.md
+- .claude/skills/check-before-pr/scripts/check.sh
+- .claude/skills/sdlc
+- .claude/skills/sdlc/SKILL.md
+- .claude/skills/ship
+- .claude/skills/ship/SKILL.md
+- .claude/skills/triage-deploy-failure
+- .claude/skills/triage-deploy-failure/SKILL.md
+- .claude/skills/write-adr
+- .claude/skills/write-adr/SKILL.md
+- .claude/skills/write-changelog
+- .claude/skills/write-changelog/SKILL.md
+- .claude/skills/write-changelog/scripts/changelog-rules.awk
+- .claude/skills/write-changelog/scripts/new-word.sh
+- .claude/skills/write-changelog/scripts/validate.sh
+local_deployed_file_hashes:
+  .claude/hooks/signal-feed/adr-guard.sh: sha256:c549ce4bb56ee5d9b065cf8dac3677b4aed6149c1598c5dbe6d7c34f0eab4a1d
+  .claude/hooks/signal-feed/apm-sync-guard.sh: sha256:f904e9c276c2a100330d326d527d4e315184fa8a668000f8784b38cf02b523e8
+  .claude/hooks/signal-feed/azure-guard.sh: sha256:49510b2c32d2298d23e78cf9e35606415c06d78fddb6e18dfe1254b22b3d054c
+  .claude/hooks/signal-feed/changelog-guard.sh: sha256:a2eaf61ab645da56d4335e693bb7ea25e9b182c04667f692ac8451864dadbba1
+  .claude/hooks/signal-feed/commit-message-guard.sh: sha256:74bf4ed754d2086b987412415e6cabc9153acd5767b3771c005a5b0f35e8e9de
+  .claude/hooks/signal-feed/deploy-order-guard.sh: sha256:ffa0bfa4720880f1e84876c2d5c5213b63cac86bcde5e418eb8acce608c36ed4
+  .claude/hooks/signal-feed/docs-sync-guard.sh: sha256:f8b4c384ed3da67a8ff66b40d39113df0425dc6c95fda5ffe29f7da43b27451f
+  .claude/hooks/signal-feed/forbidden-files-guard.sh: sha256:18da28a028bc46cb29892054c9566176b1fca0a402fa35a1a8cfed735922a5e0
+  .claude/hooks/signal-feed/format-guard.sh: sha256:282e7f062274603b943aa9fa3a292039505900373e5aa03fb1fb734411b99a95
+  .claude/hooks/signal-feed/generated-files-guard.sh: sha256:b15b2e874485acc873b5bf54f31747e7d405aeeaa63904cf46d9576bdae7d6e2
+  .claude/hooks/signal-feed/git-workflow-guard.sh: sha256:75405e8a38e0d4fd94a7e2c3d3e5810b12456e21d99867b2fef7549bbfde4843
+  .claude/hooks/signal-feed/github-guard.sh: sha256:aa463d69ff07fe2901992d5f468dadd37d211e48097bce71759dffa01da426bb
+  .claude/hooks/signal-feed/instructions-size-guard.sh: sha256:82f583877826190e1f1e889dde6b28dd230afc6869e5789ede9e0d4cc0b1e48f
+  .claude/hooks/signal-feed/language-guard.sh: sha256:d3f9640781b1f5367602c8f2b2d5dfa38a5146e7d46c6cc1061a8ef8d8b2bba9
+  .claude/hooks/signal-feed/lib/blank-quotes.awk: sha256:0859b9805eb43c0e90976b03f6ab5c40bacce601f89de36f6220670a9f865bb9
+  .claude/hooks/signal-feed/lib/english-only.awk: sha256:87cb6d733a3a6a1918ba9d120c55160b437dd66ff0ea0c58ea4beea824eef3df
+  .claude/hooks/signal-feed/lib/hook.sh: sha256:cbb63bb0a608a3290938e8aa4931a7aeee42e1afcdb0b68f5cb62217bcc5570c
+  .claude/hooks/signal-feed/lib/option-value.awk: sha256:080bb68386e5c71cd391058f6dde77d9f1e3977806a8ccb441aa180af24204f9
+  .claude/hooks/signal-feed/lib/verification.sh: sha256:cee9ff91294d7c0d621d9e2a007c12ff1d46e35c285f5f788c4ecb274924295c
+  .claude/hooks/signal-feed/orient-guard.sh: sha256:e4df8743641cb6e92463910ccde5ce840c947c1a06e0a38dc21804fcb864a5ff
+  .claude/hooks/signal-feed/package-version-guard.sh: sha256:e3413629aa76b458c4e5a81bab554525dce5509f54192c10ce1ecb4ffcc149c4
+  .claude/hooks/signal-feed/personal-data-guard.sh: sha256:018c92e6dc8d5a8bb8d126fc194266c81d35faa9c144ddd924a38eb898e6e9e3
+  .claude/hooks/signal-feed/pr-description-guard.sh: sha256:c0ea25069c2470521e45327a56df2affe3810c52a560352c60f5091f6816016a
+  .claude/hooks/signal-feed/test-guard.sh: sha256:0c7e5cfdfe59f5779d6a6aca4c8f60ac4885fac704685310a532a8b4553b7b5b
+  .claude/hooks/signal-feed/verification-guard.sh: sha256:ec1b84a6c8a82f69dc2c59e56bf8886910a9492bf5f99fe63f4b7f3c17f17a63
+  .claude/hooks/signal-feed/verification-recorder.sh: sha256:e4d0794d41ca36c6408cbb995a5cddc76ad8e27b4e8fe3ff3b8e67f8b0cd6a69
+  .claude/hooks/signal-feed/verification-stop.sh: sha256:1590f68603bf6c5cd241bb6ab29207d8a91aff7dee506f796765ee4d274a3e55
+  .claude/skills/check-before-pr/SKILL.md: sha256:6d1ee4927f0ff391a79e0103f18cde050d8900395857a8854a2efc454ad7b8cb
+  .claude/skills/check-before-pr/scripts/check.sh: sha256:9aade972bb195ca5fbe454a754f705774f83b771b8805f947bb734e2082e83d3
+  .claude/skills/sdlc/SKILL.md: sha256:9ba6ad5f9512b9b690155708815e0a5f55496f9b59b91466fd85c2b4218c0a55
+  .claude/skills/ship/SKILL.md: sha256:5e9362785e7dba1a236f49fd2c18029da0be5baed085ed2d1a530c7e576e5cfa
+  .claude/skills/triage-deploy-failure/SKILL.md: sha256:8614ac7f143440488f83f3528706f374415584b8865a971e22405b84db1da048
+  .claude/skills/write-adr/SKILL.md: sha256:9b5695218fe18fa1462fc7e4e682b59e8c65f7a58573bf83db9e64195a79d5ae
+  .claude/skills/write-changelog/SKILL.md: sha256:a6f06f51037731436e20f3afc522b6811cc3dbce2aabeabf6226bcfe0435a561
+  .claude/skills/write-changelog/scripts/changelog-rules.awk: sha256:3eb4b6f10e35f91008e37af861666d94a6785321b6ad6b8648e358efb778b8ff
+  .claude/skills/write-changelog/scripts/new-word.sh: sha256:95fb144a55d1a2c073cc8b80f78ddf81b1eb2f33290c6ad18cba643242e8ed13
+  .claude/skills/write-changelog/scripts/validate.sh: sha256:744f53932ad2a785d98a04b20b446cd60b33ed44341c069933994df9c22cf100

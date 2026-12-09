@@ -41,4 +41,4 @@ a Key Vault reference that does not resolve (secret missing, or the function ide
 ## Fix and record
 
 Fix at the failing layer: a bad setting is fixed through `infra`, not by rolling back code. Roll back code (the `ship` skill, run manually as `/ship`) only if the new code caused it.
-If a missing rule or step caused this, add it to the matching `CLAUDE.md` or `docs/user-guide/troubleshooting.md`.
+If a missing rule or step caused this, add it to the matching instruction in `.apm/instructions/` or `docs/user-guide/troubleshooting.md`.

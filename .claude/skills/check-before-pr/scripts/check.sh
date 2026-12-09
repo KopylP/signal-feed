@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pre-PR gate: build, tests, Terraform static checks, forbidden files in the diff.
+# Pre-PR gate: build, tests, Terraform static checks, the agent configuration, forbidden files in the diff.
 # Run from the repository root. Exit code 1 if any check fails.
 set -u
 
@@ -14,7 +14,8 @@ dotnet restore > /dev/null && dotnet build -c Release --no-restore -v q || fail=
 step "tests"
 dotnet test -c Release --no-build -v q || fail=1
 
-if printf '%s\n' "$changed" | grep -q '^infra/'; then
+# The rules in infra/AGENTS.md and infra/CLAUDE.md are not Terraform.
+if printf '%s\n' "$changed" | grep '^infra/' | grep -qvE '(^|/)(AGENTS|CLAUDE)\.md$'; then
   step "terraform fmt + validate"
   terraform -chdir=infra fmt -check -recursive || { echo "fmt: FAILED"; fail=1; }
   for layer in infra infra/platform; do
@@ -34,11 +35,18 @@ python3 .github/scripts/changelog.py validate CHANGELOG.md || fail=1
 bash .claude/skills/write-changelog/scripts/validate.sh CHANGELOG.md || fail=1
 (cd .github/scripts && python3 -m unittest -q) || fail=1
 
-if printf '%s\n' "$changed" | grep -q '^\.claude/'; then
+# The agent configuration (ADR-0028): its sources, what APM generates from them, and the git hooks that regenerate it.
+if printf '%s\n' "$changed" | grep -qE '^(\.apm/|\.claude/|\.githooks/|apm\.yml$|apm\.lock\.yaml$)|(^|/)(AGENTS|CLAUDE)\.md$'; then
   step "hook tests"
-  bash .claude/hooks/tests/guards.test.sh > /dev/null || { bash .claude/hooks/tests/guards.test.sh | grep FAIL; fail=1; }
+  bash .apm/tests/guards.test.sh > /dev/null || { bash .apm/tests/guards.test.sh | grep FAIL; fail=1; }
+  step "APM: generated files match .apm/"
+  if command -v apm > /dev/null 2>&1; then
+    apm audit --ci --no-policy > /dev/null 2>&1 || { echo "drift: run bash .githooks/apm-sync.sh and commit what it generates"; fail=1; }
+  else
+    echo "NOT run: APM is not installed (pip install apm-cli==$(sed -n 's/^apm_version: *//p' apm.lock.yaml | tr -d "'\""))"
+  fi
 else
-  step "hook tests (skipped: .claude/ unchanged)"
+  step "hook tests and APM drift (skipped: the agent configuration is unchanged)"
 fi
 
 step "forbidden files in the diff"

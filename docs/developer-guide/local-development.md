@@ -8,6 +8,7 @@
 - [Azure Functions Core Tools v4](https://learn.microsoft.com/azure/azure-functions/functions-run-local)
 - [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) (`npm i -g azurite`), a local emulator of Azure Storage
 - Terraform (version in `.terraform-version`) only if you touch `infra/`
+- [APM](https://github.com/microsoft/apm) (the version in `apm.lock.yaml`: `pip install apm-cli==<version>`) only if you change skills, hooks or folder rules
 
 You still need real credentials for Telegram and OpenAI: see the [overview](../user-guide/overview.md#what-you-need).
 
@@ -58,11 +59,26 @@ Storage code (`PostRepository`, `BlobLoginAttemptStore`) is not covered by `dotn
 Locally `SessionKeyId` stays empty, so the session in Azurite is not encrypted (`UnencryptedLocalCipher`); set it to a real key id to test encryption (your `az login` needs the key role).
 The tests of the `/login` Mini App run its JavaScript (the SRP proof of the 2FA password) under Node.js, so `node` must be on the PATH.
 
+## Agent configuration (APM)
+
+The skills, the guard hooks and the rules of each folder are an [APM](https://github.com/microsoft/apm) package ([ADR-0028](../adr/0028-manage-the-agent-configuration-with-apm.md)).
+Their sources live in `.apm/` (`skills/`, `hooks/`, `instructions/`) and `apm.yml`; APM generates what Claude Code reads (`.claude/skills/`, `.claude/hooks/`,
+the hooks in `.claude/settings.json`, an `AGENTS.md` with a `CLAUDE.md` in each folder with rules) and `apm.lock.yaml`. The generated files are committed, so a clone works without APM.
+
+```bash
+git config core.hooksPath .githooks   # once per clone: pre-commit regenerates and stages, post-merge and post-checkout regenerate
+bash .githooks/apm-sync.sh            # by hand: apm compile, then apm install
+apm audit --ci --no-policy            # the generated files match the sources (the agent-config workflow runs it too)
+bash .apm/tests/guards.test.sh        # the hook tests
+```
+
+Edit only the sources: a hand edit of a generated file is overwritten by the next sync, and Claude Code is blocked from making one.
+
 ## Before opening a pull request
 
-The whole path from idea to a change that is ready to deploy is the `sdlc` skill (`.claude/skills/sdlc`). Its last gate is the `check-before-pr` skill. Keep the documentation current in the same commit, add a [`CHANGELOG.md`](../../CHANGELOG.md) entry when behavior, a contract or a setting changes (`write-changelog` skill), and record hard-to-reverse decisions as an [ADR](../adr/README.md).
-When you work with Claude Code, the hooks in `.claude/hooks/` hold it to the skills' rules: they block a force push, a release by hand, `terraform apply`, a commit with a broken or missing changelog section, code without a test,
+The whole path from idea to a change that is ready to deploy is the `sdlc` skill (`.apm/skills/sdlc`). Its last gate is the `check-before-pr` skill. Keep the documentation current in the same commit, add a [`CHANGELOG.md`](../../CHANGELOG.md) entry when behavior, a contract or a setting changes (`write-changelog` skill), and record hard-to-reverse decisions as an [ADR](../adr/README.md).
+When you work with Claude Code, the hooks in `.apm/hooks/` hold it to the skills' rules: they block a force push, a release by hand, `terraform apply`, a commit with a broken or missing changelog section, code without a test,
 a setting or a function without its docs, personal data, an unformatted staged file, untested code, a push that did not pass `check.sh`, a pull request that breaks the deploy order or leaves out a setup step, a rewritten ADR decision,
-a commit message or a title that is not an English imperative, Ukrainian outside quotes, a package version outside `Directory.Packages.props`, a `CLAUDE.md` over 70 lines or an edit before reading its folder's `CLAUDE.md`,
-and ask you before a merge, a pull request, a workflow run or a change in Azure. The list is in [`.claude/hooks/CLAUDE.md`](../../.claude/hooks/CLAUDE.md).
+a commit message or a title that is not an English imperative, Ukrainian outside quotes, a package version outside `Directory.Packages.props`, an instruction over 70 lines, an edit before reading its folder's `AGENTS.md`, an edit of a file APM generates or a commit of generated files that do not match their sources,
+and ask you before a merge, a pull request, a workflow run or a change in Azure. The list is in [`.apm/instructions/agent-config.instructions.md`](../../.apm/instructions/agent-config.instructions.md).
 What happens after the merge: [CI/CD](ci-cd.md).

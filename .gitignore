@@ -49,7 +49,7 @@ infra/**/override.tf
 infra/**/override.tf.json
 .terraform.lock.hcl
 
-# Claude Code: personal and local files only (CLAUDE.md, .claude/settings.json, skills and hooks are shared)
+# Claude Code: personal and local files only (the agent configuration APM generates into .claude/ and AGENTS.md/CLAUDE.md is shared)
 .claude/settings.local.json
 CLAUDE.local.md
 .claude/skills/*-workspace/
@@ -60,3 +60,6 @@ Thumbs.db
 
 __pycache__/
 *.pyc
+
+# APM: dependencies it downloads (ADR-0028)
+apm_modules/
