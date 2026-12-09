@@ -29,7 +29,7 @@ It is the roadmap and links the rest: `write-adr`, `write-changelog`, `check-bef
 ## Releases
 
 A push to `main` that changes code is deployed and released as `vYYYY.MM.DD.<run_number>` (ADR-0005). Write PR titles that read well as release notes (squash merge).
-Hooks in `.claude/hooks/` enforce the skills' rules (git, GitHub, Azure, tests, docs, changelog, verification, ADRs) and ask before a merge or a deploy; never bypass them.
+Hooks in `.claude/hooks/` enforce the skills' rules (git, commit messages, PRs, GitHub, Azure, language, packages, tests, docs, changelog, verification, ADRs) and ask before a merge or a deploy; never bypass them.
 
 ## Commands
 

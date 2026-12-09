@@ -101,3 +101,43 @@ print(json.dumps({"hookSpecificOutput": {"hookEventName": sys.argv[1], "addition
 staged_files() {
   git diff --cached --name-only ${1:+--diff-filter=$1}
 }
+
+# Prints the values of command-line options with the shell quoting removed (lib/option-value.awk): option_values <command> <names>
+# [<names whose value "-" means the heredoc>] [<key>, for `-f key=value`]. Several values are separated by a blank line.
+option_values() {
+  printf '%s' "$1" | awk -v names="$2" -v stdin="${3:-}" -v key="${4:-}" -f "$HOOKS_DIR/lib/option-value.awk"
+}
+
+# Prints the message of the first `git commit` in the command (`-m`, `--message`, `-F -` with a heredoc), or nothing
+# when it comes from a file or the editor. Only the text from that commit on is read, so `grep -m 1` before it is not a message.
+commit_message() {
+  printf '%s' "$1" | awk 'BEGIN { RS = "\001" } { if (match($0, /git( +-[Cc] +[^ ]+)* +commit( |$)/)) printf "%s", substr($0, RSTART) }' |
+    awk -v names="-m --message" -v stdin="-F --file" -f "$HOOKS_DIR/lib/option-value.awk"
+}
+
+# True when the text holds Cyrillic letters (byte ranges of U+0400-U+04FF in UTF-8).
+has_cyrillic() {
+  printf '%s\n' "$1" | LC_ALL=C grep -q "$(printf '[\320-\323][\200-\277]')"
+}
+
+# Prints what breaks the history rules in a commit subject or a pull request title (sdlc, Commit and Pull request):
+# English, imperative, up to 72 characters, no trailing period, naming what changed. Prints nothing when it is fine.
+subject_problems() {
+  printf '%s\n' "$1" | awk '
+    length($0) > 72 { print "- longer than 72 characters (" length($0) ")" }
+    /\.$/ { print "- ends with a period" }
+    NF < 2 { print "- one word does not say what changed" }
+    {
+      first = $1; sub(/[:,]$/, "", first)
+      if (first ~ /^(Added|Adds|Adding|Fixed|Fixes|Fixing|Updated|Updates|Updating|Removed|Removes|Removing|Changed|Changes|Changing|Refactored|Refactoring|Implemented|Implements|Created|Creates|Improved|Improves|Renamed|Renames|Moved|Moves)$/)
+        print "- \"" $1 "\" is not the imperative (write \"Add\", \"Fix\", \"Rename\"...)"
+      if (tolower(first) ~ /^(wip|misc|tmp|temp|stuff|minor)$/ || $0 ~ /^[a-z]+(\([^)]*\))?!?: /)
+        print "- name what changed for a reader of the history, not a type or a placeholder (\"" first "\")"
+    }'
+  english_problems "$1" | sed 's/^/- not English: /'
+}
+
+# Prints the lines of a text with Cyrillic outside quotes («...», "...", `...`): the history and the docs are English (root CLAUDE.md, Language).
+english_problems() {
+  printf '%s\n' "$1" | LC_ALL=C awk -v whole=1 -v file=text -f "$HOOKS_DIR/lib/english-only.awk" | sed 's/^text:[0-9]*: //'
+}

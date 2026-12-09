@@ -308,6 +308,79 @@ bash_input 'gh pr create --title "Add quiet hours" --body b' | expect deny deplo
 bash_input 'gh api repos/o/r/pulls -f title=t -f head=feat -f base=main' | expect deny deploy-order-guard.sh "the same through the API"
 bash_input 'gh pr view 3' | expect allow deploy-order-guard.sh "reading a pull request"
 
+# Ukrainian text is built at run time, so this file stays English for language-guard.
+uk="$(printf '\320\232\320\276\320\274\320\265\320\275\321\202\320\260\321\200')"
+
+echo "== commit-message-guard"
+reset_repo
+bash_input 'git commit -m "Add alert quiet hours"' | expect allow commit-message-guard.sh "an imperative subject"
+bash_input "$(printf 'git commit -m "$(cat <<'"'"'EOF'"'"'\nAdd alert quiet hours\n\nAlerts at night woke the owner; the text «%s» stays.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nEOF\n)"' "$uk")" |
+  expect allow commit-message-guard.sh "heredoc with a body, a quoted Ukrainian text and the trailer"
+bash_input 'grep -m 1 x CHANGELOG.md && git commit -m "Add alert quiet hours"' | expect allow commit-message-guard.sh "an option of another command"
+bash_input 'git commit --amend --no-edit' | expect allow commit-message-guard.sh "no message to read"
+bash_input 'git commit -m "Added alert quiet hours"' | expect deny commit-message-guard.sh "past tense"
+bash_input 'git commit -m "Add alert quiet hours."' | expect deny commit-message-guard.sh "a trailing period"
+bash_input 'git commit -m "fix: quiet hours"' | expect deny commit-message-guard.sh "a conventional-commit type"
+bash_input 'git commit -m "WIP"' | expect deny commit-message-guard.sh "a placeholder"
+bash_input 'git commit -m "Add quiet hours to the alerts so that the owner is not woken up at night by them"' | expect deny commit-message-guard.sh "a subject over 72 characters"
+bash_input "git commit -m \"Add $uk\"" | expect deny commit-message-guard.sh "a Ukrainian subject"
+bash_input "$(printf 'git commit -m "$(cat <<'"'"'EOF'"'"'\nAdd alert quiet hours\nWhy: night alerts\nEOF\n)"')" | expect deny commit-message-guard.sh "no blank line before the body"
+bash_input 'git commit -m "Add alert quiet hours" -m "Night alerts woke the owner."' | expect allow commit-message-guard.sh "a body in a second -m"
+
+echo "== claude-md-size-guard"
+reset_repo
+awk 'BEGIN { for (i = 1; i <= 80; i++) print "- rule " i }' > src/CLAUDE.md && g add src/CLAUDE.md
+bash_input 'git commit -m "Add rules"' | expect deny claude-md-size-guard.sh "a CLAUDE.md of 80 lines"
+awk 'BEGIN { for (i = 1; i <= 40; i++) print "- rule " i }' > src/CLAUDE.md && g add src/CLAUDE.md
+bash_input 'git commit -m "Add rules"' | expect allow claude-md-size-guard.sh "a CLAUDE.md of 40 lines"
+
+echo "== package-version-guard"
+reset_repo
+printf '<Project>\n  <ItemGroup>\n    <PackageReference Include="Polly" Version="8.5.0" />\n  </ItemGroup>\n</Project>\n' > src/A.csproj && g add src/A.csproj
+bash_input 'git commit -m "Add Polly"' | expect deny package-version-guard.sh "a version in a project file"
+sed -i.bak 's/ Version="8.5.0"//' src/A.csproj && rm src/A.csproj.bak && g add src/A.csproj
+printf '<Project>\n  <ItemGroup>\n    <PackageVersion Include="Polly" Version="8.5.0" />\n  </ItemGroup>\n</Project>\n' > Directory.Packages.props && g add Directory.Packages.props
+bash_input 'git commit -m "Add Polly"' | expect allow package-version-guard.sh "the version in Directory.Packages.props"
+mkdir -p tools && printf '#:package Azure.Identity@1.13.0\n' > tools/run.cs && g add tools/run.cs
+bash_input 'git commit -m "Add a tool"' | expect deny package-version-guard.sh "a version in #:package"
+git restore -q --staged tools/run.cs && printf 'echo "<PackageReference Include=\\"X\\" Version=\\"1\\" />"\n' > notes.sh && g add notes.sh
+bash_input 'git commit -m "Add notes"' | expect allow package-version-guard.sh "a project line quoted in a script"
+
+echo "== language-guard"
+reset_repo
+mkdir -p docs && printf 'The bot answers «%s» and shows **%s**.\n' "$uk" "$uk" > docs/guide.md
+printf 'var text = "%s"; // the reader sees this\n' "$uk" >> src/A.cs
+g add docs/guide.md src/A.cs
+bash_input 'git commit -m "Add a guide"' | expect allow language-guard.sh "Ukrainian in quotes and in a string literal"
+printf '// %s\n' "$uk" >> src/A.cs && g add src/A.cs
+bash_input 'git commit -m "Add a guide"' | expect deny language-guard.sh "a Ukrainian C# comment"
+reset_repo
+printf 'Then the %s goes out.\n' "$uk" > docs/guide.md && g add docs/guide.md
+bash_input 'git commit -m "Add a guide"' | expect deny language-guard.sh "Ukrainian prose in docs"
+
+echo "== pr-description-guard"
+reset_repo
+bash_input 'gh pr create --title "Change A" --body "Changes A."' | expect deny pr-description-guard.sh "code without a section and no word on it"
+bash_input 'gh pr create --title "Change A" --body "No changelog: internal only."' | expect allow pr-description-guard.sh "code without a section, said so"
+bash_input 'gh pr create --title "Changed A (#12)" --body "No changelog: internal only."' | expect deny pr-description-guard.sh "a past-tense title with a number"
+bash_input 'gh api repos/o/r/pulls -f "title=[WIP] Change A" -f head=feat -f base=main' | expect deny pr-description-guard.sh "a tag in the title through the API"
+git checkout -q split
+bash_input 'gh pr create --title "Add quiet hours" --body "Adds quiet hours."' | expect deny pr-description-guard.sh "a Setup required step left out"
+bash_input "$(printf 'gh pr create --title "Add quiet hours" --body-file - <<'"'"'EOF'"'"'\nAdds quiet hours.\n\nBefore merging: set `QuietHours` and run the infra workflow.\nEOF')" |
+  expect allow pr-description-guard.sh "the step named in a heredoc body"
+bash_input 'gh pr view 3' | expect allow pr-description-guard.sh "reading a pull request"
+
+echo "== orient-guard"
+transcript="$work/transcript.jsonl"
+edit_input() { python3 -c 'import json, sys; print(json.dumps({"tool_name": "Edit", "transcript_path": sys.argv[1], "tool_input": {"file_path": sys.argv[2], "old_string": "a", "new_string": "b"}}))' "$transcript" "$1"; }
+echo '{"type":"user","message":"Contents of '"$project"'/CLAUDE.md"}' > "$transcript"
+edit_input "$project/infra/main.tf" | expect deny orient-guard.sh "a file whose folder rules were not read"
+edit_input "$project/src/PostAgent.Core/Quiet/QuietHours.cs" | expect deny orient-guard.sh "a new file under a folder with rules"
+edit_input "$project/README.md" | expect allow orient-guard.sh "a file in the root"
+edit_input "$work/elsewhere/notes.md" | expect allow orient-guard.sh "a file outside the project"
+echo '{"type":"attachment","content":"Contents of '"$project"'/infra/CLAUDE.md"}' >> "$transcript"
+edit_input "$project/infra/main.tf" | expect allow orient-guard.sh "the folder rules were read"
+
 echo
 count="$(wc -l < "$failures" | tr -d ' ')"
 if [ "$count" -eq 0 ]; then echo "PASSED"; else echo "FAILED: $count"; fi
