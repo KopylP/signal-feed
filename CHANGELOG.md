@@ -8,7 +8,7 @@ Each pull request adds one section named by a random word, `## [falcon] - 2026-1
 The structure, categories and templates are in the `write-changelog` skill (`.claude/skills/write-changelog/SKILL.md`).
 Categories, in order: Setup required, Contract changes, Added, Logic, Improved, Fixed, Security, Removed / Deprecated, Dependencies.
 
-## [condor] - 2026-12-17
+## [v2026.12.17.166-condor] - 2026-12-17
 
 ### Contract changes
 - **Storage: `chat-messages` message body** (compatible)
