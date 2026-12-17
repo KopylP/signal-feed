@@ -36,7 +36,7 @@ public sealed class ChatModelRequestTests
         var options = Microsoft.Extensions.Options.Options.Create(settings);
         var state = new ChatState(new ReportSnapshot("r1", Now, "Огляд", [], []), [], null);
 
-        var reply = await new ChatAgent(chat, new PostAgent.Tests.SettingsMenu.MenuHarness().ToolsFactory, new DefaultPrompts(), new PostAgent.Tests.SettingsMenu.MenuHarness().ReaderMemory, new ChatDraftStreams(new RecordingDrafts(), new FakeTimeProvider(Now), NullLogger<ChatDraftStream>.Instance), new FakeEffectiveOptions(settings), NullLogger<ChatAgent>.Instance).AskAsync(ChatId, state, "питання", null, CancellationToken.None);
+        var reply = await new ChatAgent(chat, new PostAgent.Tests.SettingsMenu.MenuHarness().ToolsFactory, new DefaultPrompts(), new PostAgent.Tests.SettingsMenu.MenuHarness().ReaderMemory, new ChatDraftStreams(new RecordingDrafts(), new FakeTimeProvider(Now), NullLogger<ChatDraftStream>.Instance), new FakeEffectiveOptions(settings), NullLogger<ChatAgent>.Instance).AskAsync(ChatId, state, new ChatQuestion("питання"), CancellationToken.None);
         return (handler, reply);
     }
 
@@ -67,6 +67,26 @@ public sealed class ChatModelRequestTests
         Assert.Contains("\"max_output_tokens\":1234", handler.Body);
     }
 
+    [Fact]
+    public async Task An_image_reaches_the_responses_api_as_an_input_image_of_inline_data()
+    {
+        // Inline data, never a link: a Bot API file link carries the bot token (ADR-0030).
+        var handler = new RecordingHandler();
+        var settings = Options(o =>
+        {
+            o.OpenAIApiKey = "key";
+            o.ChatStreamEnabled = false;
+        });
+        var chat = AiServices.CreateChatClient(settings, new OpenAIClientOptions { Transport = new HttpClientPipelineTransport(new HttpClient(handler)) });
+        var agent = new ChatAgent(chat, new PostAgent.Tests.SettingsMenu.MenuHarness().ToolsFactory, new DefaultPrompts(), new PostAgent.Tests.SettingsMenu.MenuHarness().ReaderMemory, new ChatDraftStreams(new RecordingDrafts(), new FakeTimeProvider(Now), NullLogger<ChatDraftStream>.Instance), new FakeEffectiveOptions(settings), NullLogger<ChatAgent>.Instance);
+        var state = new ChatState(new ReportSnapshot("r1", Now, "Огляд", [], []), [], null);
+
+        await agent.AskAsync(ChatId, state, new ChatQuestion("що тут?", Image: new ChatImage(BinaryData.FromBytes([1, 2, 3]), "image/png")), CancellationToken.None);
+
+        Assert.Contains("\"input_image\"", handler.Body);
+        Assert.Contains("data:image/png;base64,AQID", handler.Body);
+    }
+
     private const string ReasoningAndToolCall =
         """{"id":"resp_1","object":"response","created_at":1,"status":"completed","model":"gpt-6.1-terra","output":[{"type":"reasoning","id":"rs_1","summary":[],"encrypted_content":"ENC-1"},{"type":"function_call","id":"fc_1","call_id":"call_1","name":"get_post","arguments":"{\"id\":\"2026-11-25/missing\"}","status":"completed"}],"parallel_tool_calls":true,"tool_choice":"auto","tools":[]}""";
 
@@ -89,10 +109,10 @@ public sealed class ChatModelRequestTests
         var agent = new ChatAgent(chat, new PostAgent.Tests.SettingsMenu.MenuHarness().ToolsFactory, new DefaultPrompts(), new PostAgent.Tests.SettingsMenu.MenuHarness().ReaderMemory, new ChatDraftStreams(new RecordingDrafts(), new FakeTimeProvider(Now), NullLogger<ChatDraftStream>.Instance), new FakeEffectiveOptions(settings), NullLogger<ChatAgent>.Instance);
         var state = new ChatState(new ReportSnapshot("r1", Now, "Огляд", [], []), [], null);
 
-        var first = await agent.AskAsync(ChatId, state, "перше", null, CancellationToken.None);
+        var first = await agent.AskAsync(ChatId, state, new ChatQuestion("перше"), CancellationToken.None);
         var stored = ChatStateJson.Write(state.WithProcessed(1, first.Session));
         Assert.True(ChatStateJson.TryRead(stored, out var reloaded));
-        var second = await agent.AskAsync(ChatId, reloaded, "друге", null, CancellationToken.None);
+        var second = await agent.AskAsync(ChatId, reloaded, new ChatQuestion("друге"), CancellationToken.None);
 
         Assert.Equal("Перша відповідь", first.Text);
         Assert.Equal("Друга відповідь", second.Text);

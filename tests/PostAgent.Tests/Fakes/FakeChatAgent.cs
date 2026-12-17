@@ -17,13 +17,15 @@ internal sealed class FakeChatAgent(Func<ChatState, string, Task<ChatReply>> ask
 
     public long? LastChatId { get; private set; }
 
-    public DateTimeOffset? LastSentAt { get; private set; }
+    public DateTimeOffset? LastSentAt => LastQuestion?.SentAt;
 
-    public Task<ChatReply> AskAsync(long chatId, ChatState state, string userText, DateTimeOffset? sentAt, CancellationToken ct)
+    public ChatQuestion? LastQuestion { get; private set; }
+
+    public Task<ChatReply> AskAsync(long chatId, ChatState state, ChatQuestion question, CancellationToken ct)
     {
         Calls++;
         LastChatId = chatId;
-        LastSentAt = sentAt;
-        return ask(state, userText);
+        LastQuestion = question;
+        return ask(state, question.Text);
     }
 }

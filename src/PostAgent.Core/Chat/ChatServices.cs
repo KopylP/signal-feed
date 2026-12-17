@@ -19,6 +19,7 @@ public static class ChatServices
             .AddSingleton<ReaderMemory>()
             .AddChatTools()
             .AddChatDrafts()
+            .AddChatImages()
             .AddSingleton<ChatToolFactory>()
             .AddScoped<IChatAgent, ChatAgent>()
             .AddSingleton<IChatQueue, ChatQueue>()
@@ -36,6 +37,16 @@ public static class ChatServices
             .AddHttpClient<IChatDrafts, TelegramChatDrafts>()
             .RemoveAllLoggers()
             .AddStandardResilienceHandler(ConfigureDraftResilience);
+        return services;
+    }
+
+    // RemoveAllLoggers: the bot token is part of the file link and must not reach the logs. Fetching a file is a GET, safe to retry.
+    public static IServiceCollection AddChatImages(this IServiceCollection services)
+    {
+        services
+            .AddHttpClient<IChatImages, TelegramChatImages>()
+            .RemoveAllLoggers()
+            .AddStandardResilienceHandler();
         return services;
     }
 

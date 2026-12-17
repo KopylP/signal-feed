@@ -4,13 +4,13 @@ using System.Text.Json;
 namespace PostAgent.Shared.Chat;
 
 // The blob format. Reading is forgiving in two steps: an unreadable snapshot means "no state", but an unreadable
-// session or id list only drops that part, so a changed agent library never loses the digest for the day.
+// session or id list (update ids, album ids) only drops that part, so a changed agent library never loses the digest for the day.
 public static class ChatStateJson
 {
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
 
     public static string Write(ChatState state) =>
-        JsonSerializer.Serialize(new Dto(state.Report, state.ProcessedUpdateIds, state.Session), Options);
+        JsonSerializer.Serialize(new Dto(state.Report, state.ProcessedUpdateIds, state.Session, state.AlbumIds), Options);
 
     public static bool TryRead(string json, [NotNullWhen(true)] out ChatState? state)
     {
@@ -32,7 +32,10 @@ public static class ChatStateJson
                 return false;
             }
 
-            state = new ChatState(report, ReadIds(doc.RootElement), ReadSession(doc.RootElement));
+            state = new ChatState(report, ReadIds<long>(doc.RootElement, "processedUpdateIds"), ReadSession(doc.RootElement))
+            {
+                AlbumIds = ReadIds<string>(doc.RootElement, "albumIds"),
+            };
             return true;
         }
         catch (JsonException)
@@ -41,12 +44,12 @@ public static class ChatStateJson
         }
     }
 
-    private static List<long> ReadIds(JsonElement root)
+    private static List<T> ReadIds<T>(JsonElement root, string name)
     {
         try
         {
-            return root.TryGetProperty("processedUpdateIds", out var ids) && ids.ValueKind == JsonValueKind.Array
-                ? ids.Deserialize<List<long>>(Options) ?? []
+            return root.TryGetProperty(name, out var ids) && ids.ValueKind == JsonValueKind.Array
+                ? ids.Deserialize<List<T>>(Options) ?? []
                 : [];
         }
         catch (JsonException)
@@ -60,5 +63,5 @@ public static class ChatStateJson
             ? session.Clone()
             : null;
 
-    private sealed record Dto(ReportSnapshot Report, IReadOnlyList<long> ProcessedUpdateIds, JsonElement? Session);
+    private sealed record Dto(ReportSnapshot Report, IReadOnlyList<long> ProcessedUpdateIds, JsonElement? Session, IReadOnlyList<string> AlbumIds);
 }

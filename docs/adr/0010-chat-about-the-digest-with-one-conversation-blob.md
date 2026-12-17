@@ -39,3 +39,4 @@ Revisit if the agent has to serve several chats or keep history, or when durable
 - 2026-11-25: the chat no longer waits for the first digest. A conversation can start with an empty snapshot (no report id, no entries) that the first digest replaces, and `/clear` (or the agent's confirmed proposal) drops the session and keeps the snapshot.
 
 2026-11-25: partly changed by [ADR-0014](0014-serve-several-chats-with-shared-settings.md): several chats can be bound, with one conversation per chat and shared settings.
+- 2026-12-17: a question may carry one image ([ADR-0030](0030-let-the-reader-send-an-image-to-the-chat-for-one-turn.md)); the image reaches the model for one turn only and is replaced by a marker in the stored session, and the blob also keeps the ids of the albums already answered.

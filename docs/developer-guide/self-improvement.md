@@ -56,6 +56,13 @@ goes through the same steps in a follow-up commit on the same branch.
 
 Newest first. Only lessons that passed the bar and that no stronger form holds yet.
 
+### 2026-12-17: Render a diagram through an `<img>` to check it
+- **Trigger:** checking the redrawn `chat-flow.drawio.svg` and `memory.drawio.svg` (ADR-0030 change): Playwright's `page.goto` on the `.svg` file and `screenshot` timed out after 30 s.
+- **Rule:** to look at a `*.drawio.svg` after an edit, load it as `<img src="data:image/svg+xml;base64,...">` with `page.setContent` and screenshot that element; change a label in both places it is written (the `content` attribute and the rendered `<tspan>`), keeping the number of lines so the layout holds.
+- **Why:** a page that is a bare SVG document never settles for the screenshot; a drawio SVG keeps its model and its drawing separately, and no tool here regenerates one from the other.
+- **Applies to:** the Diagrams phase of `sdlc`.
+- **Promote when:** the repository gets a script that renders or checks the diagrams.
+
 ### 2026-12-09: Run the guards by hand after moving or renaming a hook
 - **Trigger:** the APM migration moved the hooks from `.claude/hooks/` to `.claude/hooks/signal-feed/`; the session kept the old paths, so every guard silently stopped running.
 - **Rule:** after a change that moves a hook or edits `.apm/hooks/guards.json`, run `/hooks` or start a new session, and until then pipe the planned command into each deployed guard before committing.

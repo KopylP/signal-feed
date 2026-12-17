@@ -107,4 +107,43 @@ public sealed class ChatStateStoreExtensionsTests
         Assert.True(ChatStateJson.TryRead(written, out var read));
         Assert.False(read.Report.HasDigest);
     }
+
+    [Fact]
+    public async Task Only_the_first_claim_of_an_album_wins_and_it_keeps_the_conversation()
+    {
+        await SeedWithSessionAsync();
+
+        Assert.True(await _store.TryClaimAlbumAsync(ChatId, "album-1", CancellationToken.None));
+        Assert.False(await _store.TryClaimAlbumAsync(ChatId, "album-1", CancellationToken.None));
+        Assert.True(await _store.TryClaimAlbumAsync(ChatId, "album-2", CancellationToken.None));
+
+        var state = _store.Current!;
+        Assert.NotNull(state.Session);
+        Assert.Equal([5L], state.ProcessedUpdateIds);
+        Assert.Equal(["album-1", "album-2"], state.AlbumIds);
+    }
+
+    [Fact]
+    public async Task An_album_claimed_by_a_parallel_update_is_not_claimed_again()
+    {
+        await SeedWithSessionAsync();
+        _store.BeforeSave = () =>
+        {
+            // Another update of the same album wins the race between the read and the save.
+            _store.BeforeSave = null;
+            var handle = _store.LoadAsync(ChatId, CancellationToken.None).GetAwaiter().GetResult()!;
+            _store.TrySaveAsync(ChatId, handle, handle.State.WithAlbum("album-1"), CancellationToken.None).GetAwaiter().GetResult();
+        };
+
+        Assert.False(await _store.TryClaimAlbumAsync(ChatId, "album-1", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task An_album_is_not_claimed_when_the_conversation_keeps_changing()
+    {
+        await SeedWithSessionAsync();
+        AnotherTurnAlwaysWinsFor(_store, ChatId);
+
+        Assert.False(await _store.TryClaimAlbumAsync(ChatId, "album-1", CancellationToken.None));
+    }
 }

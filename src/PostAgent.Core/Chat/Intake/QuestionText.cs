@@ -11,6 +11,9 @@ public static class QuestionText
 {
     public const int MaxQuoteChars = 800;
 
+    // The question of an image sent without a caption: sending a picture already says "look at this" (ADR-0030).
+    public const string ImageQuestion = "Що на цьому зображенні?";
+
     public static string From(Message message, string text)
     {
         var quoted = message.Quote?.Text;

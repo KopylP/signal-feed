@@ -15,13 +15,14 @@ public sealed class ChatProcessorTests
 {
     private readonly InMemoryChatStateStore _state = new();
     private RecordingNotifier _notifier = new();
+    private FakeChatImages _images = new();
 
     private static ReportSnapshot Report(string id = "r1") => new(id, Now, "Огляд", [], []);
 
     private static ChatRequest Request(long updateId, string text = "питання", string reportId = "r1", long chatId = TestData.ChatId) => new(updateId, text, reportId, chatId);
 
     private ChatProcessor Create(FakeChatAgent agent) =>
-        new(_state, agent, new ChatDelivery(_notifier, new FakeTimeProvider(Now), NullLogger<ChatDelivery>.Instance), new PostAgent.Tests.SettingsMenu.MenuHarness().ProposalSender, NullLogger<ChatProcessor>.Instance);
+        new(_state, agent, new ChatDelivery(_notifier, new FakeTimeProvider(Now), NullLogger<ChatDelivery>.Instance), new PostAgent.Tests.SettingsMenu.MenuHarness().ProposalSender, _images, NullLogger<ChatProcessor>.Instance);
 
     private async Task Started(string id = "r1") => await _state.StartNewAsync(TestData.ChatId, Report(id), CancellationToken.None);
 
@@ -36,6 +37,46 @@ public sealed class ChatProcessorTests
         Assert.Equal(["відповідь на питання"], _notifier.Replies);
         Assert.Equal([10L], _state.Current?.ProcessedUpdateIds);
         Assert.NotNull(_state.Current?.Session);
+    }
+
+    [Fact]
+    public async Task The_image_of_the_question_is_downloaded_and_given_to_the_agent()
+    {
+        await Started();
+        var agent = new FakeChatAgent(_ => "На фото графік");
+
+        await Create(agent).HandleAsync(Request(10) with { Image = new QuestionImage("file-1", "image/png") }, CancellationToken.None);
+
+        Assert.Equal([new QuestionImage("file-1", "image/png")], _images.Downloaded);
+        Assert.Equal("image/png", agent.LastQuestion?.Image?.MediaType);
+        Assert.Equal("file-1", agent.LastQuestion?.Image?.Data.ToString());
+        Assert.Equal(["На фото графік"], _notifier.Replies);
+    }
+
+    [Fact]
+    public async Task An_image_that_cannot_be_downloaded_is_answered_with_the_failure_message_and_not_retried()
+    {
+        await Started();
+        _images = new FakeChatImages { Fail = true };
+        var agent = new FakeChatAgent(_ => "відповідь");
+
+        await Create(agent).HandleAsync(Request(10) with { Image = new QuestionImage("file-1", "image/png") }, CancellationToken.None);
+
+        Assert.Equal(0, agent.Calls);
+        Assert.Equal([ChatTexts.Failed], _notifier.Replies);
+        Assert.Empty(_state.Current!.ProcessedUpdateIds);
+    }
+
+    [Fact]
+    public async Task A_question_without_an_image_downloads_nothing()
+    {
+        await Started();
+        var agent = new FakeChatAgent(_ => "відповідь");
+
+        await Create(agent).HandleAsync(Request(10), CancellationToken.None);
+
+        Assert.Empty(_images.Downloaded);
+        Assert.Null(agent.LastQuestion?.Image);
     }
 
     [Fact]
@@ -320,7 +361,7 @@ public sealed class ChatProcessorTests
         await Started();
         var notifier = new TimingOutNotifier();
         var agent = new FakeChatAgent(_ => "відповідь");
-        var processor = new ChatProcessor(_state, agent, new ChatDelivery(notifier, new FakeTimeProvider(Now), NullLogger<ChatDelivery>.Instance), new PostAgent.Tests.SettingsMenu.MenuHarness().ProposalSender, NullLogger<ChatProcessor>.Instance);
+        var processor = new ChatProcessor(_state, agent, new ChatDelivery(notifier, new FakeTimeProvider(Now), NullLogger<ChatDelivery>.Instance), new PostAgent.Tests.SettingsMenu.MenuHarness().ProposalSender, _images, NullLogger<ChatProcessor>.Instance);
 
         await processor.HandleAsync(Request(10), CancellationToken.None);
 

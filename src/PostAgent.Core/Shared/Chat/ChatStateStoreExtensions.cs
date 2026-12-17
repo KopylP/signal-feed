@@ -24,4 +24,25 @@ public static class ChatStateStoreExtensions
 
         return false;
     }
+
+    // Records that the chat answers this album (ADR-0030): true only for the one call that records it, so a later update of the album is skipped.
+    // False also when the conversation is gone or keeps changing: skipping a photo is better than answering an album twice.
+    public static async Task<bool> TryClaimAlbumAsync(this IChatStateStore store, long chatId, string albumId, CancellationToken ct)
+    {
+        for (var attempt = 1; attempt <= MaxAttempts; attempt++)
+        {
+            var current = await store.LoadAsync(chatId, ct);
+            if (current is null || current.State.HasAlbum(albumId))
+            {
+                return false;
+            }
+
+            if (await store.TrySaveAsync(chatId, current, current.State.WithAlbum(albumId), ct))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }
