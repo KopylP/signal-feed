@@ -19,7 +19,7 @@ public sealed class ChatProposalTests
 
     private ChatProcessor Processor(IReadOnlyList<SettingChange>? proposed) =>
         new(_state, new FakeChatAgent((_, _) => Task.FromResult(new ChatReply("Підготував план", FakeChatAgent.Session(), proposed))),
-            new ChatDelivery(_notifier, new FakeTimeProvider(Now), NullLogger<ChatDelivery>.Instance), _h.ProposalSender, NullLogger<ChatProcessor>.Instance);
+            new ChatDelivery(_notifier, new FakeTimeProvider(Now), NullLogger<ChatDelivery>.Instance), _h.ProposalSender, new FakeChatImages(), NullLogger<ChatProcessor>.Instance);
 
     private async Task Started() => await _state.StartNewAsync(TestData.ChatId, new ReportSnapshot("r1", Now, "Огляд", [], []), CancellationToken.None);
 

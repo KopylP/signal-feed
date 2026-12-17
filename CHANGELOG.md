@@ -8,6 +8,31 @@ Each pull request adds one section named by a random word, `## [falcon] - 2026-1
 The structure, categories and templates are in the `write-changelog` skill (`.claude/skills/write-changelog/SKILL.md`).
 Categories, in order: Setup required, Contract changes, Added, Logic, Improved, Fixed, Security, Removed / Deprecated, Dependencies.
 
+## [condor] - 2026-12-17
+
+### Contract changes
+- **Storage: `chat-messages` message body** (compatible)
+  - Before: `updateId`, `text`, `reportId`, `chatId`, `sentAt`
+  - After: the same, plus an optional `image` (`fileId`, `mediaType`); a message without it is read as before
+  - Affects: nothing; questions already in the queue are answered as text
+  - Migration: none
+- **Storage: `chat-state/<chat id>.json`** (compatible)
+  - Before: snapshot, handled update ids, session
+  - After: the same, plus `albumIds` (the last 10 albums answered); a conversation saved before reads as one with none
+  - Affects: nothing
+  - Migration: none
+- **Telegram messages: two new replies to a picture the chat cannot take** (compatible)
+  - Before: a photo or image file was ignored without a reply
+  - After: «Зображення завелике: надішліть до 5 МБ.» for a picture over 5 MB, «Цей формат зображення не підтримується: надішліть фото або файл JPEG, PNG чи WebP.» for another image format
+  - Affects: nothing
+  - Migration: none
+
+### Added
+- **Pictures in the chat**: the reader can send a photo, a screenshot or an image file with a question as its caption, or reply with a question to a message that has a photo, and the assistant answers about the picture ([how it works](docs/user-guide/how-it-works.md#asking-about-the-digest), ADR-0030).
+  - Enable: on by default; the chat model in `OpenAIChatModel` must accept images (a model that does not answers «Не вдалося відповісти»)
+  - Settings: none
+  - Limits: one picture per question, up to 5 MB, JPEG, PNG or WebP (a photo is always taken); a picture without a caption is asked about as «Що на цьому зображенні?»; only the first picture of an album is answered; the assistant sees a picture only in the turn it came with, later it remembers only its own answer; voice, video and stickers are still ignored; a picture costs roughly a thousand more input tokens once
+
 ## [v2026.12.09.160-horizon] - 2026-12-09
 
 ### Fixed

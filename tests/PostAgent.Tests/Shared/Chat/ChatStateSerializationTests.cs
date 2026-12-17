@@ -31,6 +31,38 @@ public sealed class ChatStateSerializationTests
     }
 
     [Fact]
+    public void The_answered_albums_survive_a_round_trip_and_an_older_blob_has_none()
+    {
+        var state = new ChatState(Report(), [10], null).WithAlbum("album-1");
+
+        Assert.True(ChatStateJson.TryRead(ChatStateJson.Write(state), out var read));
+        Assert.True(read.HasAlbum("album-1"));
+
+        var older = ChatStateJson.Write(new ChatState(Report(), [10], null)).Replace(",\"albumIds\":[]", string.Empty, StringComparison.Ordinal);
+        Assert.True(ChatStateJson.TryRead(older, out var old));
+        Assert.Empty(old.AlbumIds);
+    }
+
+    [Fact]
+    public void WithAlbum_keeps_only_the_last_10_albums()
+    {
+        var state = Enumerable.Range(1, 11).Aggregate(new ChatState(Report(), [], null), (s, i) => s.WithAlbum($"a{i}"));
+
+        Assert.Equal(10, state.AlbumIds.Count);
+        Assert.False(state.HasAlbum("a1"));
+        Assert.True(state.HasAlbum("a11"));
+    }
+
+    [Fact]
+    public void A_turn_and_a_clear_keep_the_answered_albums()
+    {
+        var state = new ChatState(Report(), [], Json("{}")).WithAlbum("album-1");
+
+        Assert.True(state.WithProcessed(5, Json("{}")).HasAlbum("album-1"));
+        Assert.True(state.WithoutSession().HasAlbum("album-1"));
+    }
+
+    [Fact]
     public void WithProcessed_appends_the_id_and_keeps_only_the_last_20()
     {
         var state = new ChatState(Report(), Enumerable.Range(1, 20).Select(i => (long)i).ToList(), null);

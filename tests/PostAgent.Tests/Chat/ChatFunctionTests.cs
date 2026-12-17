@@ -14,9 +14,10 @@ public sealed class ChatFunctionTests
     private readonly InMemoryChatStateStore _state = new();
     private readonly RecordingNotifier _notifier = new();
     private readonly FakeChatAgent _agent = new(_ => "відповідь");
+    private readonly FakeChatImages _images = new();
 
     private ChatFunction Create() =>
-        new(new ChatProcessor(_state, _agent, new ChatDelivery(_notifier, new FakeTimeProvider(Now), NullLogger<ChatDelivery>.Instance), new PostAgent.Tests.SettingsMenu.MenuHarness().ProposalSender, NullLogger<ChatProcessor>.Instance),
+        new(new ChatProcessor(_state, _agent, new ChatDelivery(_notifier, new FakeTimeProvider(Now), NullLogger<ChatDelivery>.Instance), new PostAgent.Tests.SettingsMenu.MenuHarness().ProposalSender, _images, NullLogger<ChatProcessor>.Instance),
             NullLogger<ChatFunction>.Instance);
 
     [Fact]

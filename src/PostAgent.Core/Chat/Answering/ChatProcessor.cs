@@ -11,6 +11,7 @@ public sealed class ChatProcessor(
     IChatAgent agent,
     ChatDelivery delivery,
     SettingsProposalSender proposals,
+    IChatImages images,
     ILogger<ChatProcessor> log)
 {
     // Another turn or a new digest can write while the model thinks. Retrying in this process is quick, a queue redelivery takes minutes.
@@ -18,6 +19,7 @@ public sealed class ChatProcessor(
 
     public async Task HandleAsync(ChatRequest request, CancellationToken ct)
     {
+        ChatQuestion? question = null;
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
             var current = await store.LoadAsync(request.ChatId, ct);
@@ -36,7 +38,9 @@ public sealed class ChatProcessor(
             ChatReply reply;
             try
             {
-                reply = await agent.AskAsync(request.ChatId, current.State, request.Text, request.SentAt, ct);
+                // Downloaded once: a lost save asks the model again, not Telegram.
+                question ??= await QuestionAsync(request, ct);
+                reply = await agent.AskAsync(request.ChatId, current.State, question, ct);
             }
             catch (Exception ex) when (ChatDelivery.IsFailure(ex, ct))
             {
@@ -62,4 +66,7 @@ public sealed class ChatProcessor(
 
         log.LogWarning("Chat question {UpdateId} dropped: the conversation kept changing", request.UpdateId);
     }
+
+    private async Task<ChatQuestion> QuestionAsync(ChatRequest request, CancellationToken ct) =>
+        new(request.Text, request.SentAt, request.Image is { } image ? await images.DownloadAsync(image, ct) : null);
 }

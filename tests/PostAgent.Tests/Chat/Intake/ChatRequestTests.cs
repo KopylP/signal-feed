@@ -22,6 +22,23 @@ public sealed class ChatRequestTests
         Assert.Null(ChatRequest.Parse("{\"updateId\":1,\"text\":\"q\",\"reportId\":\"r\",\"chatId\":5}")!.SentAt);
     }
 
+    [Fact]
+    public void The_image_survives_the_queue_and_may_be_absent()
+    {
+        var request = new ChatRequest(123, "що тут?", "r1", TestData.ChatId, null, new QuestionImage("file-1", "image/png"));
+
+        Assert.Equal(new QuestionImage("file-1", "image/png"), ChatRequest.Parse(request.ToMessage())!.Image);
+        Assert.Null(ChatRequest.Parse("{\"updateId\":1,\"text\":\"q\",\"reportId\":\"r\",\"chatId\":5}")!.Image);
+    }
+
+    [Theory]
+    [InlineData("""{"updateId":1,"text":"q","reportId":"r","chatId":5,"image":{"mediaType":"image/png"}}""")]
+    [InlineData("""{"updateId":1,"text":"q","reportId":"r","chatId":5,"image":{"fileId":"f"}}""")]
+    public void A_message_with_an_incomplete_image_does_not_parse(string message)
+    {
+        Assert.Null(ChatRequest.Parse(message));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("{")]

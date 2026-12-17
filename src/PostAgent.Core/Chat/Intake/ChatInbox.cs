@@ -18,8 +18,15 @@ public sealed class ChatInbox(
 
     public async Task<bool> HandleAsync(Update update, CancellationToken ct)
     {
-        // A message that starts with "/" is a bot command (pairing's /start, for one), not a question.
-        if (update.Message is not { Text: { } text } message || string.IsNullOrWhiteSpace(text) || text.TrimStart().StartsWith('/'))
+        if (update.Message is not { } message)
+        {
+            return false;
+        }
+
+        // A photo carries its words as a caption. A message that starts with "/" is a bot command (pairing's /start, for one), not a question.
+        var text = message.Text ?? message.Caption;
+        var image = ImageAttachment.Of(message);
+        if ((string.IsNullOrWhiteSpace(text) && image.Status == ImageStatus.None) || text?.TrimStart().StartsWith('/') == true)
         {
             return false;
         }
@@ -37,9 +44,24 @@ public sealed class ChatInbox(
             return true;
         }
 
+        // An album is several updates, one per image: only the first that arrives is answered (ADR-0030).
+        if (message.MediaGroupId is { } album && !await state.TryClaimAlbumAsync(message.Chat.Id, album, ct))
+        {
+            log.LogInformation("Update {UpdateId} skipped: its album is already answered", update.Id);
+            return true;
+        }
+
+        if (Refusal(image.Status) is { } refusal)
+        {
+            await notifier.SendToAsync(message.Chat.Id, refusal, ct);
+            return true;
+        }
+
+        var question = string.IsNullOrWhiteSpace(text) ? QuestionText.ImageQuestion : text.Trim().Truncate(MaxQuestionChars);
         try
         {
-            await queue.EnqueueAsync(new ChatRequest(update.Id, QuestionText.From(message, text.Trim().Truncate(MaxQuestionChars)), current.State.Report.ReportId, message.Chat.Id, SentAt(message)), ct);
+            await queue.EnqueueAsync(
+                new ChatRequest(update.Id, QuestionText.From(message, question), current.State.Report.ReportId, message.Chat.Id, SentAt(message), image.Image), ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -49,6 +71,13 @@ public sealed class ChatInbox(
 
         return true;
     }
+
+    private static string? Refusal(ImageStatus status) => status switch
+    {
+        ImageStatus.TooLarge => ChatTexts.ImageTooLarge,
+        ImageStatus.Unsupported => ChatTexts.ImageUnsupported,
+        _ => null,
+    };
 
     // Telegram dates are UTC; a missing one (default) is not sent as metadata.
     private static DateTimeOffset? SentAt(Message message) =>

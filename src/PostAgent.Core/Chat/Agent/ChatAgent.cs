@@ -23,7 +23,7 @@ public sealed class ChatAgent(
     IEffectiveOptions options,
     ILogger<ChatAgent> log) : IChatAgent
 {
-    public async Task<ChatReply> AskAsync(long chatId, ChatState state, string userText, DateTimeOffset? sentAt, CancellationToken ct)
+    public async Task<ChatReply> AskAsync(long chatId, ChatState state, ChatQuestion question, CancellationToken ct)
     {
         var settings = await options.GetAsync(ct);
         var zone = LocalTime.Zone(settings.TimeZone);
@@ -37,12 +37,12 @@ public sealed class ChatAgent(
             messages.Add(new ChatMessage(ChatRole.User, ChatContext.Build(state.Report, zone)));
         }
 
-        if (sentAt is { } sent)
+        if (question.SentAt is { } sent)
         {
             messages.Add(new ChatMessage(ChatRole.User, ChatMetadata.Of(sent, zone, settings.TimeZone)));
         }
 
-        messages.Add(new ChatMessage(ChatRole.User, userText));
+        messages.Add(ReaderMessage(question));
 
         var text = settings.ChatStreamEnabled
             ? await RunStreamingAsync(agent, messages, session, streams.Open(chatId), ct)
@@ -54,10 +54,29 @@ public sealed class ChatAgent(
             throw new InvalidOperationException("The model returned no text.");
         }
 
+        if (question.Image is not null)
+        {
+            ForgetImages(agent, session);
+        }
+
         var serialized = await agent.SerializeSessionAsync(session, cancellationToken: ct);
         var proposed = turn.Plan.Changes.ToList();
         return new ChatReply(text.Trim(), serialized.Clone(), proposed.Count > 0 ? proposed : null, turn.ClearsContext, turn.Choices,
             turn.MemoryNotices.Count > 0 ? turn.MemoryNotices.ToList() : null);
+    }
+
+    private static ChatMessage ReaderMessage(ChatQuestion question) =>
+        question.Image is { } image
+            ? new ChatMessage(ChatRole.User, [new TextContent(question.Text), new DataContent(image.Data.ToMemory(), image.MediaType)])
+            : new ChatMessage(ChatRole.User, question.Text);
+
+    // Before the session is kept, the image of this turn becomes a marker (ADR-0030).
+    private static void ForgetImages(AIAgent agent, AgentSession session)
+    {
+        if (agent.GetService<InMemoryChatHistoryProvider>() is { } history)
+        {
+            history.SetMessages(session, ImageHistory.WithoutImages(history.GetMessages(session)));
+        }
     }
 
     // The same run, read update by update: the text so far goes to the reader as a draft. The answer itself is still one message, sent by the caller.
