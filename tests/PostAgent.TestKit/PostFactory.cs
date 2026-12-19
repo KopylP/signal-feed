@@ -19,6 +19,17 @@ public static class PostFactory
     public static PostEntity Sent(string rowKey = "src_1", int score = 5, double hoursAgo = 1) =>
         Create(rowKey, hoursAgo, "src", PostStatus.Sent, score);
 
+    // A bundle of group messages (SourceType.Group): what group alerts are chosen from.
+    public static PostEntity FromGroup(string rowKey = "chat_1", int score = 9, double hoursAgo = 1, string source = "chat",
+        int messages = 1, PostStatus status = PostStatus.Scored, DateTimeOffset? alertedAt = null, string? text = null)
+    {
+        var post = Create(rowKey, hoursAgo, source, status, score, text: text);
+        post.SourceType = SourceType.Group;
+        post.MessageCount = messages;
+        post.AlertedAt = alertedAt;
+        return post;
+    }
+
     private static PostEntity Create(string rowKey, double hoursAgo, string source, PostStatus status, int? score,
         string? duplicateOf = null, string? text = null, string? url = null)
     {

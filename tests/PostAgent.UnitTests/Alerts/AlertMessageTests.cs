@@ -1,28 +1,32 @@
 using PostAgent.Alerts;
-using PostAgent.Shared.Posts;
-using static PostAgent.Tests.TestData;
+using PostAgent.TestKit;
 
-namespace PostAgent.Tests.Alerts;
+namespace PostAgent.UnitTests.Alerts;
 
 public sealed class AlertMessageTests
 {
     [Fact]
-    public void Bundle_shows_message_count_instead_of_author()
+    public void Format_WhenPostIsBundle_ShowsMessageCountInsteadOfAuthor()
     {
-        var post = Post("a", type: SourceType.Group, source: "chat", messages: 23);
+        // Arrange
+        var post = PostFactory.FromGroup("a", messages: 23);
         post.Author = "ann";
 
+        // Act
         var html = AlertMessage.Format([post]);
 
+        // Assert
         Assert.Contains("@chat · 23 повідомлень", html);
         Assert.DoesNotContain("ann", html);
     }
 
     [Fact]
-    public void Has_a_header_topic_and_link()
+    public void Format_Always_StartsWithSirenAndShowsTopicAndLink()
     {
-        var html = AlertMessage.Format([Post("a", type: SourceType.Group)]);
+        // Act
+        var html = AlertMessage.Format([PostFactory.FromGroup("a", source: "src")]);
 
+        // Assert
         Assert.StartsWith("🚨", html);
         Assert.Contains("<b>Тема</b>", html);
         Assert.Contains("<a href=\"https://t.me/src/1\">Читати</a>", html);
