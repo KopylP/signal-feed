@@ -23,7 +23,7 @@
     <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="11.0.1" />
     <PackageVersion Include="Moq" Version="4.21.0" />
     <!-- Must match the OpenAI version that Microsoft.Extensions.AI.OpenAI was built against (see its nuspec): a newer OpenAI once changed CreateResponseStreamingAsync, so
-         the chat stream failed with MissingMethodException while the non-streaming calls still worked. ChatStreamingRequestTests runs the real client over a stream. -->
+         the chat stream failed with MissingMethodException while the non-streaming calls still worked. The integration ChatAgentTests run the real client over a stream. -->
     <PackageVersion Include="OpenAI" Version="2.15.0" />
     <PackageVersion Include="OpenTelemetry" Version="1.22.0" />
     <PackageVersion Include="Telegram.Bot" Version="22.10.5.2" />
