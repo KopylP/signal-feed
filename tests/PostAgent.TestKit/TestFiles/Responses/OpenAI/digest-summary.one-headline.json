@@ -1,0 +1,8 @@
+{
+  "overview": "Головне",
+  "headlines": [{ "id": "src_1", "title": "Заголовок", "summary": "Суть", "why_it_matters": "Чому" }],
+  "for_marketplace": [{ "id": "src_2", "title": "Для нас", "note": "Нотатка" }],
+  "notable": [],
+  "recommended": [{ "id": "src_1", "why": "Варто прочитати" }],
+  "needs_verification": ["Перевірити"]
+}

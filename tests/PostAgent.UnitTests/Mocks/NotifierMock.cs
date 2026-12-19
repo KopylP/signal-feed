@@ -1,0 +1,33 @@
+using PostAgent.Shared.Notifications;
+
+namespace PostAgent.UnitTests.Mocks;
+
+public static class NotifierMock
+{
+    // The messages broadcast to every bound chat, in order.
+    public static IReadOnlyList<string> Broadcasts(this Mock<ITelegramNotifier> notifier) =>
+        notifier.Invocations
+            .Where(i => i.Method.Name == nameof(ITelegramNotifier.SendAsync))
+            .Select(i => (string)i.Arguments[0])
+            .ToList();
+
+    // The messages sent to one chat, in order.
+    public static IReadOnlyList<(long ChatId, string Html)> Replies(this Mock<ITelegramNotifier> notifier) =>
+        notifier.Invocations
+            .Where(i => i.Method.Name == nameof(ITelegramNotifier.SendToAsync))
+            .Select(i => ((long)i.Arguments[0], (string)i.Arguments[1]))
+            .ToList();
+
+    // The broadcast number "onCall" (1-based) fails; the others go through.
+    public static void SetupBroadcastFailure(this Mock<ITelegramNotifier> notifier, Exception failure, int onCall = 1)
+    {
+        var calls = 0;
+        notifier.Setup(n => n.SendAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(() => ++calls == onCall ? Task.FromException(failure) : Task.CompletedTask);
+    }
+
+    public static void RecordBroadcastsIn(this Mock<ITelegramNotifier> notifier, CallOrder order) =>
+        notifier.Setup(n => n.SendAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("send"))
+            .Returns(Task.CompletedTask);
+}
