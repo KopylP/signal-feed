@@ -25,6 +25,20 @@ public static class NotifierMock
             .Select(i => ((long)i.Arguments[0], (string)i.Arguments[1]))
             .ToList();
 
+    // The reply keyboard sent with each message to one chat, in order (null: the message had none).
+    public static IReadOnlyList<ReplyKeyboard?> ReplyKeyboards(this Mock<ITelegramNotifier> notifier) =>
+        notifier.Invocations
+            .Where(i => i.Method.Name == nameof(ITelegramNotifier.SendToAsync))
+            .Select(i => i.Arguments.Count == 4 ? (ReplyKeyboard)i.Arguments[2] : null)
+            .ToList();
+
+    // Every message to one chat fails.
+    public static void SetupReplyFailure(this Mock<ITelegramNotifier> notifier, Exception failure)
+    {
+        notifier.Setup(n => n.SendToAsync(It.IsAny<long>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ThrowsAsync(failure);
+        notifier.Setup(n => n.SendToAsync(It.IsAny<long>(), It.IsAny<string>(), It.IsAny<ReplyKeyboard>(), It.IsAny<CancellationToken>())).ThrowsAsync(failure);
+    }
+
     // The broadcast number "onCall" (1-based) fails; the others go through.
     public static void SetupBroadcastFailure(this Mock<ITelegramNotifier> notifier, Exception failure, int onCall = 1)
     {

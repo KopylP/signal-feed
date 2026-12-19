@@ -39,6 +39,21 @@ public static class ChatStateStoreMock
         store.Setup(s => s.TryStartAsync(chatId, It.IsAny<ReportSnapshot>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
     }
 
+    // Each load returns the next of "states" (the last one repeats); the first save finds the conversation changed, later saves succeed.
+    // Stands for another writer that saves between the first load and save.
+    public static void SetupChangedMeanwhile(this Mock<IChatStateStore> store, long chatId, params ChatState?[] states)
+    {
+        var loads = store.SetupSequence(s => s.LoadAsync(chatId, It.IsAny<CancellationToken>()));
+        foreach (var state in states)
+        {
+            loads = loads.ReturnsAsync(state is null ? null : ChatStateFactory.Handle(state));
+        }
+
+        store.SetupSequence(s => s.TrySaveAsync(chatId, It.IsAny<ChatStateHandle>(), It.IsAny<ChatState>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false)
+            .ReturnsAsync(true);
+    }
+
     // Every save finds the conversation changed since it was loaded.
     public static void SetupSaveConflict(this Mock<IChatStateStore> store, long chatId) =>
         store.Setup(s => s.TrySaveAsync(chatId, It.IsAny<ChatStateHandle>(), It.IsAny<ChatState>(), It.IsAny<CancellationToken>()))
