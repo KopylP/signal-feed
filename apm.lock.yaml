@@ -825,7 +825,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:939a2fa158737956d94a0ffbe57a9a3f28a0433c5a403ebe207bb2312cf51b43
+  content_hash: sha256:aebf2319bc58677c3d6e0d6ebeb2b3344cdfe6ba83b314126f2b220a41deaca7
 - kind: project-relative
   target: claude
   value: .claude/skills/ship
@@ -1422,7 +1422,7 @@ local_deployed_file_hashes:
   .claude/hooks/signal-feed/verification-stop.sh: sha256:1590f68603bf6c5cd241bb6ab29207d8a91aff7dee506f796765ee4d274a3e55
   .claude/skills/check-before-pr/SKILL.md: sha256:a08d0a08871df900b49bf479845ae3a0eba6ba7243dc72f797de9121d66c55bc
   .claude/skills/check-before-pr/scripts/check.sh: sha256:9aade972bb195ca5fbe454a754f705774f83b771b8805f947bb734e2082e83d3
-  .claude/skills/sdlc/SKILL.md: sha256:939a2fa158737956d94a0ffbe57a9a3f28a0433c5a403ebe207bb2312cf51b43
+  .claude/skills/sdlc/SKILL.md: sha256:aebf2319bc58677c3d6e0d6ebeb2b3344cdfe6ba83b314126f2b220a41deaca7
   .claude/skills/ship/SKILL.md: sha256:5e9362785e7dba1a236f49fd2c18029da0be5baed085ed2d1a530c7e576e5cfa
   .claude/skills/triage-deploy-failure/SKILL.md: sha256:64027a0f1ff9cb562a5ba49a935699367e2c2749d0a42b89c1c958deb101f982
   .claude/skills/write-adr/SKILL.md: sha256:9b5695218fe18fa1462fc7e4e682b59e8c65f7a58573bf83db9e64195a79d5ae

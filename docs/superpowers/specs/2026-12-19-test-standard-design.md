@@ -69,8 +69,9 @@ Kept as they are, in the unit project: `ArchitectureTests`, `CompositionTests` (
    - Create both new projects, add Moq, Testcontainers.Azurite and WireMock.Net to `Directory.Packages.props`.
    - Shared infrastructure: factories, `Mocks/` extensions, JSON file helper, `AzuriteFixture` + `AzuriteCollection`,
      `TelegramBotApiStub` + `TelegramApiCollection`.
-   - Production change needed for WireMock: Telegram adapters build `TelegramBotClient` with the fixed `api.telegram.org` address.
-     Register one `ITelegramBotClient` in DI and inject it, so a test can pass a client pointed at WireMock.
+   - Telegram adapters build `TelegramBotClient` with the fixed `api.telegram.org` address over their own typed `HttpClient`
+     (each with its own resilience). Decided during the build (2026-12-19): no production change and no shared `ITelegramBotClient`
+     in DI; the test gives the adapter an `HttpClient` whose handler (`RedirectToStubHandler`) sends every request to WireMock.
    - Migrate `Digest` unit tests; add integration tests for `DigestRequestQueue` (Azurite) and `TelegramNotifier` (WireMock).
      Delete the old `Digest` tests only once the new ones cover each behavior.
    - ADR (testing approach: Moq and emulators instead of hand-written fakes), `code-conventions.md` "Testing",

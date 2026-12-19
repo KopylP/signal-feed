@@ -6,7 +6,7 @@ applyTo: "**"
 # Signal Feed
 
 Telegram post-selection agent on Azure Functions (.NET 10, isolated worker): `src/PostAgent.Core` (features, contracts, adapters) and `src/PostAgent.Functions` (the host and the function entry points). Documentation map: `docs/README.md` (User Guide for operators, Developer Guide for architecture, code, CI/CD).
-Rules for each part live in the `AGENTS.md` of its folder: `infra/`, `src/PostAgent.Core/`, `src/PostAgent.Functions/`, `src/TgLogin/`, `tools/`, `tests/PostAgent.Tests/`, `prompts/`, `.github/`, `.apm/`.
+Rules for each part live in the `AGENTS.md` of its folder: `infra/`, `src/PostAgent.Core/`, `src/PostAgent.Functions/`, `src/TgLogin/`, `tools/`, `tests/PostAgent.UnitTests/`, `tests/PostAgent.IntegrationTests/`, `tests/PostAgent.Tests/` (old, being migrated), `prompts/`, `.github/`, `.apm/`.
 APM generates them (ADR-0028): edit the instruction in `.apm/instructions/`, never an `AGENTS.md` or `CLAUDE.md` (`.apm/AGENTS.md`).
 
 ## Language
