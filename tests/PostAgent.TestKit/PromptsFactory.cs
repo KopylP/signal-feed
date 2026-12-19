@@ -4,7 +4,8 @@ namespace PostAgent.TestKit;
 
 public static class PromptsFactory
 {
-    private static readonly PromptLibrary Library = new();
+    // The shipped prompts, for classes that take the library itself (OverridesChanges).
+    public static readonly PromptLibrary Library = new();
 
     // The prompts as shipped, without any edit of the owner.
     public static IPromptProvider Default()

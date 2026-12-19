@@ -11,6 +11,13 @@ public static class NotifierMock
             .Select(i => (string)i.Arguments[0])
             .ToList();
 
+    // The keyboards sent with broadcasts, in order.
+    public static IReadOnlyList<InlineKeyboard> Keyboards(this Mock<ITelegramNotifier> notifier) =>
+        notifier.Invocations
+            .Where(i => i.Method.Name == nameof(ITelegramNotifier.SendAsync) && i.Arguments.Count == 3)
+            .Select(i => (InlineKeyboard)i.Arguments[1])
+            .ToList();
+
     // The messages sent to one chat, in order.
     public static IReadOnlyList<(long ChatId, string Html)> Replies(this Mock<ITelegramNotifier> notifier) =>
         notifier.Invocations
