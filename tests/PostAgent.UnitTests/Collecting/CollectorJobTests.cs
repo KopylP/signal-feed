@@ -282,6 +282,6 @@ public sealed class CollectorJobTests
 
         // Assert
         var keyboard = Assert.Single(_notifier.Keyboards());
-        Assert.Equal(["sd:fresh"], keyboard.Rows.SelectMany(row => row).Select(button => button.Data));
+        Assert.Equal(["sd:fresh"], keyboard.ButtonData());
     }
 }

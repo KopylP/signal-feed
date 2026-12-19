@@ -60,9 +60,7 @@ public sealed class LoginProcessorTests
         await run;
     }
 
-    private IReadOnlyList<(string Html, InlineKeyboard Keyboard)> Prompts() =>
-        _panel.Invocations.Where(i => i.Method.Name == nameof(ITelegramPanel.SendAsync))
-            .Select(i => ((string)i.Arguments[1], (InlineKeyboard)i.Arguments[2])).ToList();
+    private IReadOnlyList<(string Html, InlineKeyboard Keyboard)> Prompts() => _panel.Sent().Select(m => (m.Html, m.Keyboard)).ToList();
 
     private static string? WebApp(InlineKeyboard keyboard) => Assert.Single(Assert.Single(keyboard.Rows)).WebApp?.AbsoluteUri;
 

@@ -13,6 +13,18 @@ public static class OverridesStoreMock
             .ReturnsAsync(true);
     }
 
+    // The blob exists but cannot be parsed: the editor may only replace it (reset).
+    public static void SetupUnreadable(this Mock<IOverridesStore> store)
+    {
+        store.Setup(s => s.LoadAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new OverridesHandle(SettingsOverrides.Empty, "etag-1", Unreadable: true));
+        store.Setup(s => s.TrySaveAsync(It.IsAny<OverridesHandle?>(), It.IsAny<SettingsOverrides>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+    }
+
+    public static void SetupLoadFailure(this Mock<IOverridesStore> store, Exception failure) =>
+        store.Setup(s => s.LoadAsync(It.IsAny<CancellationToken>())).ThrowsAsync(failure);
+
     public static void SetupSaveFailure(this Mock<IOverridesStore> store, Exception failure) =>
         store.Setup(s => s.TrySaveAsync(It.IsAny<OverridesHandle?>(), It.IsAny<SettingsOverrides>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(failure);
