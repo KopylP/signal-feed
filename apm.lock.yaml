@@ -375,7 +375,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:f8b4c384ed3da67a8ff66b40d39113df0425dc6c95fda5ffe29f7da43b27451f
+  content_hash: sha256:6d19d68bd38a82f45a7b54b4667e562e8a6cbd1bd395b63839e97d1afcb8e190
 - kind: project-relative
   target: claude
   value: .claude/hooks/signal-feed/forbidden-files-guard.sh
@@ -528,7 +528,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:0c7e5cfdfe59f5779d6a6aca4c8f60ac4885fac704685310a532a8b4553b7b5b
+  content_hash: sha256:83fb91b0a43a259df4a79f4249a90238c810dc8d311ab6b44afb02ea84c4ae9c
 - kind: project-relative
   target: claude
   value: .claude/hooks/signal-feed/verification-guard.sh
@@ -1399,7 +1399,7 @@ local_deployed_file_hashes:
   .claude/hooks/signal-feed/changelog-guard.sh: sha256:a2eaf61ab645da56d4335e693bb7ea25e9b182c04667f692ac8451864dadbba1
   .claude/hooks/signal-feed/commit-message-guard.sh: sha256:74bf4ed754d2086b987412415e6cabc9153acd5767b3771c005a5b0f35e8e9de
   .claude/hooks/signal-feed/deploy-order-guard.sh: sha256:ffa0bfa4720880f1e84876c2d5c5213b63cac86bcde5e418eb8acce608c36ed4
-  .claude/hooks/signal-feed/docs-sync-guard.sh: sha256:f8b4c384ed3da67a8ff66b40d39113df0425dc6c95fda5ffe29f7da43b27451f
+  .claude/hooks/signal-feed/docs-sync-guard.sh: sha256:6d19d68bd38a82f45a7b54b4667e562e8a6cbd1bd395b63839e97d1afcb8e190
   .claude/hooks/signal-feed/forbidden-files-guard.sh: sha256:18da28a028bc46cb29892054c9566176b1fca0a402fa35a1a8cfed735922a5e0
   .claude/hooks/signal-feed/format-guard.sh: sha256:282e7f062274603b943aa9fa3a292039505900373e5aa03fb1fb734411b99a95
   .claude/hooks/signal-feed/generated-files-guard.sh: sha256:b15b2e874485acc873b5bf54f31747e7d405aeeaa63904cf46d9576bdae7d6e2
@@ -1416,7 +1416,7 @@ local_deployed_file_hashes:
   .claude/hooks/signal-feed/package-version-guard.sh: sha256:e3413629aa76b458c4e5a81bab554525dce5509f54192c10ce1ecb4ffcc149c4
   .claude/hooks/signal-feed/personal-data-guard.sh: sha256:018c92e6dc8d5a8bb8d126fc194266c81d35faa9c144ddd924a38eb898e6e9e3
   .claude/hooks/signal-feed/pr-description-guard.sh: sha256:c0ea25069c2470521e45327a56df2affe3810c52a560352c60f5091f6816016a
-  .claude/hooks/signal-feed/test-guard.sh: sha256:0c7e5cfdfe59f5779d6a6aca4c8f60ac4885fac704685310a532a8b4553b7b5b
+  .claude/hooks/signal-feed/test-guard.sh: sha256:83fb91b0a43a259df4a79f4249a90238c810dc8d311ab6b44afb02ea84c4ae9c
   .claude/hooks/signal-feed/verification-guard.sh: sha256:f6f1d4bfcb3d6b648858b964dd1d8081d9685bf65c214e5e2a602105cbcdd33f
   .claude/hooks/signal-feed/verification-recorder.sh: sha256:e4d0794d41ca36c6408cbb995a5cddc76ad8e27b4e8fe3ff3b8e67f8b0cd6a69
   .claude/hooks/signal-feed/verification-stop.sh: sha256:1590f68603bf6c5cd241bb6ab29207d8a91aff7dee506f796765ee4d274a3e55

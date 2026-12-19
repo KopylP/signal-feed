@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PreToolUse (Bash): a commit that changes the agent's code changes its tests too (sdlc, Build test first:
-# "a bug fix comes with a test that fails without the fix"; tests/PostAgent.Tests/AGENTS.md).
+# "a bug fix comes with a test that fails without the fix"; tests/PostAgent.UnitTests/AGENTS.md).
 # A change no test can see (a comment, a log line, a rename the compiler checks) says why with a `No-test: <reason>` trailer.
 set -u
 . "$(dirname -- "$0")/lib/hook.sh"

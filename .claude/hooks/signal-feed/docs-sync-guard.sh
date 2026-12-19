@@ -40,7 +40,7 @@ if changes_lines '^[+-]variable "' infra/variables.tf; then
 fi
 
 if changes_lines '^\+.*\[Function\(' src/PostAgent.Functions; then
-  require "a new function: src/PostAgent.Functions/AGENTS.md" tests/PostAgent.Tests/CompositionTests.cs
+  require "a new function: src/PostAgent.Functions/AGENTS.md" tests/PostAgent.UnitTests/ServiceCollectionExtensionsTests.cs
 fi
 
 if changes_lines '^\+.*QueueTrigger\(' src/PostAgent.Functions; then
