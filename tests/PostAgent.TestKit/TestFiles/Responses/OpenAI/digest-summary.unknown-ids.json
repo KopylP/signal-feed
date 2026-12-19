@@ -1,0 +1,8 @@
+{
+  "overview": "О",
+  "headlines": [{ "id": "made_up", "title": "Т", "summary": "С", "why_it_matters": "Ч" }],
+  "for_marketplace": [],
+  "notable": [],
+  "recommended": [{ "id": "other", "why": "В" }],
+  "needs_verification": []
+}

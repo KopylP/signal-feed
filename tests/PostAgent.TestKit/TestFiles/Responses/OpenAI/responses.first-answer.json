@@ -1,0 +1,25 @@
+{
+  "id": "resp_1",
+  "object": "response",
+  "created_at": 1,
+  "status": "completed",
+  "model": "gpt-6.1-terra",
+  "output": [
+    {
+      "type": "message",
+      "id": "msg_x",
+      "status": "completed",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "Перша відповідь",
+          "annotations": []
+        }
+      ]
+    }
+  ],
+  "parallel_tool_calls": true,
+  "tool_choice": "auto",
+  "tools": []
+}

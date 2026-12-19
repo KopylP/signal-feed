@@ -141,19 +141,26 @@ Sources in parentheses: a project rule (this file is where it lives), an ADR, an
 - Read a timer schedule from an App Setting with `%Name%` (`src/PostAgent.Functions/AGENTS.md`).
 - Name a queue with a `StorageNames` constant, use `Connection = "AzureWebJobsStorage"` and add the queue to `StorageNames.TriggerQueues` (`src/PostAgent.Functions/AGENTS.md`).
 - Check the webhook's secret header in constant time before reading the body, capped at 64 KB (`src/PostAgent.Core/AGENTS.md`).
-- Add every new function to `CompositionTests` (`src/PostAgent.Functions/AGENTS.md`).
+- Add every new function to `ServiceCollectionExtensionsTests` (`src/PostAgent.Functions/AGENTS.md`).
 
 ## Testing
 
-- Use xUnit; mirror the Core folders in `tests/PostAgent.Tests` and name a file `<Type>Tests.cs` (`tests/PostAgent.Tests/AGENTS.md`).
-- Use no mocking library: hand-written fakes in `Fakes/`, named `InMemoryXxxStore` for stores, `RecordingXxx` for outputs, `ScriptedXxx` for scripted answers and `FakeXxx` otherwise (`tests/PostAgent.Tests/AGENTS.md`, seen in `tests/PostAgent.Tests/Fakes/`).
-- Take time from `FakeTimeProvider` and shared data from `TestData` (often `using static`); use `NullLogger<T>.Instance` for loggers (`tests/PostAgent.Tests/AGENTS.md`).
-- Name a test as a sentence in `Snake_case` describing the behavior; one `[Fact]` per behavior, `[Theory]` for a set of inputs (`tests/PostAgent.Tests/AGENTS.md`).
-- Test pure logic directly, jobs through `RunAsync` and functions through `Run`, with no network or Azure (`tests/PostAgent.Tests/AGENTS.md`).
+The standard of ADR-0031: unit tests in `tests/PostAgent.UnitTests` (Moq), the adapters against emulators in `tests/PostAgent.IntegrationTests`, the shared factories and test files in `tests/PostAgent.TestKit`. No hand-written fakes (`tests/PostAgent.UnitTests/AGENTS.md`).
+
+- Use xUnit v3 on Microsoft.Testing.Platform (`global.json`); mirror the Core folders and test class `X` in `XTests` (ADR-0031).
+- Name a test `Method_Condition_Result` (`RunAsync_WhenLaterMessageFails_ThrowsAndNeverMarksPostsSent`, `SummarizeAsync_Always_...`); one `[Fact]` per behavior, `[Theory]` for a set of inputs (ADR-0031).
+- Mark `// Arrange`, `// Act`, `// Assert`; Act is one call (seen in `tests/PostAgent.UnitTests/Digest/DigestJobTests.cs`).
+- Unit tests isolate the class with Moq. Test a handler (a job, an inbox, a processor) by verifying its mocks: how many times and with which arguments, `Times.Never` for what must not happen (seen in `DigestJobTests`).
+- Test logic that changes a domain object Moq cannot stand in for (`PostEntity`, settings records) by state: assert the state before in Arrange and the state after with `Assert.Equivalent` on an anonymous object of the properties the behavior is about (seen in `DigestReportTests`).
+- Check the order of calls across mocks with `CallOrder` callbacks, not `MockSequence` (a loose `MockSequence` does not fail on a wrong order); read a list of sent messages from `mock.Invocations` through a named helper (`NotifierMock.Broadcasts`) (seen in `tests/PostAgent.UnitTests/Mocks/`).
+- Build an object a test needs more than once with a factory in `tests/PostAgent.TestKit` (`PostFactory.Scored(score: 8)`, `OptionsFactory.Default(o => ...)`): named parameters, readable Ukrainian sample data. Put a repeated mock setup or check in an extension in `Mocks/` (`SetupRecentPosts`, `VerifyMarkedSent`) (ADR-0031).
+- Keep model and Bot API answers as JSON files in `tests/PostAgent.TestKit/TestFiles/Responses/`, read with `TestFiles.Read` (ADR-0031).
+- Take time from `TestClock.Now` and `FakeTimeProvider`, never `DateTime.Now`; use `NullLogger<T>.Instance` for loggers; pass `TestContext.Current.CancellationToken` (seen in `tests/PostAgent.TestKit/TestClock.cs`).
+- Integration tests run the real adapter against Azurite or a WireMock stub (Bot API, OpenAI Responses and Chat Completions APIs), share one emulator per xUnit collection (`[Collection(AzuriteCollection.Name)]`, `DisableParallelization = true`) and reset it in `InitializeAsync` (`tests/PostAgent.IntegrationTests/AGENTS.md`).
 - Write the failing test first; fix a bug with a test that fails without the fix (`sdlc` skill).
-- Do not write tests that pin constants, repeat another test or test a fake (commits 772b8aa, cf93849).
-- Run `ArchitectureTests` after moving code; add a new required setting to `ValidSettings` in `CompositionTests` (`tests/PostAgent.Tests/AGENTS.md`).
-- Keep `ChatModelRequestTests`, `ChatStreamingRequestTests`, `PromptLibraryTests` and `ModelSchemaTests` green when touching the model calls or prompts (`src/PostAgent.Core/AGENTS.md`).
+- Do not write tests that pin constants, repeat another test or test a mock (commits 772b8aa, cf93849).
+- Run `ArchitectureTests` after moving code; add a new required setting to `ValidSettings` in `ServiceCollectionExtensionsTests` (`tests/PostAgent.UnitTests/AGENTS.md`).
+- Keep the integration `ChatAgentTests` (the OpenAI stub), `PromptLibraryTests` and `ModelSchemaTests` green when touching the model calls or prompts (`src/PostAgent.Core/AGENTS.md`).
 
 ## Comments and documentation
 

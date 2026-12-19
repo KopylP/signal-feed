@@ -1,0 +1,39 @@
+{
+  "id": "resp_1",
+  "object": "response",
+  "created_at": 1,
+  "status": "completed",
+  "model": "gpt-6.1-terra",
+  "output": [
+    {
+      "type": "reasoning",
+      "id": "rs_1",
+      "summary": [],
+      "encrypted_content": "ENC-1"
+    },
+    {
+      "type": "message",
+      "id": "msg_p",
+      "status": "completed",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "Зараз гляну.",
+          "annotations": []
+        }
+      ]
+    },
+    {
+      "type": "function_call",
+      "id": "fc_1",
+      "call_id": "call_1",
+      "name": "get_post",
+      "arguments": "{\"id\":\"2026-11-25/missing\"}",
+      "status": "completed"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "tool_choice": "auto",
+  "tools": []
+}

@@ -66,7 +66,11 @@ src/PostAgent.Functions/           the host: Program.cs, host.json and the [Func
                                    RunNow/ (RunNowFunction: starts any IJob by name from the run-now queue)
 src/TgLogin/               Telegram sign-in from a terminal (first installation; later /login in the bot)
 tools/                     run-now.cs, a file-based app (`dotnet run tools/run-now.cs`) that starts a job through the queue
-tests/PostAgent.Tests/     xUnit, same folders; Fakes/ holds the fake dependencies for function tests
+tests/PostAgent.UnitTests/         unit tests (Moq), same folders as Core; Mocks/ holds the shared mock setups and checks (ADR-0031);
+                                   ArchitectureTests and ServiceCollectionExtensionsTests (the whole container) at its root
+tests/PostAgent.IntegrationTests/  the adapters against emulators: Azurite/ (AzuriteFixture), TelegramApi/ (TelegramBotApiStub) and OpenAIApi/ (OpenAIApiStub: Responses and Chat Completions), on WireMock
+tests/PostAgent.TestKit/           shared by both: the factories (PostFactory, OptionsFactory, ...), TestClock and TestFiles/ (JSON answers)
+global.json                        runs the tests on Microsoft.Testing.Platform (xUnit v3)
 Directory.Packages.props   versions of all NuGet packages in one place
 infra/                     Terraform, workload layer: storage, keyvault, function, monitoring, roles, budget
                            (main.tf: names and the resource group it reads; platform.tf: the platform's outputs; variables, outputs, providers)

@@ -9,11 +9,14 @@ namespace PostAgent.Shared.Infrastructure;
 
 public static class StorageServices
 {
+    // The Functions queue trigger reads Base64 messages, so every client that writes to a queue uses these options.
+    public static QueueClientOptions QueueOptions() => new() { MessageEncoding = QueueMessageEncoding.Base64 };
+
     public static IServiceCollection AddStorage(this IServiceCollection services, IConfiguration config)
     {
         var connectionString = config["AzureWebJobsStorage"];
         var account = config["AzureWebJobsStorage:accountName"];
-        var queueOptions = new QueueClientOptions { MessageEncoding = QueueMessageEncoding.Base64 };
+        var queueOptions = QueueOptions();
 
         if (IsLocal(config))
         {

@@ -7,6 +7,7 @@
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - [Azure Functions Core Tools v4](https://learn.microsoft.com/azure/azure-functions/functions-run-local)
 - [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) (`npm i -g azurite`), a local emulator of Azure Storage
+- Docker for the integration tests (or a running Azurite, see below)
 - Terraform (version in `.terraform-version`) only if you touch `infra/`
 - [APM](https://github.com/microsoft/apm) (the version in `apm.lock.yaml`: `pip install apm-cli==<version>`) only if you change skills, hooks or folder rules
 
@@ -49,13 +50,22 @@ Run these before you push. They are the same checks the pipeline runs, and warni
 
 ```bash
 dotnet restore && dotnet build -c Release --no-restore
-dotnet test -c Release
+dotnet test -c Release                                    # all projects; one: dotnet test --project tests/PostAgent.UnitTests
 dotnet format --verify-no-changes --no-restore            # drop --verify-no-changes to fix
 terraform -chdir=infra fmt -check -recursive && terraform -chdir=infra validate && terraform -chdir=infra/platform validate   # after init -backend=false in both
 python3 -m unittest discover -s .github/scripts                         # the changelog and release script
 ```
 
-Storage code (`PostRepository`, `BlobLoginAttemptStore`) is not covered by `dotnet test`. Check it by hand against Azurite after changing it.
+`tests/PostAgent.IntegrationTests` runs the adapters against Azurite and WireMock stubs of the Bot API and OpenAI. It starts Azurite in Docker
+(Testcontainers) by itself. Without Docker, start Azurite and point the tests at it; they delete every container, queue and table in it,
+so they refuse a connection string whose endpoints are not on this machine:
+
+```bash
+npx azurite --silent --inMemoryPersistence --skipApiVersionCheck --disableTelemetry &
+AZURITE_CONNECTION_STRING=UseDevelopmentStorage=true dotnet test -c Release
+```
+
+The Telegram user client (`TelegramSourceReader`, `WTelegramUserLogin`, MTProto) has no emulator: check a change to it by hand against Telegram.
 Locally `SessionKeyId` stays empty, so the session in Azurite is not encrypted (`UnencryptedLocalCipher`); set it to a real key id to test encryption (your `az login` needs the key role).
 The tests of the `/login` Mini App run its JavaScript (the SRP proof of the 2FA password) under Node.js, so `node` must be on the PATH.
 

@@ -24,7 +24,7 @@ installed), and ask the owner only when phase 2 says so, however strongly a skil
 | 2 | **Clarify** | If something that matters is unclear (who is it for, what must stay the same), ask the owner before building. A small, fully specified change needs no questions | `brainstorming` |
 | 3 | **Decide** | A hard-to-reverse choice (hosting, storage model, identity, pipeline shape, testing approach) gets an ADR before the code | `write-adr` |
 | 4 | **Plan** | A change with several steps gets a short written plan; a one-file fix does not | `writing-plans` |
-| 5 | **Build, test first** | Write the failing test, then the code. A bug fix comes with a test that fails without the fix | `tests/PostAgent.Tests/AGENTS.md`, `test-driven-development` |
+| 5 | **Build, test first** | Write the failing test, then the code. A bug fix comes with a test that fails without the fix | `tests/PostAgent.UnitTests/AGENTS.md`, `tests/PostAgent.IntegrationTests/AGENTS.md`, `test-driven-development` |
 | 6 | **Verify** | Build, tests, format, and Terraform checks when `infra/` changed. Report what passed and what could not run | Commands in the root `AGENTS.md`, `verification-before-completion` |
 | 7 | **Document** | **All documentation must be current after the change**, not only the guide you first thought of: go through the checklist in "Documentation is part of done" | below, root `AGENTS.md` (Keep the docs current) |
 | 8 | **Diagrams** | Open every `*.drawio.svg` the change could touch and redraw each one whose flow, store, queue, command or component changed. The pull request is not opened with a stale diagram | "Documentation is part of done", point 4 |

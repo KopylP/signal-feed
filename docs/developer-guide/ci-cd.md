@@ -20,6 +20,8 @@ Workflow: [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml). 
 Pushes that only change `docs/**`, `README.md`, `CHANGELOG.md`, `AGENTS.md` and `CLAUDE.md` files, the agent configuration (`.apm/**`, `.claude/**`, `.githooks/**`, `apm.yml`, `apm.lock.yaml`) or `infra/**` do not run it (the `prompts/*.md` files do, because they ship with the build).
 Formatting follows [`.editorconfig`](../../.editorconfig). The build job of `deploy.yml` runs `dotnet format` first: on a pull request from this repository it (and `terraform fmt`) commits any fix to the PR branch as `github-actions[bot]` and builds the fixed code; on `main`, forks and Dependabot it only verifies. Run `dotnet format` locally to fix it before you push.
 
+`dotnet test` runs every test project on Microsoft.Testing.Platform (`global.json`). The integration tests start Azurite in Docker through Testcontainers, which the `ubuntu-latest` runner has; they do not reach Azure or Telegram ([ADR-0031](../adr/0031-test-with-moq-and-emulators.md)).
+
 The same build job runs `terraform validate` on `infra/` (no backend, no Azure sign-in), so a broken Terraform change blocks the deploy too. Dependabot opens weekly grouped updates for NuGet, GitHub Actions and Terraform.
 
 ### Azure sign-in

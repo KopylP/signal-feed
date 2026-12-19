@@ -1,0 +1,3 @@
+{"posts":[
+  {"id":"src_1","score":9,"topic":"AI","reason":"Нові цифри","duplicate_of":null},
+  {"id":"src_2","score":3,"topic":"AI","reason":"Те саме","duplicate_of":"src_1"}]}

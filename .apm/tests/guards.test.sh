@@ -279,6 +279,11 @@ bash_input 'git commit -m "Record a decision"' | expect deny docs-sync-guard.sh 
 reset_repo
 mkdir -p src/PostAgent.Core/QuietHours && echo "class Q {}" > src/PostAgent.Core/QuietHours/Q.cs && g add src/PostAgent.Core/QuietHours/Q.cs
 bash_input 'git commit -m "Add quiet hours"' | expect deny docs-sync-guard.sh "a new feature folder without the folder tree"
+reset_repo
+mkdir -p src/PostAgent.Functions && printf '[Function("Stats")]\n' > src/PostAgent.Functions/StatsFunction.cs && g add src/PostAgent.Functions/StatsFunction.cs
+bash_input 'git commit -m "Add the stats function" -m "No-test: fixture"' | expect deny docs-sync-guard.sh "a new function without the container test"
+mkdir -p tests/PostAgent.UnitTests && echo "// StatsFunction" > tests/PostAgent.UnitTests/ServiceCollectionExtensionsTests.cs && g add tests/PostAgent.UnitTests/ServiceCollectionExtensionsTests.cs
+bash_input 'git commit -m "Add the stats function"' | expect allow docs-sync-guard.sh "a new function with the container test"
 
 echo "== personal-data-guard"
 reset_repo

@@ -5,6 +5,8 @@
     <Project Path="src/TgLogin/TgLogin.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/PostAgent.Tests/PostAgent.Tests.csproj" />
+    <Project Path="tests/PostAgent.TestKit/PostAgent.TestKit.csproj" />
+    <Project Path="tests/PostAgent.IntegrationTests/PostAgent.IntegrationTests.csproj" />
+    <Project Path="tests/PostAgent.UnitTests/PostAgent.UnitTests.csproj" />
   </Folder>
 </Solution>

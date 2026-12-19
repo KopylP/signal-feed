@@ -1,5 +1,5 @@
-using Microsoft.ApplicationInsights.Extensibility;
 using Microsoft.Extensions.Http.Resilience;
+using OpenTelemetry.Trace;
 using PostAgent.Shared.Notifications.Infrastructure;
 
 namespace PostAgent.Shared.Notifications;
@@ -8,7 +8,7 @@ public static class NotificationsServices
 {
     public static IServiceCollection AddNotifications(this IServiceCollection services)
     {
-        services.AddSingleton<ITelemetryInitializer, TelegramTokenRedactor>();
+        services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor<TelegramTokenRedactor>());
         services.AddSingleton<IChatBindingStore, ChatBindingStore>();
         services.AddSingleton<ChatResolver>();
 

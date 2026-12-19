@@ -27,7 +27,7 @@ goes through the same steps in a follow-up commit on the same branch.
    Effort, diff size or "it was hard" do not count. If the answer is no, record nothing and say so in the summary ("Improve: nothing to record, because ...").
 3. **Choose the cheapest form that stops the repeat.** Take the first that holds:
    1. **A guard** in `.apm/hooks/` with its cases in `.apm/tests/guards.test.sh`: a command or an edit that breaks a written rule.
-   2. **A test or an analyzer rule** (`tests/PostAgent.Tests`, `ArchitectureTests`, `.editorconfig`): the defect can be detected in code.
+   2. **A test or an analyzer rule** (`tests/PostAgent.UnitTests`, `tests/PostAgent.IntegrationTests`, `ArchitectureTests`, `.editorconfig`): the defect can be detected in code.
    3. **A convention or a folder rule**: [`code-conventions.md`](code-conventions.md) for how code is written, the folder's instruction in `.apm/instructions/` for a rule of one part.
    4. **A skill step** in `.apm/skills/`: a step of a workflow was missing or in the wrong order.
    5. **A lesson** on this page: reasoning none of the above can carry (why an approach failed, a fact about a tool, a trap that leaves no trace in the code).
