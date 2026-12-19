@@ -33,3 +33,4 @@ Tests run on xUnit v3 through Microsoft.Testing.Platform (`global.json`), and fo
 ## Updates
 
 <!-- Append dated notes only (YYYY-MM-DD: note). Never rewrite the sections above after acceptance. -->
+2026-12-19: The migration is done: every test of `tests/PostAgent.Tests` moved to `tests/PostAgent.UnitTests` or `tests/PostAgent.IntegrationTests` and the old project, `Fakes/` and `TestData` are deleted. The OpenAI WireMock stub exists (`OpenAIApiStub`, Responses and Chat Completions APIs); only the Telegram user client (MTProto) has no integration test.

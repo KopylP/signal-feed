@@ -56,7 +56,7 @@ terraform -chdir=infra fmt -check -recursive && terraform -chdir=infra validate 
 python3 -m unittest discover -s .github/scripts                         # the changelog and release script
 ```
 
-`tests/PostAgent.IntegrationTests` runs the adapters against Azurite and a WireMock stub of the Bot API. It starts Azurite in Docker
+`tests/PostAgent.IntegrationTests` runs the adapters against Azurite and WireMock stubs of the Bot API and OpenAI. It starts Azurite in Docker
 (Testcontainers) by itself. Without Docker, start Azurite and point the tests at it; they delete every container, queue and table in it,
 so they refuse a connection string whose endpoints are not on this machine:
 
@@ -65,7 +65,7 @@ npx azurite --silent --inMemoryPersistence --skipApiVersionCheck --disableTeleme
 AZURITE_CONNECTION_STRING=UseDevelopmentStorage=true dotnet test -c Release
 ```
 
-Adapters that no integration test covers yet (`PostRepository`, `BlobLoginAttemptStore`, ...) still need a check by hand against Azurite after a change.
+The Telegram user client (`TelegramSourceReader`, `WTelegramUserLogin`, MTProto) has no emulator: check a change to it by hand against Telegram.
 Locally `SessionKeyId` stays empty, so the session in Azurite is not encrypted (`UnencryptedLocalCipher`); set it to a real key id to test encryption (your `az login` needs the key role).
 The tests of the `/login` Mini App run its JavaScript (the SRP proof of the 2FA password) under Node.js, so `node` must be on the PATH.
 
