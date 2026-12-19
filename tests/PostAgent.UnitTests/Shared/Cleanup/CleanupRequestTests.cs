@@ -1,16 +1,19 @@
 using PostAgent.Shared.Cleanup;
 
-namespace PostAgent.Tests.Cleanup;
+namespace PostAgent.UnitTests.Shared.Cleanup;
 
 public sealed class CleanupRequestTests
 {
     [Fact]
-    public void A_request_survives_the_queue_round_trip()
+    public void Parse_OfToMessage_ReturnsSameRequestAndDay()
     {
+        // Arrange
         var request = CleanupRequest.For(new DateOnly(2026, 11, 23));
 
+        // Act
         var parsed = CleanupRequest.Parse(request.ToMessage());
 
+        // Assert
         Assert.Equal(request, parsed);
         Assert.Equal(new DateOnly(2026, 11, 23), parsed?.Day);
     }
@@ -21,6 +24,12 @@ public sealed class CleanupRequestTests
     [InlineData("{}")]
     [InlineData("{\"summarizedThrough\":\"yesterday\"}")]
     [InlineData("{\"summarizedThrough\":null}")]
-    public void A_message_that_is_not_a_complete_request_is_not_parsed(string message) =>
-        Assert.Null(CleanupRequest.Parse(message));
+    public void Parse_WhenMessageIsNotCompleteRequest_ReturnsNull(string message)
+    {
+        // Act
+        var parsed = CleanupRequest.Parse(message);
+
+        // Assert
+        Assert.Null(parsed);
+    }
 }
