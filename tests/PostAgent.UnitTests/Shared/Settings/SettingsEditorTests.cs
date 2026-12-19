@@ -241,6 +241,25 @@ public sealed class SettingsEditorTests
     }
 
     [Fact]
+    public async Task ResetAllAsync_WhenPromptsAreEditedAndProposalsWait_RemovesBoth()
+    {
+        // Arrange
+        _store.SetupStored(SettingsOverrides.Empty with
+        {
+            PromptTexts = new Dictionary<string, string> { ["chat"] = "Own." },
+            Proposals = [new SettingsProposal("7", [new SettingChange(SettingChangeKind.Set, "DigestSize", "8")], TestClock.Now + SettingsProposal.Lifetime)],
+        });
+
+        // Act
+        await Editor().ResetAllAsync(Ct);
+
+        // Assert
+        var saved = Assert.Single(_store.Saved());
+        Assert.Null(saved.PromptTexts);
+        Assert.Null(saved.Proposals);
+    }
+
+    [Fact]
     public async Task ResetAllAsync_WhenBlobIsUnreadable_ReplacesIt()
     {
         // Arrange
