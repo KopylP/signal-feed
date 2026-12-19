@@ -9,8 +9,8 @@ public static class PostFactory
         string? duplicateOf = null, string? text = null, string? url = null) =>
         Create(rowKey, hoursAgo, source, PostStatus.Scored, score, duplicateOf, text, url);
 
-    public static PostEntity Unscored(string rowKey = "src_1", double hoursAgo = 1, string source = "src") =>
-        Create(rowKey, hoursAgo, source, PostStatus.New, score: null);
+    public static PostEntity Unscored(string rowKey = "src_1", double hoursAgo = 1, string source = "src", string? text = null) =>
+        Create(rowKey, hoursAgo, source, PostStatus.New, score: null, text: text);
 
     // A near-duplicate the deduplication stage passed on: Scored with no score of its own (ADR-0023).
     public static PostEntity Duplicate(string rowKey, string of, int? score = null, double hoursAgo = 1) =>
