@@ -57,7 +57,8 @@ python3 -m unittest discover -s .github/scripts                         # the ch
 ```
 
 `tests/PostAgent.IntegrationTests` runs the adapters against Azurite and a WireMock stub of the Bot API. It starts Azurite in Docker
-(Testcontainers) by itself. Without Docker, start Azurite and point the tests at it; they delete every container, queue and table in it:
+(Testcontainers) by itself. Without Docker, start Azurite and point the tests at it; they delete every container, queue and table in it,
+so they refuse a connection string whose endpoints are not on this machine:
 
 ```bash
 npx azurite --silent --inMemoryPersistence --skipApiVersionCheck --disableTelemetry &

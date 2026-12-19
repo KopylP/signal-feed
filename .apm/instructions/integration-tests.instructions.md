@@ -6,7 +6,7 @@ applyTo: "tests/PostAgent.IntegrationTests/**"
 # tests/PostAgent.IntegrationTests
 
 The real adapters (`Infrastructure/` classes) against emulators: Azurite for Blob, Queue and Table storage, a WireMock stub for the Telegram Bot API (ADR-0031). Never real Azure, Telegram or OpenAI.
-Run: `dotnet test --project tests/PostAgent.IntegrationTests`. Azurite starts in Docker (Testcontainers), or set `AZURITE_CONNECTION_STRING` to a running one (`docs/developer-guide/local-development.md`).
+Run: `dotnet test --project tests/PostAgent.IntegrationTests`. Azurite starts in Docker (Testcontainers), or set `AZURITE_CONNECTION_STRING` to a running one on this machine (`AzuriteFixture.EnsureLocal` refuses any other: the reset wipes the account).
 
 ## Rules
 

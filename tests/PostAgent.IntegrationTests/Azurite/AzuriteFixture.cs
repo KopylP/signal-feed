@@ -21,7 +21,7 @@ public sealed class AzuriteFixture : IAsyncLifetime
     {
         if (Environment.GetEnvironmentVariable(ConnectionStringVariable) is { Length: > 0 } connectionString)
         {
-            ConnectionString = connectionString;
+            ConnectionString = EnsureLocal(connectionString);
             return;
         }
 
@@ -37,6 +37,23 @@ public sealed class AzuriteFixture : IAsyncLifetime
         {
             await _container.DisposeAsync();
         }
+    }
+
+    // ResetAsync deletes everything in the account, so a connection string from the environment must point at this
+    // machine: a real storage account there by mistake would be wiped.
+    public static string EnsureLocal(string connectionString)
+    {
+        Uri[] endpoints =
+        [
+            new BlobServiceClient(connectionString).Uri,
+            new QueueServiceClient(connectionString).Uri,
+            new TableServiceClient(connectionString).Uri,
+        ];
+
+        return endpoints.All(endpoint => endpoint.IsLoopback)
+            ? connectionString
+            : throw new InvalidOperationException(
+                $"{ConnectionStringVariable} must point at an Azurite on this machine: the tests delete every container, queue and table in it.");
     }
 
     public BlobServiceClient CreateBlobServiceClient() => new(ConnectionString);
