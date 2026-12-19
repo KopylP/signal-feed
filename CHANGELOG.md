@@ -8,7 +8,7 @@ Each pull request adds one section named by a random word, `## [falcon] - 2026-1
 The structure, categories and templates are in the `write-changelog` skill (`.claude/skills/write-changelog/SKILL.md`).
 Categories, in order: Setup required, Contract changes, Added, Logic, Improved, Fixed, Security, Removed / Deprecated, Dependencies.
 
-## [moss] - 2026-12-19
+## [v2026.12.19.168-moss] - 2026-12-19
 
 ### Improved
 - Telemetry goes to Application Insights through OpenTelemetry (Application Insights 3): the host and the functions write one trace per run, so the logs and calls of a function sit under its request ([ADR-0032](docs/adr/0032-send-telemetry-through-opentelemetry-with-application-insights-3.md)).
