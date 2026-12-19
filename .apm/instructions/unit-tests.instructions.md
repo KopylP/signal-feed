@@ -19,6 +19,7 @@ Run: `dotnet test --project tests/PostAgent.UnitTests`. The full standard with e
 - A repeated mock setup or check is an extension in `Mocks/` (`PostRepositoryMock.SetupRecentPosts`, `NotifierMock.Broadcasts`).
 - Model answers are JSON files in `tests/PostAgent.TestKit/TestFiles/Responses/`, read with `TestFiles.Read`.
 - Time: `TestClock.Now` and `FakeTimeProvider`, never `DateTime.Now`. Loggers: `NullLogger<T>.Instance`. Tokens: `TestContext.Current.CancellationToken`.
+- `Login/LoginSrpTests` and `Login/LoginPageTests` run the Mini App's JavaScript under Node.js (on every GitHub runner); they fail without `node` on the PATH.
 - No network, Docker or Azure here: an adapter's real behavior is tested in `tests/PostAgent.IntegrationTests`.
 - Fix a bug together with a test that fails without the fix.
 - Every class is sealed, static or abstract (`TestConventionsTests`).

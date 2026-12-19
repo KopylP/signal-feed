@@ -1,14 +1,16 @@
 using PostAgent.Login;
 
-namespace PostAgent.Tests.Login;
+namespace PostAgent.UnitTests.Login;
 
 public sealed class LoginPageUrlTests
 {
     [Fact]
-    public void Points_at_the_page_of_the_function_app_over_https()
+    public void Build_WithPlainHost_PointsAtFunctionAppPageOverHttps()
     {
+        // Act
         var url = LoginPageUrl.Build("func-signal.azurewebsites.net", "a-b_c", LoginPageUrl.CodeStage);
 
+        // Assert
         Assert.Equal("https://func-signal.azurewebsites.net/api/telegram/login?a=a-b_c&s=code", url?.AbsoluteUri);
     }
 
@@ -16,8 +18,12 @@ public sealed class LoginPageUrlTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("evil.example/path")]
-    public void Has_no_url_without_a_plain_host(string? host)
+    public void Build_WithoutPlainHost_ReturnsNull(string? host)
     {
-        Assert.Null(LoginPageUrl.Build(host, "id", LoginPageUrl.PhoneStage));
+        // Act
+        var url = LoginPageUrl.Build(host, "id", LoginPageUrl.PhoneStage);
+
+        // Assert
+        Assert.Null(url);
     }
 }

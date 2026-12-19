@@ -1,14 +1,19 @@
 using PostAgent.Login;
+using PostAgent.Shared.Notifications;
 
-namespace PostAgent.Tests.Login;
+namespace PostAgent.UnitTests.Login;
 
 public sealed class LoginButtonsTests
 {
+    private static string? WebApp(InlineKeyboard keyboard) => Assert.Single(Assert.Single(keyboard.Rows)).WebApp?.AbsoluteUri;
+
     [Fact]
-    public void Each_stage_opens_the_form_for_its_own_field()
+    public void Build_WithValidHost_OpensFormForEachStagesOwnField()
     {
+        // Act
         var buttons = LoginButtons.Build("agent.example.net", "attempt-1");
 
+        // Assert
         Assert.NotNull(buttons);
         Assert.EndsWith("s=phone", WebApp(buttons.Phone), StringComparison.Ordinal);
         Assert.EndsWith("s=code", WebApp(buttons.Code), StringComparison.Ordinal);
@@ -19,11 +24,12 @@ public sealed class LoginButtonsTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("host/path")]
-    public void There_are_no_buttons_without_a_valid_host(string? host)
+    public void Build_WithoutValidHost_ReturnsNull(string? host)
     {
-        Assert.Null(LoginButtons.Build(host, "attempt-1"));
-    }
+        // Act
+        var buttons = LoginButtons.Build(host, "attempt-1");
 
-    private static string? WebApp(PostAgent.Shared.Notifications.InlineKeyboard keyboard) =>
-        Assert.Single(Assert.Single(keyboard.Rows)).WebApp?.AbsoluteUri;
+        // Assert
+        Assert.Null(buttons);
+    }
 }

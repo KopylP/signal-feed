@@ -6,7 +6,7 @@ using System.Text.Json;
 using PostAgent.Login;
 using TL;
 
-namespace PostAgent.Tests.Login;
+namespace PostAgent.UnitTests.Login;
 
 // The 2FA proof is computed by the Mini App, in JavaScript, on the owner's phone. These tests play Telegram's side of SRP:
 // the verifier is first checked against WTelegram's own client implementation, then used on the page's script run under Node.
@@ -21,9 +21,11 @@ public sealed class LoginSrpTests
 
     private const string Password = "Пароль 2FA 𝄞 with spaces";
 
+    // The test's own verifier is trusted only because it agrees with WTelegram's client.
     [Fact]
-    public async Task The_verifier_accepts_the_proof_that_wtelegram_computes()
+    public async Task Verify_ForProofWTelegramComputes_AcceptsItAndRejectsAnother()
     {
+        // Arrange
         var server = Server.Create(Password);
         var account = new Account_Password
         {
@@ -38,31 +40,39 @@ public sealed class LoginSrpTests
             srp_id = 1,
         };
 
+        // Act
         var proof = await WTelegram.Client.InputCheckPassword(account, Password);
 
+        // Assert
         Assert.True(server.Verify(proof.A, proof.M1));
         Assert.False(server.Verify(proof.A, SHA256.HashData(proof.M1)));
     }
 
     [Fact]
-    public async Task The_page_script_proves_the_right_password()
+    public async Task Script_WithRightPassword_ComputesProofTelegramAccepts()
     {
+        // Arrange
         var server = Server.Create(Password);
 
+        // Act
         var (a, m1) = await RunPageScriptAsync(server, Password);
 
+        // Assert
         Assert.Equal(PasswordProof.ALength, a.Length);
         Assert.Equal(PasswordProof.M1Length, m1.Length);
         Assert.True(server.Verify(a, m1));
     }
 
     [Fact]
-    public async Task The_page_script_cannot_prove_a_wrong_password()
+    public async Task Script_WithWrongPassword_ComputesProofTelegramRejects()
     {
+        // Arrange
         var server = Server.Create(Password);
 
+        // Act
         var (a, m1) = await RunPageScriptAsync(server, Password + "!");
 
+        // Assert
         Assert.False(server.Verify(a, m1));
     }
 

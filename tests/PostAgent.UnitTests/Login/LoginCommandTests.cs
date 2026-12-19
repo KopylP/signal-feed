@@ -1,6 +1,6 @@
 using PostAgent.Login;
 
-namespace PostAgent.Tests.Login;
+namespace PostAgent.UnitTests.Login;
 
 public sealed class LoginCommandTests
 {
@@ -12,8 +12,12 @@ public sealed class LoginCommandTests
     [InlineData("/loginx", false)]
     [InlineData("login", false)]
     [InlineData(null, false)]
-    public void Recognizes_the_bare_command(string? text, bool expected)
+    public void Is_ForMessageText_RecognizesOnlyBareCommand(string? text, bool expected)
     {
-        Assert.Equal(expected, LoginCommand.Is(text));
+        // Act
+        var isLogin = LoginCommand.Is(text);
+
+        // Assert
+        Assert.Equal(expected, isLogin);
     }
 }

@@ -2,10 +2,10 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace PostAgent.Tests.Login;
+namespace PostAgent.TestKit.Login;
 
 // Builds initData the way Telegram does, so the tests check our validation against the documented algorithm, not against itself.
-internal static class InitDataSigner
+public static class InitDataSigner
 {
     public const string BotToken = "123456:ABC-DEF";
 

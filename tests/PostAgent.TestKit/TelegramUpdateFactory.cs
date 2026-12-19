@@ -23,6 +23,14 @@ public static class TelegramUpdateFactory
         return new Update { Id = updateId, Message = message };
     }
 
+    // A press of an inline button with this callback data, under message "messageId".
+    public static Update Callback(string data, int updateId = 1, long chatId = TestChats.Owner, ChatType type = ChatType.Private, int messageId = 7) =>
+        new()
+        {
+            Id = updateId,
+            CallbackQuery = new CallbackQuery { Id = $"cb{updateId}", Data = data, Message = new Message { Id = messageId, Chat = new TelegramChat { Id = chatId, Type = type } } },
+        };
+
     private static Message Message(string? text, long chatId, ChatType type) =>
         new() { Chat = new TelegramChat { Id = chatId, Type = type }, Text = text, Date = SentAt.UtcDateTime };
 }
