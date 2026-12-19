@@ -19,6 +19,10 @@ public sealed class TelegramBotApiStub : IDisposable
 
     public StubbedMethod GetFile => new(_server, "getFile");
 
+    public StubbedMethod EditMessageText => new(_server, "editMessageText");
+
+    public StubbedMethod AnswerCallbackQuery => new(_server, "answerCallbackQuery");
+
     // A file the Bot API serves for download, at the file_path a getFile answer gave.
     public void ServesFile(string filePath, byte[] content) =>
         _server.Given(Request.Create().WithPath(new WildcardMatcher($"/file/bot*/{filePath}")).UsingGet())
@@ -28,7 +32,10 @@ public sealed class TelegramBotApiStub : IDisposable
     public IReadOnlyList<string> Downloads() =>
         _server.LogEntries.Select(e => e.RequestMessage?.Path ?? string.Empty).Where(p => p.StartsWith("/file/", StringComparison.Ordinal)).ToList();
 
-    public HttpClient CreateHttpClient() => new(new RedirectToStubHandler(new Uri(_server.Urls[0])));
+    public HttpClient CreateHttpClient() => new(CreateHandler());
+
+    // The primary handler for a client the host builds (IHttpClientFactory), so its resilience pipeline runs as in production.
+    public HttpMessageHandler CreateHandler() => new RedirectToStubHandler(new Uri(_server.Urls[0]));
 
     // Clears the answers and the recorded requests of the previous test.
     public void Reset() => _server.Reset();
