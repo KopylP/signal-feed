@@ -1,45 +1,58 @@
 using Microsoft.Extensions.AI;
 using PostAgent.Chat.Agent.Tools;
-using PostAgent.Tests.SettingsMenu;
+using PostAgent.TestKit.Chat;
 
-namespace PostAgent.Tests.Chat.Agent.Tools;
+namespace PostAgent.UnitTests.Chat.Agent.Tools;
 
-public sealed class ChatToolRegistrationTests
+public sealed class ChatToolFactoryTests
 {
-    private static IReadOnlyList<AIFunction> Functions() => new MenuHarness().Tools([], TestData.ChatId);
+    private static IReadOnlyList<AIFunction> Functions() => new ChatToolServices().Turn().Tools;
 
     [Fact]
-    public void Every_tool_class_in_the_assembly_is_a_tool_of_the_agent()
+    public void Create_WhenToolsAreRegistered_GivesEveryToolClassOfAssembly()
     {
+        // Arrange
         var classes = typeof(IChatTool).Assembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false } && t.IsAssignableTo(typeof(IChatTool)));
 
-        Assert.Equal(classes.Count(), Functions().Count);
+        // Act
+        var functions = Functions();
+
+        // Assert
+        Assert.Equal(classes.Count(), functions.Count);
     }
 
     [Fact]
-    public void Tool_names_are_unique_and_snake_case()
+    public void Create_WhenToolsAreRegistered_NamesAreUniqueAndSnakeCase()
     {
+        // Act
         var names = Functions().Select(f => f.Name).ToList();
 
+        // Assert
         Assert.Equal(names.Count, names.Distinct().Count());
         Assert.All(names, n => Assert.Matches("^[a-z]+(_[a-z]+)+$", n));
     }
 
     [Fact]
-    public void A_tool_tells_the_model_what_its_parameters_mean()
+    public void Create_WhenToolHasParameters_DescribesThemAndHidesCancellationToken()
     {
+        // Act
         var edit = Functions().Single(f => f.Name == "propose_prompt_edit");
-        var properties = edit.JsonSchema.GetProperty("properties");
 
+        // Assert
+        var properties = edit.JsonSchema.GetProperty("properties");
         Assert.Equal("The fragment to replace, copied exactly.", properties.GetProperty("old_text").GetProperty("description").GetString());
         Assert.False(properties.TryGetProperty("ct", out _));
         Assert.False(string.IsNullOrWhiteSpace(edit.Description));
     }
 
     [Fact]
-    public void Every_tool_and_every_parameter_has_a_description()
+    public void Create_WhenToolsAreRegistered_EveryToolAndParameterHasDescription()
     {
-        foreach (var tool in Functions())
+        // Act
+        var functions = Functions();
+
+        // Assert
+        foreach (var tool in functions)
         {
             Assert.False(string.IsNullOrWhiteSpace(tool.Description), tool.Name);
             if (tool.JsonSchema.TryGetProperty("properties", out var properties))

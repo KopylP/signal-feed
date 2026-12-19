@@ -1,4 +1,3 @@
-using PostAgent.Chat.Agent.Tools;
 using PostAgent.Shared.Chat;
 using PostAgent.Shared.Settings;
 using PostAgent.Tests.Fakes;
@@ -22,21 +21,6 @@ public sealed class ClearContextTests
     {
         await _h.Proposals.AddAsync(new SettingsProposal("7", changes, TestData.Now.AddMinutes(30), Chat), CancellationToken.None);
         return await _h.Proposals.ApplyAsync("7", Chat, TestData.Now, CancellationToken.None);
-    }
-
-    [Fact]
-    public async Task The_agent_clears_without_a_plan_and_only_after_its_answer()
-    {
-        await SeedAsync(Chat);
-        var draft = new List<SettingChange>();
-        var turn = _h.Turn(draft, Chat);
-
-        var answer = await new PostAgent.Tests.Chat.Agent.Tools.ToolShim(_h.ToolsFactory.Create(turn)).ClearContext(CancellationToken.None);
-
-        Assert.StartsWith("Done", answer);
-        Assert.True(turn.ClearsContext);
-        Assert.Empty(draft);
-        Assert.NotNull(_h.ChatState.Of(Chat)!.Session); // ChatProcessor drops it when it saves the answer
     }
 
     // A plan stored before clearing became a direct action still applies.

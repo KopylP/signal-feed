@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 
-namespace PostAgent.Tests.Chat.Agent.Tools;
+namespace PostAgent.UnitTests.Chat.Agent.Tools;
 
 // The tools of one question, called the way the model calls them: by name, with named arguments, through the real parameter binding.
 public sealed class ToolShim(IReadOnlyList<AIFunction> tools)
