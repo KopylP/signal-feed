@@ -67,7 +67,7 @@ src/PostAgent.Functions/           the host: Program.cs, host.json and the [Func
 src/TgLogin/               Telegram sign-in from a terminal (first installation; later /login in the bot)
 tools/                     run-now.cs, a file-based app (`dotnet run tools/run-now.cs`) that starts a job through the queue
 tests/PostAgent.UnitTests/         unit tests (Moq), same folders as Core; Mocks/ holds the shared mock setups and checks (ADR-0031)
-tests/PostAgent.IntegrationTests/  the adapters against emulators: Azurite/ (AzuriteFixture), TelegramApi/ (TelegramBotApiStub, WireMock)
+tests/PostAgent.IntegrationTests/  the adapters against emulators: Azurite/ (AzuriteFixture), TelegramApi/ (TelegramBotApiStub) and OpenAIApi/ (OpenAIApiStub), on WireMock
 tests/PostAgent.TestKit/           shared by both: the factories (PostFactory, OptionsFactory, ...), TestClock and TestFiles/ (JSON answers)
 tests/PostAgent.Tests/             the old tests on hand-written fakes (Fakes/), migrated feature by feature and then removed
 global.json                        runs the tests on Microsoft.Testing.Platform (xUnit v3)

@@ -14,6 +14,10 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The shipped prompts, as the host deploys them: the chat agent reads its instructions from them. -->
+    <None Include="..\..\prompts\*.md" Exclude="..\..\prompts\CLAUDE.md;..\..\prompts\AGENTS.md" Link="prompts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\PostAgent.TestKit\PostAgent.TestKit.csproj" />
     <ProjectReference Include="..\..\src\PostAgent.Core\PostAgent.Core.csproj" />
   </ItemGroup>

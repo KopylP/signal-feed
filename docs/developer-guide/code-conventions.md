@@ -156,11 +156,11 @@ The standard of ADR-0031. New tests go only to `tests/PostAgent.UnitTests` and `
 - Build an object a test needs more than once with a factory in `tests/PostAgent.TestKit` (`PostFactory.Scored(score: 8)`, `OptionsFactory.Default(o => ...)`): named parameters, readable Ukrainian sample data. Put a repeated mock setup or check in an extension in `Mocks/` (`SetupRecentPosts`, `VerifyMarkedSent`) (ADR-0031).
 - Keep model and Bot API answers as JSON files in `tests/PostAgent.TestKit/TestFiles/Responses/`, read with `TestFiles.Read` (ADR-0031).
 - Take time from `TestClock.Now` and `FakeTimeProvider`, never `DateTime.Now`; use `NullLogger<T>.Instance` for loggers; pass `TestContext.Current.CancellationToken` (seen in `tests/PostAgent.TestKit/TestClock.cs`).
-- Integration tests run the real adapter against Azurite or the WireMock Bot API stub, share one emulator per xUnit collection (`[Collection(AzuriteCollection.Name)]`, `DisableParallelization = true`) and reset it in `InitializeAsync` (`tests/PostAgent.IntegrationTests/AGENTS.md`).
+- Integration tests run the real adapter against Azurite or a WireMock stub (Bot API, OpenAI Responses API), share one emulator per xUnit collection (`[Collection(AzuriteCollection.Name)]`, `DisableParallelization = true`) and reset it in `InitializeAsync` (`tests/PostAgent.IntegrationTests/AGENTS.md`).
 - Write the failing test first; fix a bug with a test that fails without the fix (`sdlc` skill).
 - Do not write tests that pin constants, repeat another test or test a mock (commits 772b8aa, cf93849).
 - Run `ArchitectureTests` after moving code; add a new required setting to `ValidSettings` in `CompositionTests` (`tests/PostAgent.Tests/AGENTS.md`).
-- Keep `ChatModelRequestTests`, `ChatStreamingRequestTests`, `PromptLibraryTests` and `ModelSchemaTests` green when touching the model calls or prompts (`src/PostAgent.Core/AGENTS.md`).
+- Keep the integration `ChatAgentTests` (the OpenAI stub), `PromptLibraryTests` and `ModelSchemaTests` green when touching the model calls or prompts (`src/PostAgent.Core/AGENTS.md`).
 
 ## Comments and documentation
 

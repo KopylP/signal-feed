@@ -27,6 +27,7 @@ public sealed class ChatToolServices
         Overrides.Setup(s => s.LoadAsync(It.IsAny<CancellationToken>())).ReturnsAsync((OverridesHandle?)null);
         Overrides.Setup(s => s.TrySaveAsync(It.IsAny<OverridesHandle?>(), It.IsAny<SettingsOverrides>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
         Memory.Setup(s => s.ListAsync(It.IsAny<long>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        Posts.Setup(p => p.GetAsync(It.IsAny<IEnumerable<PostRef>>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
     }
 
     public AgentOptions Options { get; }
