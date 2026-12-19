@@ -22,6 +22,26 @@ public static class OverridesStoreMock
             .ReturnsAsync(true);
     }
 
+    // Each load returns the next of "states" (the last one repeats); the first save finds the blob changed, later saves win.
+    // Stands for another writer that saves between the first load and save.
+    public static void SetupChangedMeanwhile(this Mock<IOverridesStore> store, params SettingsOverrides?[] states)
+    {
+        var loads = store.SetupSequence(s => s.LoadAsync(It.IsAny<CancellationToken>()));
+        foreach (var state in states)
+        {
+            loads = loads.ReturnsAsync(state is null ? null : new OverridesHandle(state, "etag-1", Unreadable: false));
+        }
+
+        store.SetupSequence(s => s.TrySaveAsync(It.IsAny<OverridesHandle?>(), It.IsAny<SettingsOverrides>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false)
+            .ReturnsAsync(true);
+    }
+
+    // Every save finds the blob changed since it was loaded.
+    public static void SetupSaveConflict(this Mock<IOverridesStore> store) =>
+        store.Setup(s => s.TrySaveAsync(It.IsAny<OverridesHandle?>(), It.IsAny<SettingsOverrides>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
     public static void SetupLoadFailure(this Mock<IOverridesStore> store, Exception failure) =>
         store.Setup(s => s.LoadAsync(It.IsAny<CancellationToken>())).ThrowsAsync(failure);
 

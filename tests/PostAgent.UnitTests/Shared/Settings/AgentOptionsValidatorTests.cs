@@ -1,61 +1,76 @@
 using Microsoft.Extensions.Options;
 using PostAgent.Shared.Settings;
+using PostAgent.TestKit;
 
-namespace PostAgent.Tests.Shared.Settings;
+namespace PostAgent.UnitTests.Shared.Settings;
 
 public sealed class AgentOptionsValidatorTests
 {
-    private static ValidateOptionsResult Validate(Action<AgentOptions> configure)
+    private const string KeyVaultReference = "@Microsoft.KeyVault(SecretUri=https://kv.vault.azure.net/secrets/x/)";
+
+    private static ValidateOptionsResult Validate(Action<AgentOptions>? configure = null) =>
+        new AgentOptionsValidator().Validate(null, OptionsFactory.Valid(configure));
+
+    [Fact]
+    public void Validate_WhenOnlyRequiredSettingsAreSet_Succeeds()
     {
-        var options = new AgentOptions
-        {
-            Sources = "news",
-            TelegramPairingKey = "pairing-key-0123456789",
-            TelegramWebhookSecret = "webhook_secret-token",
-        };
-        configure(options);
-        return new AgentOptionsValidator().Validate(null, options);
+        // Act
+        var result = Validate();
+
+        // Assert
+        Assert.True(result.Succeeded);
     }
 
     [Fact]
-    public void Default_settings_are_valid()
+    public void Validate_WhenChatIdIsNotSet_Succeeds()
     {
-        Assert.True(Validate(_ => { }).Succeeded);
+        // Act (pairing can provide the chat)
+        var result = Validate(o => o.TelegramChatId = 0);
+
+        // Assert
+        Assert.True(result.Succeeded);
     }
 
     [Fact]
-    public void Malformed_quiet_hours_are_reported_at_startup_instead_of_failing_every_hour()
+    public void Validate_WhenQuietHoursAreMalformed_ReportsThemAtStartup()
     {
+        // Act
         var result = Validate(o => o.AlertQuietHours = "23-07");
 
+        // Assert
         Assert.True(result.Failed);
         Assert.Contains("AlertQuietHours", result.FailureMessage);
     }
 
     [Fact]
-    public void Unknown_time_zone_is_reported()
+    public void Validate_WhenAlertTimeZoneIsUnknown_ReportsIt()
     {
+        // Act
         var result = Validate(o =>
         {
             o.AlertQuietHours = "23:00-07:00";
             o.AlertTimeZone = "Europe/Nowhere";
         });
 
+        // Assert
         Assert.Contains("AlertTimeZone", result.FailureMessage);
     }
 
     [Fact]
-    public void Unknown_reader_time_zone_is_reported()
+    public void Validate_WhenReaderTimeZoneIsUnknown_ReportsItAlone()
     {
+        // Act
         var result = Validate(o => o.TimeZone = "Europe/Nowhere");
 
+        // Assert
         Assert.Contains("TimeZone", result.FailureMessage);
         Assert.DoesNotContain("AlertTimeZone", result.FailureMessage);
     }
 
     [Fact]
-    public void Alert_lookback_longer_than_the_retained_data_is_rejected()
+    public void Validate_WhenAlertLookbackIsLongerThanRetainedData_ReportsRetention()
     {
+        // Act
         var result = Validate(o =>
         {
             o.AlertWindowHours = 20;
@@ -63,21 +78,18 @@ public sealed class AgentOptionsValidatorTests
             o.RetentionDays = 1;
         });
 
+        // Assert
         Assert.Contains("RetentionDays", result.FailureMessage);
     }
 
     [Fact]
-    public void Empty_source_list_is_rejected_even_when_the_setting_is_not_blank()
+    public void Validate_WhenSourceListHasNoName_ReportsSources()
     {
+        // Act
         var result = Validate(o => o.Sources = " , ");
 
+        // Assert
         Assert.Contains("Sources", result.FailureMessage);
-    }
-
-    [Fact]
-    public void Chat_id_is_optional_because_pairing_can_provide_it()
-    {
-        Assert.True(Validate(o => o.TelegramChatId = 0).Succeeded);
     }
 
     [Theory]
@@ -85,10 +97,12 @@ public sealed class AgentOptionsValidatorTests
     [InlineData("has space in it 0123456789")]
     [InlineData("слово-слово-слово-слово")]
     [InlineData("0123456789012345678901234567890123456789012345678901234567890123456789")]
-    public void A_pairing_key_that_is_short_long_or_not_deep_link_safe_is_rejected(string key)
+    public void Validate_WhenPairingKeyIsShortLongOrNotDeepLinkSafe_ReportsIt(string key)
     {
+        // Act
         var result = Validate(o => o.TelegramPairingKey = key);
 
+        // Assert
         Assert.Contains("TelegramPairingKey", result.FailureMessage);
     }
 
@@ -96,30 +110,34 @@ public sealed class AgentOptionsValidatorTests
     [InlineData("has space")]
     [InlineData("слово")]
     [InlineData("semi;colon")]
-    public void A_webhook_secret_outside_the_telegram_alphabet_is_rejected(string secret)
+    public void Validate_WhenWebhookSecretIsOutsideTelegramAlphabet_ReportsIt(string secret)
     {
+        // Act
         var result = Validate(o => o.TelegramWebhookSecret = secret);
 
+        // Assert
         Assert.Contains("TelegramWebhookSecret", result.FailureMessage);
     }
 
     [Theory]
     [InlineData(nameof(AgentOptions.TelegramPairingKey))]
     [InlineData(nameof(AgentOptions.TelegramWebhookSecret))]
-    public void Unresolved_key_vault_reference_of_a_pairing_secret_is_reported(string setting)
+    public void Validate_WhenPairingSecretIsUnresolvedKeyVaultReference_ReportsIt(string setting)
     {
-        var reference = "@Microsoft.KeyVault(SecretUri=https://kv.vault.azure.net/secrets/x/)";
+        // Act
+        var result = Validate(o => typeof(AgentOptions).GetProperty(setting)!.SetValue(o, KeyVaultReference));
 
-        var result = Validate(o => typeof(AgentOptions).GetProperty(setting)!.SetValue(o, reference));
-
+        // Assert
         Assert.Contains(setting, result.FailureMessage);
     }
 
     [Fact]
-    public void Unresolved_key_vault_reference_is_reported_by_secret_name()
+    public void Validate_WhenSecretIsUnresolvedKeyVaultReference_ReportsItBySecretName()
     {
+        // Act
         var result = Validate(o => o.OpenAIApiKey = "@Microsoft.KeyVault(SecretUri=https://kv.vault.azure.net/secrets/OpenAIApiKey/)");
 
+        // Assert
         Assert.Contains("OpenAIApiKey", result.FailureMessage);
         Assert.Contains("Key Vault", result.FailureMessage);
     }

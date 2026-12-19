@@ -6,7 +6,8 @@ namespace PostAgent.TestKit.Chat;
 // Conversations as the chat state store keeps them.
 public static class ChatStateFactory
 {
-    public static JsonElement Session() => JsonDocument.Parse("{}").RootElement.Clone();
+    // An agent session as the agent serializes it; its content does not matter to the store.
+    public static JsonElement Session(string json = "{}") => JsonDocument.Parse(json).RootElement.Clone();
 
     public static ReportSnapshot Report(string reportId = "r1") => new(reportId, TestClock.Now, "Огляд", [], []);
 
