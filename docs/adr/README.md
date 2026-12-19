@@ -53,3 +53,4 @@ If a future maintainer would ask "why on earth is it done like this?", write it 
 | [0028](0028-manage-the-agent-configuration-with-apm.md) | Manage the agent configuration with APM | Accepted |
 | [0029](0029-take-the-superpowers-skills-as-apm-dependencies.md) | Take the superpowers skills as APM dependencies | Accepted |
 | [0030](0030-let-the-reader-send-an-image-to-the-chat-for-one-turn.md) | Let the reader send an image to the chat for one turn | Accepted |
+| [0031](0031-test-with-moq-and-emulators.md) | Test with Moq and emulators | Accepted |
