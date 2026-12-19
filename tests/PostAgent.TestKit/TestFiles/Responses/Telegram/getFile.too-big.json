@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "result": {
+    "file_id": "photo-1",
+    "file_unique_id": "unique-1",
+    "file_size": 5242881,
+    "file_path": "photos/file_1.jpg"
+  }
+}

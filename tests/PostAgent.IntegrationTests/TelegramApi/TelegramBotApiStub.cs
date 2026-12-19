@@ -1,3 +1,6 @@
+using WireMock.Matchers;
+using WireMock.RequestBuilders;
+using WireMock.ResponseBuilders;
 using WireMock.Server;
 
 namespace PostAgent.IntegrationTests.TelegramApi;
@@ -11,6 +14,19 @@ public sealed class TelegramBotApiStub : IDisposable
     private readonly WireMockServer _server = WireMockServer.Start();
 
     public StubbedMethod SendMessage => new(_server, "sendMessage");
+
+    public StubbedMethod SendMessageDraft => new(_server, "sendMessageDraft");
+
+    public StubbedMethod GetFile => new(_server, "getFile");
+
+    // A file the Bot API serves for download, at the file_path a getFile answer gave.
+    public void ServesFile(string filePath, byte[] content) =>
+        _server.Given(Request.Create().WithPath(new WildcardMatcher($"/file/bot*/{filePath}")).UsingGet())
+            .RespondWith(Response.Create().WithHeader("Content-Type", "application/octet-stream").WithBody(content));
+
+    // The paths of the file downloads, in order.
+    public IReadOnlyList<string> Downloads() =>
+        _server.LogEntries.Select(e => e.RequestMessage?.Path ?? string.Empty).Where(p => p.StartsWith("/file/", StringComparison.Ordinal)).ToList();
 
     public HttpClient CreateHttpClient() => new(new RedirectToStubHandler(new Uri(_server.Urls[0])));
 
