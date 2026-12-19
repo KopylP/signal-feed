@@ -8,6 +8,15 @@ Each pull request adds one section named by a random word, `## [falcon] - 2026-1
 The structure, categories and templates are in the `write-changelog` skill (`.claude/skills/write-changelog/SKILL.md`).
 Categories, in order: Setup required, Contract changes, Added, Logic, Improved, Fixed, Security, Removed / Deprecated, Dependencies.
 
+## [moss] - 2026-12-19
+
+### Improved
+- Telemetry goes to Application Insights through OpenTelemetry (Application Insights 3): the host and the functions write one trace per run, so the logs and calls of a function sit under its request ([ADR-0032](docs/adr/0032-send-telemetry-through-opentelemetry-with-application-insights-3.md)).
+- Sampling keeps a fixed number of traces a second, with their logs, instead of adaptive sampling that always kept requests and exceptions; at this app's volume nothing is dropped, and the sampling settings in `host.json` are gone.
+
+### Dependencies
+- Application Insights 2.23 → 3.2 (Microsoft.Azure.Functions.Worker.ApplicationInsights 2.51 replaced by Microsoft.Azure.Functions.Worker.OpenTelemetry 1.2), Microsoft.Extensions.AI and Http.Resilience 10.11 → 11.1, Options.DataAnnotations 10.0 → 11.0, OpenAI 2.14 → 2.15, Microsoft.Agents.AI 1.28 → 1.29, Azure.Security.KeyVault.Keys 4.10 → 4.11, Telegram.Bot 22.10.5 → 22.10.5.2, WTelegramClient 4.4.11 → 4.4.13, Functions Storage Queues extension 5.5.5 → 5.5.6.
+
 ## [v2026.12.17.166-condor] - 2026-12-17
 
 ### Contract changes

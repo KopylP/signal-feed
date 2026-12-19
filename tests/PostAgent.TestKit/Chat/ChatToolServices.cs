@@ -77,7 +77,7 @@ public sealed class ChatToolServices
     public IReadOnlyList<SettingsOverrides> Saved() =>
         Overrides.Invocations
             .Where(i => i.Method.Name == nameof(IOverridesStore.TrySaveAsync))
-            .Select(i => (SettingsOverrides)i.Arguments[1])
+            .Select(i => i.Argument<SettingsOverrides>(1))
             .ToList();
 
     // The stored overrides (etag "1"); saves keep succeeding.

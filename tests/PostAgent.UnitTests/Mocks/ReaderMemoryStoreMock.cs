@@ -1,4 +1,5 @@
 using PostAgent.Chat.Memory;
+using PostAgent.TestKit;
 
 namespace PostAgent.UnitTests.Mocks;
 
@@ -19,7 +20,7 @@ public static class ReaderMemoryStoreMock
     public static IReadOnlyList<MemoryNote> Created(this Mock<IReaderMemoryStore> store) =>
         store.Invocations
             .Where(i => i.Method.Name == nameof(IReaderMemoryStore.TryCreateAsync))
-            .Select(i => (MemoryNote)i.Arguments[1])
+            .Select(i => i.Argument<MemoryNote>(1))
             .ToList();
 
     public static void VerifyNothingWritten(this Mock<IReaderMemoryStore> store)

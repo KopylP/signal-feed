@@ -1,4 +1,5 @@
 using PostAgent.Shared.Settings;
+using PostAgent.TestKit;
 
 namespace PostAgent.UnitTests.Mocks;
 
@@ -53,6 +54,6 @@ public static class OverridesStoreMock
     public static IReadOnlyList<SettingsOverrides> Saved(this Mock<IOverridesStore> store) =>
         store.Invocations
             .Where(i => i.Method.Name == nameof(IOverridesStore.TrySaveAsync))
-            .Select(i => (SettingsOverrides)i.Arguments[1])
+            .Select(i => i.Argument<SettingsOverrides>(1))
             .ToList();
 }

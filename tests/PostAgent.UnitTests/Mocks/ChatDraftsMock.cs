@@ -1,4 +1,5 @@
 using PostAgent.Chat.Agent;
+using PostAgent.TestKit;
 
 namespace PostAgent.UnitTests.Mocks;
 
@@ -8,7 +9,7 @@ public static class ChatDraftsMock
     public static IReadOnlyList<(long ChatId, long DraftId, string Text)> Sent(this Mock<IChatDrafts> drafts) =>
         drafts.Invocations
             .Where(i => i.Method.Name == nameof(IChatDrafts.SendAsync))
-            .Select(i => ((long)i.Arguments[0], (long)i.Arguments[1], (string)i.Arguments[2]))
+            .Select(i => (i.Argument<long>(0), i.Argument<long>(1), i.Argument<string>(2)))
             .ToList();
 
     public static IReadOnlyList<string> SentTexts(this Mock<IChatDrafts> drafts) => drafts.Sent().Select(s => s.Text).ToList();

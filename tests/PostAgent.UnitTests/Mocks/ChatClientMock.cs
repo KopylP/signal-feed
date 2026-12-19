@@ -29,13 +29,13 @@ public static class ChatClientMock
     public static IReadOnlyList<ChatOptions?> RequestOptions(this Mock<IChatClient> chat) =>
         chat.Invocations
             .Where(i => i.Method.Name is nameof(IChatClient.GetResponseAsync) or nameof(IChatClient.GetStreamingResponseAsync))
-            .Select(i => (ChatOptions?)i.Arguments[1])
+            .Select(i => i.Argument<ChatOptions?>(1))
             .ToList();
 
     // The messages and options of the one request the model got.
     public static (IReadOnlyList<ChatMessage> Messages, ChatOptions? Options) SingleRequest(this Mock<IChatClient> chat)
     {
         var request = Assert.Single(chat.Invocations, i => i.Method.Name == nameof(IChatClient.GetResponseAsync));
-        return (((IEnumerable<ChatMessage>)request.Arguments[0]).ToList(), (ChatOptions?)request.Arguments[1]);
+        return ((request.Argument<IEnumerable<ChatMessage>>(0)).ToList(), request.Argument<ChatOptions?>(1));
     }
 }

@@ -1,4 +1,4 @@
-using Microsoft.ApplicationInsights.DataContracts;
+using System.Diagnostics;
 using PostAgent.Shared.Notifications;
 
 namespace PostAgent.UnitTests.Shared.Notifications;
@@ -8,58 +8,53 @@ public sealed class TelegramTokenRedactorTests
     private const string Token = "123456:ABC-DEF_secret";
 
     [Fact]
-    public void Initialize_ForTelegramDependency_RemovesBotToken()
+    public void OnEnd_ForBotApiCall_RemovesBotTokenFromUrlAndName()
     {
         // Arrange
-        var dependency = new DependencyTelemetry
-        {
-            Type = "Http",
-            Target = "api.telegram.org",
-            Name = $"POST /bot{Token}/sendMessage",
-            Data = $"https://api.telegram.org/bot{Token}/sendMessage",
-        };
+        using var activity = HttpActivity($"POST /bot{Token}/sendMessage", $"https://api.telegram.org/bot{Token}/sendMessage");
 
         // Act
-        new TelegramTokenRedactor().Initialize(dependency);
+        new TelegramTokenRedactor().OnEnd(activity);
 
         // Assert
-        Assert.Equal("POST /bot***/sendMessage", dependency.Name);
-        Assert.Equal("https://api.telegram.org/bot***/sendMessage", dependency.Data);
+        Assert.Equivalent(
+            new { Name = "POST /bot***/sendMessage", Url = "https://api.telegram.org/bot***/sendMessage" },
+            new { Name = activity.DisplayName, Url = activity.GetTagItem("url.full") });
     }
 
     [Fact]
-    public void Initialize_ForOtherDependency_LeavesItUntouched()
+    public void OnEnd_ForFileLink_RemovesBotToken()
     {
         // Arrange
-        var dependency = new DependencyTelemetry { Target = "api.openai.com", Name = "POST /v1/responses", Data = "https://api.openai.com/v1/responses" };
+        using var activity = HttpActivity("GET", $"https://api.telegram.org/file/bot{Token}/photos/file_1.jpg");
 
         // Act
-        new TelegramTokenRedactor().Initialize(dependency);
+        new TelegramTokenRedactor().OnEnd(activity);
 
         // Assert
-        Assert.Equal(("POST /v1/responses", "https://api.openai.com/v1/responses"), (dependency.Name, dependency.Data));
+        Assert.Equal("https://api.telegram.org/file/bot***/photos/file_1.jpg", activity.GetTagItem("url.full"));
     }
 
     [Fact]
-    public void Initialize_WhenNameAndDataAreMissing_DoesNotThrow()
+    public void OnEnd_ForOtherCall_LeavesItUntouched()
     {
         // Arrange
-        var dependency = new DependencyTelemetry { Target = "api.telegram.org" };
+        using var activity = HttpActivity("POST", "https://api.openai.com/v1/responses");
+        activity.SetTag("http.response.status_code", 200);
 
         // Act
-        var redact = () => new TelegramTokenRedactor().Initialize(dependency);
+        new TelegramTokenRedactor().OnEnd(activity);
 
         // Assert
-        Assert.Null(Record.Exception(redact));
+        Assert.Equivalent(
+            new { Name = "POST", Url = "https://api.openai.com/v1/responses", Status = 200 },
+            new { Name = activity.DisplayName, Url = activity.GetTagItem("url.full"), Status = activity.GetTagItem("http.response.status_code") });
     }
 
-    [Fact]
-    public void Redact_WhenTextIsNull_ReturnsNull()
+    private static Activity HttpActivity(string name, string url)
     {
-        // Act
-        var redacted = TelegramTokenRedactor.Redact(null);
-
-        // Assert
-        Assert.Null(redacted);
+        var activity = new Activity("System.Net.Http.HttpRequestOut") { DisplayName = name };
+        activity.SetTag("url.full", url);
+        return activity;
     }
 }

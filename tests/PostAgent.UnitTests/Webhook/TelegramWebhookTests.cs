@@ -46,7 +46,7 @@ public sealed class TelegramWebhookTests
     private static MemoryStream Body(string text) => new(Encoding.UTF8.GetBytes(text));
 
     private static IReadOnlyList<Update> Offered(Mock<IIncomingMessageHandler> handler) =>
-        handler.Invocations.Select(i => (Update)i.Arguments[0]).ToList();
+        handler.Invocations.Select(i => i.Argument<Update>(0)).ToList();
 
     [Fact]
     public async Task HandleAsync_WhenMessageArrives_OffersParsedUpdateToFirstHandler()

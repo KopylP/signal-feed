@@ -1,4 +1,5 @@
 using PostAgent.Login;
+using PostAgent.TestKit;
 
 namespace PostAgent.UnitTests.Mocks;
 
@@ -24,14 +25,14 @@ public static class LoginAttemptStoreMock
     public static IReadOnlyList<LoginSubmission> Submitted(this Mock<ILoginAttemptStore> attempts) =>
         attempts.Invocations
             .Where(i => i.Method.Name == nameof(ILoginAttemptStore.TrySubmitAsync))
-            .Select(i => (LoginSubmission)i.Arguments[1])
+            .Select(i => i.Argument<LoginSubmission>(1))
             .ToList();
 
     // The challenges published for the password step, in order.
     public static IReadOnlyList<PasswordChallenge> Challenges(this Mock<ILoginAttemptStore> attempts) =>
         attempts.Invocations
             .Where(i => i.Method.Name == nameof(ILoginAttemptStore.SetChallengeAsync))
-            .Select(i => (PasswordChallenge)i.Arguments[1])
+            .Select(i => i.Argument<PasswordChallenge>(1))
             .ToList();
 
     public static void VerifyNothingSubmitted(this Mock<ILoginAttemptStore> attempts) =>

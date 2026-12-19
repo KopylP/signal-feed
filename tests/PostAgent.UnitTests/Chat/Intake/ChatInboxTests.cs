@@ -35,7 +35,7 @@ public sealed class ChatInboxTests
     private void VerifyNothingQueued() =>
         _queue.Verify(q => q.EnqueueAsync(It.IsAny<ChatRequest>(), It.IsAny<CancellationToken>()), Times.Never);
 
-    private ChatRequest Queued() => (ChatRequest)Assert.Single(_queue.Invocations).Arguments[0];
+    private ChatRequest Queued() => Assert.Single(_queue.Invocations).Argument<ChatRequest>(0);
 
     [Fact]
     public async Task HandleAsync_WhenTextFromBoundChat_QueuesItWithReportIdAndSentAt()

@@ -30,7 +30,7 @@ public sealed class DailySummaryJobTests
         new FakeTimeProvider(TestClock.Now), NullLogger<DailySummaryJob>.Instance);
 
     private IReadOnlyList<DailyStats> Saved() =>
-        _store.Invocations.Where(i => i.Method.Name == nameof(IDailyStatsStore.SaveAsync)).Select(i => (DailyStats)i.Arguments[0]).ToList();
+        _store.Invocations.Where(i => i.Method.Name == nameof(IDailyStatsStore.SaveAsync)).Select(i => i.Argument<DailyStats>(0)).ToList();
 
     private void SetupStoredSummary(string day, int collected) =>
         _store.Setup(s => s.LoadAsync(DateOnly.Parse(day, System.Globalization.CultureInfo.InvariantCulture), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()))

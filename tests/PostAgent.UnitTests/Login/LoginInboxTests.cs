@@ -26,7 +26,7 @@ public sealed class LoginInboxTests
         new(ChatResolverFactory.For(Owner), _attempts.Object, _queue.Object, _notifier.Object, _time, NullLogger<LoginInbox>.Instance);
 
     private IReadOnlyList<LoginAttempt> Started() =>
-        _attempts.Invocations.Where(i => i.Method.Name == nameof(ILoginAttemptStore.TryStartAsync)).Select(i => (LoginAttempt)i.Arguments[0]).ToList();
+        _attempts.Invocations.Where(i => i.Method.Name == nameof(ILoginAttemptStore.TryStartAsync)).Select(i => i.Argument<LoginAttempt>(0)).ToList();
 
     [Fact]
     public async Task HandleAsync_WhenBoundPrivateChatSendsLogin_StartsAttemptQueuesSignInAndSaysSo()

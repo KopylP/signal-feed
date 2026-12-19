@@ -1,4 +1,5 @@
 using PostAgent.Shared.Chat;
+using PostAgent.TestKit;
 using PostAgent.TestKit.Chat;
 
 namespace PostAgent.UnitTests.Mocks;
@@ -9,7 +10,7 @@ public static class ChatStateStoreMock
     public static IReadOnlyList<(long ChatId, ReportSnapshot Report)> StartedConversations(this Mock<IChatStateStore> store) =>
         store.Invocations
             .Where(i => i.Method.Name == nameof(IChatStateStore.StartNewAsync))
-            .Select(i => ((long)i.Arguments[0], (ReportSnapshot)i.Arguments[1]))
+            .Select(i => (i.Argument<long>(0), i.Argument<ReportSnapshot>(1)))
             .ToList();
 
     public static void SetupStartFailure(this Mock<IChatStateStore> store, Exception failure) =>
@@ -63,6 +64,6 @@ public static class ChatStateStoreMock
     public static IReadOnlyList<(long ChatId, ChatState State)> Saves(this Mock<IChatStateStore> store) =>
         store.Invocations
             .Where(i => i.Method.Name == nameof(IChatStateStore.TrySaveAsync))
-            .Select(i => ((long)i.Arguments[0], (ChatState)i.Arguments[2]))
+            .Select(i => (i.Argument<long>(0), i.Argument<ChatState>(2)))
             .ToList();
 }

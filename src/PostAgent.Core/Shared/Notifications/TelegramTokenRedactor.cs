@@ -1,26 +1,29 @@
+using System.Diagnostics;
 using System.Text.RegularExpressions;
-using Microsoft.ApplicationInsights.Channel;
-using Microsoft.ApplicationInsights.DataContracts;
-using Microsoft.ApplicationInsights.Extensibility;
+using OpenTelemetry;
 
 namespace PostAgent.Shared.Notifications;
 
-// The bot token is part of the request path (/bot{token}/sendMessage), and Application Insights records dependency URLs.
-// This initializer replaces the token with *** before the telemetry leaves the app.
-public sealed partial class TelegramTokenRedactor : ITelemetryInitializer
+// The bot token is part of every Bot API path (/bot{token}/sendMessage, /file/bot{token}/...), and the HTTP client span records the URL.
+// This processor replaces the token with *** when a span ends; the Azure Monitor exporter joins the pipeline at host start, after every
+// registered processor, so it only ever sees the redacted span.
+public sealed partial class TelegramTokenRedactor : BaseProcessor<Activity>
 {
-    private const string TelegramHost = "api.telegram.org";
-
-    public void Initialize(ITelemetry telemetry)
+    public override void OnEnd(Activity data)
     {
-        if (telemetry is DependencyTelemetry dependency && dependency.Target?.Contains(TelegramHost) == true)
+        data.DisplayName = Redact(data.DisplayName);
+
+        // ToList: the loop changes the tags it reads.
+        foreach (var (key, value) in data.TagObjects.ToList())
         {
-            dependency.Data = Redact(dependency.Data);
-            dependency.Name = Redact(dependency.Name);
+            if (value is string text && BotPath().IsMatch(text))
+            {
+                data.SetTag(key, Redact(text));
+            }
         }
     }
 
-    public static string? Redact(string? text) => text is null ? null : BotPath().Replace(text, "/bot***/");
+    private static string Redact(string text) => BotPath().Replace(text, "/bot***/");
 
     [GeneratedRegex("/bot[^/]+/")]
     private static partial Regex BotPath();

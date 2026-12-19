@@ -1,5 +1,6 @@
 using PostAgent.Chat.Agent;
 using PostAgent.Shared.Chat;
+using PostAgent.TestKit;
 using PostAgent.TestKit.Chat;
 
 namespace PostAgent.UnitTests.Mocks;
@@ -20,7 +21,7 @@ public static class ChatAgentMock
     public static IReadOnlyList<ChatQuestion> Questions(this Mock<IChatAgent> agent) =>
         agent.Invocations
             .Where(i => i.Method.Name == nameof(IChatAgent.AskAsync))
-            .Select(i => (ChatQuestion)i.Arguments[2])
+            .Select(i => i.Argument<ChatQuestion>(2))
             .ToList();
 
     public static void VerifyNeverAsked(this Mock<IChatAgent> agent) =>

@@ -1,4 +1,5 @@
 using PostAgent.Digest;
+using PostAgent.TestKit;
 using PostAgent.TestKit.Digest;
 
 namespace PostAgent.UnitTests.Mocks;
@@ -17,5 +18,5 @@ public static class DigestSummarizerMock
 
     // The posts each summary was asked for.
     public static IReadOnlyList<IReadOnlyList<DigestItem>> SummarizedItems(this Mock<IDigestSummarizer> summarizer) =>
-        summarizer.Invocations.Select(i => (IReadOnlyList<DigestItem>)i.Arguments[0]).ToList();
+        summarizer.Invocations.Select(i => i.Argument<IReadOnlyList<DigestItem>>(0)).ToList();
 }

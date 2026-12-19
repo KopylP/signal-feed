@@ -8,7 +8,7 @@ The Azure parts are derived from the Terraform in `infra/` (nothing was queried 
 
 Signal Feed is a single .NET 10 (isolated worker) Azure Function App on the Flex Consumption plan.
 Timers and queues drive a pipeline: collect Telegram posts, embed them and drop near-duplicates, score them with OpenAI and decide the alerts, send the alerts from a queue, then send a digest and alerts through the Telegram Bot API.
-All state lives in one Storage Account, secrets in Key Vault, telemetry in Application Insights.
+All state lives in one Storage Account, secrets in Key Vault, telemetry in Application Insights (Application Insights 3 over OpenTelemetry, host and worker in one trace, [ADR-0032](../adr/0032-send-telemetry-through-opentelemetry-with-application-insights-3.md)).
 Resources talk to each other with managed identity and RBAC: there are no keys or connection strings between them.
 
 ## System context
