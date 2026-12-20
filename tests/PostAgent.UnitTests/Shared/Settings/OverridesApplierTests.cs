@@ -1,3 +1,4 @@
+using System.Globalization;
 using PostAgent.Shared.Settings;
 using PostAgent.TestKit;
 
@@ -12,7 +13,8 @@ public sealed class OverridesApplierTests
     public void Apply_WhenOverridesSetNumberChoiceAndSources_AppliesThem()
     {
         // Arrange
-        var overrides = With(("DigestSize", "9"), ("ChatReasoningEffort", "high")) with
+        var size = Any.Int(1, AgentOptions.MaxDigestItems);
+        var overrides = With(("DigestSize", size.ToString(CultureInfo.InvariantCulture)), ("ChatReasoningEffort", "high")) with
         {
             Sources = [new SourceEntry("one", true), new SourceEntry("two", false)],
             AlertSources = ["two"],
@@ -22,7 +24,7 @@ public sealed class OverridesApplierTests
         var applied = OverridesApplier.Apply(OptionsFactory.Valid(), overrides);
 
         // Assert
-        Assert.Equal(9, applied.DigestSize);
+        Assert.Equal(size, applied.DigestSize);
         Assert.Equal("high", applied.ChatReasoningEffort);
         Assert.Equal(["one", "two"], applied.SourceList);
         Assert.Equal(["two"], applied.AlertSourceSet);
@@ -41,11 +43,14 @@ public sealed class OverridesApplierTests
     [Fact]
     public void Apply_WhenKeyIsNotOverridden_KeepsAppSetting()
     {
+        // Arrange
+        var size = Any.Int(1, AgentOptions.MaxDigestItems);
+
         // Act
-        var applied = OverridesApplier.Apply(OptionsFactory.Valid(o => o.DigestSize = 5), SettingsOverrides.Empty);
+        var applied = OverridesApplier.Apply(OptionsFactory.Valid(o => o.DigestSize = size), SettingsOverrides.Empty);
 
         // Assert
-        Assert.Equal(5, applied.DigestSize);
+        Assert.Equal(size, applied.DigestSize);
         Assert.Equal(["news", "chat"], applied.SourceList);
     }
 
@@ -53,24 +58,28 @@ public sealed class OverridesApplierTests
     public void Apply_WhenCalled_LeavesAppOptionsUnchanged()
     {
         // Arrange
-        var app = OptionsFactory.Valid();
+        var size = Any.Int(1, AgentOptions.MaxDigestItems);
+        var app = OptionsFactory.Valid(o => o.DigestSize = size);
 
         // Act
-        OverridesApplier.Apply(app, With(("DigestSize", "9")));
+        OverridesApplier.Apply(app, With(("DigestSize", Any.Except(size).ToString(CultureInfo.InvariantCulture))));
 
         // Assert
-        Assert.Equal(7, app.DigestSize);
+        Assert.Equal(size, app.DigestSize);
     }
 
     [Fact]
     public void Apply_WhenKeyIsUnknownOrNumberUnparsable_SkipsIt()
     {
+        // Arrange
+        var app = OptionsFactory.Valid();
+
         // Act
-        var applied = OverridesApplier.Apply(OptionsFactory.Valid(), With(("DigestSize", "many"), ("OpenAIApiKey", "stolen"), ("Nope", "1")));
+        var applied = OverridesApplier.Apply(app, With(("DigestSize", "many"), ("OpenAIApiKey", Any.String()), (Any.String("Nope"), "1")));
 
         // Assert
-        Assert.Equal(7, applied.DigestSize);
-        Assert.Equal("sk-test", applied.OpenAIApiKey);
+        Assert.Equal(app.DigestSize, applied.DigestSize);
+        Assert.Equal(app.OpenAIApiKey, applied.OpenAIApiKey);
     }
 
     [Fact]
@@ -87,7 +96,7 @@ public sealed class OverridesApplierTests
     public void Check_WhenNumberIsOutOfRange_NamesField()
     {
         // Act
-        var errors = OverridesApplier.Check(OptionsFactory.Valid(o => o.DigestSize = 13));
+        var errors = OverridesApplier.Check(OptionsFactory.Valid(o => o.DigestSize = Any.Int(AgentOptions.MaxDigestItems + 1, 1000)));
 
         // Assert
         Assert.Contains(errors, e => e.Contains("DigestSize", StringComparison.Ordinal));

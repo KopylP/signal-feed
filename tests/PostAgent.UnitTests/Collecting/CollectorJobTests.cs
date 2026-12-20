@@ -131,21 +131,23 @@ public sealed class CollectorJobTests
     public async Task RunAsync_Always_ReadsFromSavedCursor()
     {
         // Arrange
-        SetupCursor("news", 7);
-        SetupChannel("news", 8);
+        var cursor = Any.Int(1, 100_000);
+        SetupCursor("news", cursor);
+        SetupChannel("news", cursor + 1);
 
         // Act
         await CreateJob("news").RunAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        _reader.Verify(r => r.ReadAsync("news", 7, It.IsAny<CancellationToken>()), Times.Once);
+        _reader.Verify(r => r.ReadAsync("news", cursor, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
     public async Task RunAsync_WhenSourceFails_CollectsOthersAndReportsIt()
     {
         // Arrange
-        SetupReadFailure("bad", new InvalidOperationException("boom"));
+        var error = Any.String("error");
+        SetupReadFailure("bad", new InvalidOperationException(error));
         SetupChannel("good", 1);
 
         // Act
@@ -154,7 +156,7 @@ public sealed class CollectorJobTests
         // Assert
         VerifyCursorMoved("good", 1);
         VerifyCursorNeverMoved("bad");
-        Assert.Contains("@bad: boom", Assert.Single(_notifier.Broadcasts()));
+        Assert.Contains($"@bad: {error}", Assert.Single(_notifier.Broadcasts()));
     }
 
     [Fact]
@@ -195,7 +197,8 @@ public sealed class CollectorJobTests
         // Arrange
         SetupChannel("news", 1);
         SetupChannel("tech", 5);
-        SetupQueueFailure(new InvalidOperationException("queue down"));
+        var error = Any.String("error");
+        SetupQueueFailure(new InvalidOperationException(error));
 
         // Act
         await CreateJob("news,tech").RunAsync(TestContext.Current.CancellationToken);
@@ -204,8 +207,8 @@ public sealed class CollectorJobTests
         VerifyCursorNeverMoved("news");
         VerifyCursorNeverMoved("tech");
         var report = Assert.Single(_notifier.Broadcasts());
-        Assert.Contains("@news: queue down", report);
-        Assert.Contains("@tech: queue down", report);
+        Assert.Contains($"@news: {error}", report);
+        Assert.Contains($"@tech: {error}", report);
     }
 
     [Fact]
@@ -229,7 +232,7 @@ public sealed class CollectorJobTests
     {
         // Arrange
         _overrides.SetupStored(SettingsOverrides.Empty with { Sources = [new SourceEntry("fresh", false)] });
-        SetupReadFailure("fresh", new InvalidOperationException("no such channel"));
+        SetupReadFailure("fresh", new InvalidOperationException(Any.String()));
 
         // Act
         await CreateJob("fresh").RunAsync(TestContext.Current.CancellationToken);
@@ -243,7 +246,7 @@ public sealed class CollectorJobTests
     {
         // Arrange
         _overrides.SetupStored(SettingsOverrides.Empty with { Sources = [new SourceEntry("fresh", false)] });
-        _overrides.SetupSaveFailure(new InvalidOperationException("blob is down"));
+        _overrides.SetupSaveFailure(new InvalidOperationException(Any.String()));
         SetupChannel("fresh", 1);
 
         // Act
@@ -274,8 +277,8 @@ public sealed class CollectorJobTests
     {
         // Arrange
         _overrides.SetupStored(SettingsOverrides.Empty with { Sources = [new SourceEntry("old", true), new SourceEntry("fresh", false)] });
-        SetupReadFailure("old", new InvalidOperationException("boom"));
-        SetupReadFailure("fresh", new InvalidOperationException("boom"));
+        SetupReadFailure("old", new InvalidOperationException(Any.String()));
+        SetupReadFailure("fresh", new InvalidOperationException(Any.String()));
 
         // Act
         await CreateJob("old,fresh").RunAsync(TestContext.Current.CancellationToken);

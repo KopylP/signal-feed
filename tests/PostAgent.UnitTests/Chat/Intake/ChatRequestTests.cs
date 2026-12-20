@@ -11,7 +11,7 @@ public sealed class ChatRequestTests
     public void Parse_WhenMessageWasMadeByToMessage_ReturnsSameRequest()
     {
         // Arrange
-        var request = new ChatRequest(123, "Розкажи про пункт 3", "20261125070000", TestChats.Owner);
+        var request = new ChatRequest(Any.Of<int>(), Any.String("Розкажи про пункт "), Any.String(), TestChats.Owner);
 
         // Act
         var parsed = ChatRequest.Parse(request.ToMessage());
@@ -24,8 +24,8 @@ public sealed class ChatRequestTests
     public void Parse_WhenRequestCarriesTimeReaderWrote_KeepsIt()
     {
         // Arrange
-        var sent = new DateTimeOffset(2026, 11, 25, 7, 30, 0, TimeSpan.Zero);
-        var request = new ChatRequest(123, "питання", "r1", TestChats.Owner, sent);
+        var sent = TestClock.Now.AddMinutes(-Any.Int(0, 60 * 24));
+        var request = new ChatRequest(Any.Of<int>(), Any.String("питання"), Any.String(), TestChats.Owner, sent);
 
         // Act
         var parsed = ChatRequest.Parse(request.ToMessage());
@@ -38,13 +38,14 @@ public sealed class ChatRequestTests
     public void Parse_WhenRequestCarriesImage_KeepsIt()
     {
         // Arrange
-        var request = new ChatRequest(123, "що тут?", "r1", TestChats.Owner, null, new QuestionImage("file-1", "image/png"));
+        var image = new QuestionImage(Any.String("file-"), Any.OneOf("image/png", "image/jpeg", "image/webp"));
+        var request = new ChatRequest(Any.Of<int>(), Any.String("що тут?"), Any.String(), TestChats.Owner, null, image);
 
         // Act
         var parsed = ChatRequest.Parse(request.ToMessage());
 
         // Assert
-        Assert.Equal(new QuestionImage("file-1", "image/png"), parsed?.Image);
+        Assert.Equal(image, parsed?.Image);
     }
 
     [Fact]

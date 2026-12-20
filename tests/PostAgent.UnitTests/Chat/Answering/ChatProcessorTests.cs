@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using PostAgent.Chat;
 using PostAgent.Chat.Agent;
@@ -14,11 +15,17 @@ namespace PostAgent.UnitTests.Chat.Answering;
 
 public sealed class ChatProcessorTests
 {
-    private const long Owner = TestChats.Owner;
-    private const long OtherChat = 43;
+    private static readonly long Owner = TestChats.Owner;
+    private static readonly long OtherChat = TestChats.Other();
 
-    private static readonly QuestionImage Image = new("file-1", "image/png");
-    private static readonly ChatImage Downloaded = new(BinaryData.FromString("bytes"), "image/png");
+    private static readonly QuestionImage Image = new(Any.String("file-"), "image/png");
+    private static readonly ChatImage Downloaded = new(BinaryData.FromString(Any.String()), "image/png");
+
+    // The owner's conversation, which already handled one update; the question and the answer are any text.
+    private readonly ChatState _conversation = ChatStateFactory.Conversation();
+    private readonly string _question = Any.String("питання");
+    private readonly string _answer = Any.String("відповідь");
+    private readonly long _updateId;
 
     private readonly Mock<IChatStateStore> _state = new();
     private readonly Mock<IChatAgent> _agent = new();
@@ -29,8 +36,9 @@ public sealed class ChatProcessorTests
 
     public ChatProcessorTests()
     {
-        _state.SetupConversation(Owner, ChatStateFactory.Conversation());
-        _agent.SetupAnswer("відповідь");
+        _updateId = Any.Except(Handled);
+        _state.SetupConversation(Owner, _conversation);
+        _agent.SetupAnswer(_answer);
         _images.Setup(i => i.DownloadAsync(Image, It.IsAny<CancellationToken>())).ReturnsAsync(Downloaded);
         _overrides.SetupStored(null);
     }
@@ -38,7 +46,10 @@ public sealed class ChatProcessorTests
     private ChatProcessor Create() =>
         ChatProcessorFactory.Create(_state.Object, _agent.Object, _notifier.Object, _images.Object, _overrides.Object, _panel.Object);
 
-    private static ChatRequest Request(long updateId = 10, string reportId = "r1", long chatId = Owner) => new(updateId, "питання", reportId, chatId);
+    private long Handled => _conversation.ProcessedUpdateIds.Single();
+
+    private ChatRequest Request(long? updateId = null, string? reportId = null, long? chatId = null) =>
+        new(updateId ?? _updateId, _question, reportId ?? _conversation.Report.ReportId, chatId ?? Owner);
 
     private Task HandleAsync(ChatRequest request) => Create().HandleAsync(request, TestContext.Current.CancellationToken);
 
@@ -59,9 +70,9 @@ public sealed class ChatProcessorTests
 
         // Assert
         Assert.Equal(["save", "send"], order.Calls);
-        Assert.Equal([(Owner, "відповідь")], _notifier.Replies());
+        Assert.Equal([(Owner, _answer)], _notifier.Replies());
         var (_, saved) = Assert.Single(_state.Saves());
-        Assert.Equal([7L, 10L], saved.ProcessedUpdateIds);
+        Assert.Equal([Handled, _updateId], saved.ProcessedUpdateIds);
         Assert.NotNull(saved.Session);
     }
 
@@ -75,7 +86,7 @@ public sealed class ChatProcessorTests
         await HandleAsync(request);
 
         // Assert
-        _agent.Verify(a => a.AskAsync(Owner, It.Is<ChatState>(s => s.Report.ReportId == "r1"), new ChatQuestion("питання", TelegramUpdateFactory.SentAt, null),
+        _agent.Verify(a => a.AskAsync(Owner, It.Is<ChatState>(s => s.Report == _conversation.Report), new ChatQuestion(_question, TelegramUpdateFactory.SentAt, null),
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -87,7 +98,7 @@ public sealed class ChatProcessorTests
 
         // Assert
         Assert.Equal(Downloaded, Assert.Single(_agent.Questions()).Image);
-        Assert.Equal([(Owner, "відповідь")], _notifier.Replies());
+        Assert.Equal([(Owner, _answer)], _notifier.Replies());
     }
 
     [Fact]
@@ -105,7 +116,7 @@ public sealed class ChatProcessorTests
     public async Task HandleAsync_WhenImageCannotBeDownloaded_RepliesFailedWithoutAskingOrSaving()
     {
         // Arrange
-        _images.Setup(i => i.DownloadAsync(Image, It.IsAny<CancellationToken>())).ThrowsAsync(new HttpRequestException("file is gone"));
+        _images.Setup(i => i.DownloadAsync(Image, It.IsAny<CancellationToken>())).ThrowsAsync(new HttpRequestException(Any.String()));
 
         // Act
         await HandleAsync(Request() with { Image = Image });
@@ -120,14 +131,15 @@ public sealed class ChatProcessorTests
     public async Task HandleAsync_WhenAgentOffersChoices_SendsThemAsButtons()
     {
         // Arrange
-        _agent.SetupReply(new ChatReply("Яке джерело видалити?", ChatStateFactory.Session(), Choices: ["@one", "@two"]));
+        string[] choices = [Any.String("@one"), Any.String("@two")];
+        _agent.SetupReply(new ChatReply(_answer, ChatStateFactory.Session(), Choices: choices));
 
         // Act
         await HandleAsync(Request());
 
         // Assert
-        Assert.Equal([(Owner, "Яке джерело видалити?")], _notifier.Replies());
-        Assert.Equal([["@one", "@two"]], Assert.Single(_notifier.ReplyKeyboards())!.Rows);
+        Assert.Equal([(Owner, _answer)], _notifier.Replies());
+        Assert.Equal(ReplyKeyboard.Of(choices).Rows, Assert.Single(_notifier.ReplyKeyboards())?.Rows);
     }
 
     [Fact]
@@ -144,8 +156,9 @@ public sealed class ChatProcessorTests
     public async Task HandleAsync_WhenLongAnswerHasChoices_OnlyLastPartCarriesThem()
     {
         // Arrange
-        var text = string.Join("\n\n", Enumerable.Repeat(new string('a', 1000), 6));
-        _agent.SetupReply(new ChatReply(text, ChatStateFactory.Session(), Choices: ["@one"]));
+        var text = string.Join("\n\n", Enumerable.Range(0, 6).Select(_ => Any.Text(1000)));
+        var choice = Any.String("@");
+        _agent.SetupReply(new ChatReply(text, ChatStateFactory.Session(), Choices: [choice]));
 
         // Act
         await HandleAsync(Request());
@@ -154,7 +167,7 @@ public sealed class ChatProcessorTests
         var keyboards = _notifier.ReplyKeyboards();
         Assert.True(keyboards.Count > 1);
         Assert.All(keyboards.SkipLast(1), Assert.Null);
-        Assert.Equal(["@one"], keyboards[^1]!.Rows.Single());
+        Assert.Equal([choice], keyboards[^1]?.Rows.Single());
     }
 
     [Fact]
@@ -178,35 +191,36 @@ public sealed class ChatProcessorTests
     public async Task HandleAsync_WhenReaderMemoryChanged_TellsItUnderAnswer()
     {
         // Arrange
-        _agent.SetupReply(new ChatReply("Добре", ChatStateFactory.Session(), MemoryNotices: ["🧠 Запам'ятав: «Робота»"]));
+        var notice = $"🧠 Запам'ятав: «{Any.String()}»";
+        _agent.SetupReply(new ChatReply(_answer, ChatStateFactory.Session(), MemoryNotices: [notice]));
 
         // Act
         await HandleAsync(Request());
 
         // Assert
-        Assert.Equal([(Owner, WebUtility.HtmlEncode("Добре\n\n🧠 Запам'ятав: «Робота»"))], _notifier.Replies());
+        Assert.Equal([(Owner, WebUtility.HtmlEncode($"{_answer}\n\n{notice}"))], _notifier.Replies());
     }
 
     [Fact]
     public async Task HandleAsync_WhenReplyClearsContext_SavesConversationWithoutSession()
     {
         // Arrange
-        _agent.SetupReply(new ChatReply("Забув", ChatStateFactory.Session(), ClearsContext: true));
+        _agent.SetupReply(new ChatReply(_answer, ChatStateFactory.Session(), ClearsContext: true));
 
         // Act
         await HandleAsync(Request());
 
         // Assert
         var (_, saved) = Assert.Single(_state.Saves());
-        Assert.Equivalent(new { Session = (object?)null, ProcessedUpdateIds = new[] { 7L, 10L }, Report = new { Overview = "Огляд" } }, saved);
-        Assert.Equal([(Owner, "Забув")], _notifier.Replies());
+        Assert.Equivalent(new { Session = (object?)null, ProcessedUpdateIds = new[] { Handled, _updateId }, _conversation.Report }, saved);
+        Assert.Equal([(Owner, _answer)], _notifier.Replies());
     }
 
     [Fact]
     public async Task HandleAsync_WhenUpdateWasAlreadyAnswered_DoesNothing()
     {
         // Act
-        await HandleAsync(Request(updateId: 7));
+        await HandleAsync(Request(updateId: Handled));
 
         // Assert
         _agent.VerifyNeverAsked();
@@ -219,22 +233,23 @@ public sealed class ChatProcessorTests
     public async Task HandleAsync_WhenAnotherQuestionWasSavedMeanwhile_AsksAgainAndAnswersOnce()
     {
         // Arrange
-        _state.SetupChangedMeanwhile(Owner, ChatStateFactory.Conversation(), ChatStateFactory.Conversation() with { ProcessedUpdateIds = [7, 11] });
+        var meanwhile = Any.Except(_updateId);
+        _state.SetupChangedMeanwhile(Owner, _conversation, _conversation with { ProcessedUpdateIds = [Handled, meanwhile] });
 
         // Act
         await HandleAsync(Request());
 
         // Assert
         Assert.Equal(2, _agent.Questions().Count);
-        Assert.Equal([7L, 11L, 10L], _state.Saves()[^1].State.ProcessedUpdateIds);
-        Assert.Equal([(Owner, "відповідь")], _notifier.Replies());
+        Assert.Equal([Handled, meanwhile, _updateId], _state.Saves()[^1].State.ProcessedUpdateIds);
+        Assert.Equal([(Owner, _answer)], _notifier.Replies());
     }
 
     [Fact]
     public async Task HandleAsync_WhenSameUpdateWasAnsweredMeanwhile_SendsNothing()
     {
         // Arrange
-        _state.SetupChangedMeanwhile(Owner, ChatStateFactory.Conversation(), ChatStateFactory.Conversation() with { ProcessedUpdateIds = [7, 10] });
+        _state.SetupChangedMeanwhile(Owner, _conversation, _conversation with { ProcessedUpdateIds = [Handled, _updateId] });
 
         // Act
         await HandleAsync(Request());
@@ -248,7 +263,7 @@ public sealed class ChatProcessorTests
     public async Task HandleAsync_WhenNewDigestArrivesDuringTurn_DropsReply()
     {
         // Arrange
-        _state.SetupChangedMeanwhile(Owner, ChatStateFactory.Conversation(), ChatStateFactory.Conversation("r2"));
+        _state.SetupChangedMeanwhile(Owner, _conversation, ChatStateFactory.Conversation());
 
         // Act
         await HandleAsync(Request());
@@ -262,7 +277,7 @@ public sealed class ChatProcessorTests
     public async Task HandleAsync_WhenConversationIsDeletedDuringTurn_DropsReply()
     {
         // Arrange
-        _state.SetupChangedMeanwhile(Owner, ChatStateFactory.Conversation(), null);
+        _state.SetupChangedMeanwhile(Owner, _conversation, null);
 
         // Act
         await HandleAsync(Request());
@@ -291,10 +306,10 @@ public sealed class ChatProcessorTests
     public async Task HandleAsync_WhenQuestionPredatesDigest_DropsItWithoutAsking()
     {
         // Arrange
-        _state.SetupConversation(Owner, ChatStateFactory.Conversation("r2"));
+        _state.SetupConversation(Owner, ChatStateFactory.Conversation());
 
         // Act
-        await HandleAsync(Request(reportId: "r1"));
+        await HandleAsync(Request(reportId: Any.String("earlier-report-")));
 
         // Assert
         _agent.VerifyNeverAsked();
@@ -319,19 +334,20 @@ public sealed class ChatProcessorTests
     public async Task HandleAsync_WhenAnotherChatAsks_AnswersAndSavesOnlyThatChat()
     {
         // Arrange
-        _state.SetupConversation(OtherChat, ChatStateFactory.Conversation());
+        var other = ChatStateFactory.Conversation();
+        _state.SetupConversation(OtherChat, other);
 
         // Act
-        await HandleAsync(Request(chatId: OtherChat));
+        await HandleAsync(Request(chatId: OtherChat, reportId: other.Report.ReportId));
 
         // Assert
         Assert.Equal([OtherChat], _state.Saves().Select(s => s.ChatId));
-        Assert.Equal([(OtherChat, "відповідь")], _notifier.Replies());
+        Assert.Equal([(OtherChat, _answer)], _notifier.Replies());
     }
 
     public static TheoryData<Exception> ModelFailures => new()
     {
-        new InvalidOperationException("model is down"),
+        new InvalidOperationException(Any.String()),
         new TaskCanceledException("timed out"), // the client's own timeout, while our token is not cancelled
     };
 
@@ -352,7 +368,7 @@ public sealed class ChatProcessorTests
 
     public static TheoryData<Exception> SendFailures => new()
     {
-        new HttpRequestException("telegram is down"),
+        new HttpRequestException(Any.String()),
         new TaskCanceledException("timed out"),
     };
 
@@ -395,7 +411,9 @@ public sealed class ChatProcessorTests
     public async Task HandleAsync_WhenAgentProposesChanges_SendsProposalAfterAnswer()
     {
         // Arrange
-        _agent.SetupReply(new ChatReply("Підготував план", ChatStateFactory.Session(), [new SettingChange(SettingChangeKind.Set, "DigestSize", "8")]));
+        var size = Any.Int(1, AgentOptions.MaxDigestItems).ToString(CultureInfo.InvariantCulture);
+        var updateId = Any.Except(Handled);
+        _agent.SetupReply(new ChatReply(_answer, ChatStateFactory.Session(), [new SettingChange(SettingChangeKind.Set, "DigestSize", size)]));
         var order = new CallOrder();
         _notifier.Setup(n => n.SendToAsync(Owner, It.IsAny<string>(), It.IsAny<ReplyKeyboard>(), It.IsAny<CancellationToken>()))
             .Callback(() => order.Add("answer")).Returns(Task.CompletedTask);
@@ -403,15 +421,15 @@ public sealed class ChatProcessorTests
             .Callback(() => order.Add("proposal")).ReturnsAsync(1);
 
         // Act
-        await HandleAsync(Request(updateId: 77));
+        await HandleAsync(Request(updateId: updateId));
 
         // Assert
         Assert.Equal(["answer", "proposal"], order.Calls);
-        _panel.Verify(p => p.SendAsync(Owner, It.Is<string>(h => h.Contains("<b>8</b>")),
-            It.Is<InlineKeyboard>(k => k.Rows.SelectMany(r => r).Select(b => b.Data).SequenceEqual(new[] { "pa:77", "pn:77" })),
+        _panel.Verify(p => p.SendAsync(Owner, It.Is<string>(h => h.Contains($"<b>{size}</b>")),
+            It.Is<InlineKeyboard>(k => k.Rows.SelectMany(r => r).Select(b => b.Data).SequenceEqual(new[] { $"pa:{updateId}", $"pn:{updateId}" })),
             It.IsAny<CancellationToken>()), Times.Once);
-        var proposal = Assert.Single(Assert.Single(_overrides.Saved()).Proposals!);
-        Assert.Equal(("77", Owner), (proposal.Id, proposal.ChatId));
+        var proposal = Assert.Single(Assert.Single(_overrides.Saved()).Proposals ?? []);
+        Assert.Equal((updateId.ToString(CultureInfo.InvariantCulture), Owner), (proposal.Id, proposal.ChatId));
     }
 
     [Fact]

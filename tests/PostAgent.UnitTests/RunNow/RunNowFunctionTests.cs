@@ -70,7 +70,7 @@ public sealed class RunNowFunctionTests
     {
         // A retry would send the digest or move the cursors again.
         // Arrange
-        _collect.Setup(j => j.RunAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("boom"));
+        _collect.Setup(j => j.RunAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException(Any.String()));
 
         // Act
         var error = await Record.ExceptionAsync(() => Function().Run("collect", Ct));

@@ -56,6 +56,13 @@ goes through the same steps in a follow-up commit on the same branch.
 
 Newest first. Only lessons that passed the bar and that no stronger form holds yet.
 
+### 2026-12-20: Run a test that draws from `Any` several times before committing it
+- **Trigger:** moving the tests to `Any` (ADR-0033): one run in eight failed when a message id above 479 put a `TgMessageFactory` post before midnight of `TestClock.Now`, and fixed "other chat" ids (43, 99) could equal the random `TestChats.Owner`.
+- **Rule:** run a test you changed to draw from `Any` five times or more (`--filter-class`), bound a range by the clock and the fixtures it meets, and take a value that must differ from another with `Any.Except` or `TestChats.Other()`, never a literal.
+- **Why:** a random value fails only on the draws that hit a hidden dependency, so one green run proves little.
+- **Applies to:** `tests/`, the Verify phase of `sdlc`.
+- **Promote when:** CI repeats the unit tests, or a test checks the ranges against the factories.
+
 ### 2026-12-17: Render a diagram through an `<img>` to check it
 - **Trigger:** checking the redrawn `chat-flow.drawio.svg` and `memory.drawio.svg` (ADR-0030 change): Playwright's `page.goto` on the `.svg` file and `screenshot` timed out after 30 s.
 - **Rule:** to look at a `*.drawio.svg` after an edit, load it as `<img src="data:image/svg+xml;base64,...">` with `page.setContent` and screenshot that element; change a label in both places it is written (the `content` attribute and the rendered `<tspan>`), keeping the number of lines so the layout holds.

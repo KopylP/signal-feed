@@ -8,8 +8,16 @@ namespace PostAgent.UnitTests.Chat.Agent.Tools;
 
 public sealed class RatePostToolTests
 {
-    private static readonly PostAgent.Shared.Posts.PostEntity Stored = PostFactory.Scored("chan_7", source: "chan");
+    private static readonly string Topic = Any.String("Тема");
+    private static readonly PostAgent.Shared.Posts.PostEntity Stored = StoredPost();
     private static readonly string Id = ChatPostId.Format(Stored.ToRef());
+
+    private static PostAgent.Shared.Posts.PostEntity StoredPost()
+    {
+        var post = PostFactory.Scored();
+        post.Topic = Topic;
+        return post;
+    }
 
     private static ChatToolServices Services(bool feedbackEnabled = true)
     {
@@ -34,12 +42,12 @@ public sealed class RatePostToolTests
 
         // Assert
         Assert.StartsWith("Done", answer);
-        services.Feedback.Verify(f => f.RecordAsync(new FeedbackItem(Id, "chan", "Тема", vote, TestClock.Now), It.IsAny<CancellationToken>()), Times.Once);
+        services.Feedback.Verify(f => f.RecordAsync(new FeedbackItem(Id, Stored.Source, Topic, vote, TestClock.Now), It.IsAny<CancellationToken>()), Times.Once);
         services.VerifyNothingSaved(); // no plan and no proposal: nothing waits for a tap
     }
 
     [Theory]
-    [InlineData("2026-11-24/missing_1")]
+    [InlineData("2026-11-24/missing_1")] // the shape of an id, but no such post
     [InlineData("not an id")]
     public async Task RatePost_WhenPostIsUnknown_RecordsNothingAndTellsAgent(string id)
     {
@@ -73,7 +81,7 @@ public sealed class RatePostToolTests
     {
         // Arrange
         var services = Services();
-        services.Feedback.Setup(f => f.RecordAsync(It.IsAny<FeedbackItem>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("table down"));
+        services.Feedback.Setup(f => f.RecordAsync(It.IsAny<FeedbackItem>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException(Any.String()));
 
         // Act
         var answer = await RateAsync(services, Id, liked: true);

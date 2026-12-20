@@ -8,7 +8,7 @@ namespace PostAgent.UnitTests.Chat.Answering;
 
 public sealed class SettingsProposalSenderTests
 {
-    private const long Chat = TestChats.Owner;
+    private static readonly long Chat = TestChats.Owner;
 
     private readonly Mock<IOverridesStore> _store = new();
     private readonly Mock<ITelegramPanel> _panel = new();

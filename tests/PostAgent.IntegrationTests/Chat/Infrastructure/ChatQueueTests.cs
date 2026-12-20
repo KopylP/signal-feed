@@ -26,7 +26,7 @@ public sealed class ChatQueueTests(AzuriteFixture azurite) : IAsyncLifetime
     public async Task EnqueueAsync_Always_StoresRequestTheChatFunctionCanParse()
     {
         // Arrange
-        var request = new ChatRequest(7, "що нового?", "r1", TestChats.Owner, TestClock.Now, new QuestionImage("photo-1", "image/jpeg"));
+        var request = new ChatRequest(Any.Of<int>(), Any.String("що нового? "), Any.String(), TestChats.Owner, TestClock.Now, new QuestionImage(Any.String("photo-"), "image/jpeg"));
 
         // Act
         await new ChatQueue(_queue).EnqueueAsync(request, Ct);
@@ -41,7 +41,7 @@ public sealed class ChatQueueTests(AzuriteFixture azurite) : IAsyncLifetime
     {
         // A question answered hours later would only confuse the reader.
         // Arrange
-        var request = new ChatRequest(7, "що нового?", "r1", TestChats.Owner);
+        var request = new ChatRequest(Any.Of<int>(), Any.String("що нового? "), Any.String(), TestChats.Owner);
 
         // Act
         await new ChatQueue(_queue).EnqueueAsync(request, Ct);

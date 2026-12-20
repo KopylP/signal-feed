@@ -31,10 +31,12 @@ public sealed class DigestSelectorTests
     public void Build_WhenNoPostReachesThreshold_ReturnsBestMarkedNotInteresting()
     {
         // Arrange
-        PostEntity[] posts = [PostFactory.Scored("a", score: 5), PostFactory.Scored("b", score: 6)];
+        var threshold = Any.Int(2, 10);
+        var lower = Any.Int(0, threshold - 2);
+        PostEntity[] posts = [PostFactory.Scored("a", score: lower), PostFactory.Scored("b", score: Any.Int(lower + 1, threshold - 1))];
 
         // Act
-        var items = DigestSelector.Build(posts, OptionsFactory.Default(o => o.InterestingThreshold = 7), TestClock.Now);
+        var items = DigestSelector.Build(posts, OptionsFactory.Default(o => o.InterestingThreshold = threshold), TestClock.Now);
 
         // Assert
         Assert.Equal(["b", "a"], items.Select(i => i.Post.RowKey));
@@ -42,13 +44,14 @@ public sealed class DigestSelectorTests
     }
 
     [Fact]
-    public void Build_WhenScoreEqualsThreshold_MarksPostInteresting()
+    public void Build_WhenScoreReachesThreshold_MarksPostInteresting()
     {
         // Arrange
-        PostEntity[] posts = [PostFactory.Scored("a", score: 7)];
+        var threshold = Any.Int(0, 10);
+        PostEntity[] posts = [PostFactory.Scored(score: Any.OneOf(threshold, Any.Int(threshold, 10)))];
 
         // Act
-        var items = DigestSelector.Build(posts, OptionsFactory.Default(o => o.InterestingThreshold = 7), TestClock.Now);
+        var items = DigestSelector.Build(posts, OptionsFactory.Default(o => o.InterestingThreshold = threshold), TestClock.Now);
 
         // Assert
         Assert.True(Assert.Single(items).IsInteresting);
@@ -68,7 +71,7 @@ public sealed class DigestSelectorTests
     public void Build_WhenPostIsDuplicate_DropsIt()
     {
         // Arrange
-        PostEntity[] posts = [PostFactory.Scored("a", score: 9), PostFactory.Duplicate("b", of: "a", score: 4)];
+        PostEntity[] posts = [PostFactory.Scored("a"), PostFactory.Duplicate("b", of: "a", score: Any.Int(0, 10))];
 
         // Act
         var items = DigestSelector.Build(posts, OptionsFactory.Default(), TestClock.Now);
@@ -81,7 +84,7 @@ public sealed class DigestSelectorTests
     public void Build_WhenNothingInLast26Hours_FallsBackTo48Hours()
     {
         // Arrange
-        PostEntity[] posts = [PostFactory.Scored("old", score: 8, hoursAgo: 30), PostFactory.Scored("older", score: 8, hoursAgo: 60)];
+        PostEntity[] posts = [PostFactory.Scored("old", hoursAgo: Any.Double(26.5, 47.5)), PostFactory.Scored("older", hoursAgo: Any.Double(48.5, 96))];
 
         // Act
         var items = DigestSelector.Build(posts, OptionsFactory.Default(), TestClock.Now);
@@ -94,7 +97,7 @@ public sealed class DigestSelectorTests
     public void Build_WhenThereArePostsInLast24Hours_DoesNotFallBackTo48Hours()
     {
         // Arrange
-        PostEntity[] posts = [PostFactory.Scored("fresh", score: 2, hoursAgo: 2), PostFactory.Scored("old", score: 9, hoursAgo: 30)];
+        PostEntity[] posts = [PostFactory.Scored("fresh", hoursAgo: Any.Double(0.1, 23.9)), PostFactory.Scored("old", hoursAgo: Any.Double(26.5, 47.5))];
 
         // Act
         var items = DigestSelector.Build(posts, OptionsFactory.Default(), TestClock.Now);
@@ -120,7 +123,7 @@ public sealed class DigestSelectorTests
     public void Build_WhenPostsAreNotScored_IgnoresThem()
     {
         // Arrange
-        PostEntity[] posts = [PostFactory.Unscored("new"), PostFactory.Sent("sent", score: 9), PostFactory.Scored("ok", score: 5)];
+        PostEntity[] posts = [PostFactory.Unscored("new"), PostFactory.Sent("sent"), PostFactory.Scored("ok")];
 
         // Act
         var items = DigestSelector.Build(posts, OptionsFactory.Default(), TestClock.Now);
@@ -154,7 +157,7 @@ public sealed class DigestSelectorTests
     public void CountSkipped_WhenDuplicateWasKeptFromScoring_CountsItAsDuplicate()
     {
         // Arrange
-        PostEntity[] posts = [PostFactory.Scored("a", score: 9), PostFactory.Duplicate("copy", of: "a")];
+        PostEntity[] posts = [PostFactory.Scored("a"), PostFactory.Duplicate("copy", of: "a")];
         var items = DigestSelector.Build(posts, OptionsFactory.Default(), TestClock.Now);
 
         // Act
@@ -168,7 +171,7 @@ public sealed class DigestSelectorTests
     public void CountSkipped_WhenEveryCandidateIsInDigest_ReturnsNone()
     {
         // Arrange
-        PostEntity[] posts = [PostFactory.Scored("a", score: 9), PostFactory.Scored("b", score: 8)];
+        PostEntity[] posts = [PostFactory.Scored(), PostFactory.Scored()];
         var items = DigestSelector.Build(posts, OptionsFactory.Default(), TestClock.Now);
 
         // Act
@@ -184,10 +187,10 @@ public sealed class DigestSelectorTests
         // Arrange
         PostEntity[] posts =
         [
-            PostFactory.Unscored("stuck", hoursAgo: 3),
-            PostFactory.Unscored("just_collected", hoursAgo: 1),
-            PostFactory.Unscored("before_last_digest", hoursAgo: 30),
-            PostFactory.Scored("scored", score: 5, hoursAgo: 3),
+            PostFactory.Unscored(hoursAgo: Any.Double(2.1, 25.9)),              // stuck
+            PostFactory.Unscored(hoursAgo: Any.Double(0, 1.9)),                 // just collected
+            PostFactory.Unscored(hoursAgo: Any.Double(26.1, 48)),               // before the last digest
+            PostFactory.Scored(hoursAgo: Any.Double(2.1, 25.9)),
         ];
 
         // Act

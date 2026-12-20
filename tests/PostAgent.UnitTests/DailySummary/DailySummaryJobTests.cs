@@ -95,7 +95,7 @@ public sealed class DailySummaryJobTests
     {
         // Arrange
         _posts.SetupRecentPosts(PostFactory.Scored("yesterday", hoursAgo: 12));
-        _store.Setup(s => s.SaveAsync(It.IsAny<DailyStats>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("storage is down"));
+        _store.Setup(s => s.SaveAsync(It.IsAny<DailyStats>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException(Any.String()));
 
         // Act
         var error = await Record.ExceptionAsync(() => Job().RunAsync(Ct));
@@ -110,7 +110,7 @@ public sealed class DailySummaryJobTests
     {
         // A day half-deleted by a failed cleanup gives a smaller summary than the stored one.
         // Arrange
-        SetupStoredSummary("2026-11-23", collected: 10);
+        SetupStoredSummary("2026-11-23", collected: Any.Int(2, 1000));
         _posts.SetupRecentPosts(PostFactory.Scored("only", hoursAgo: 12));
 
         // Act
@@ -125,7 +125,7 @@ public sealed class DailySummaryJobTests
     {
         // Arrange
         SetupStoredSummary("2026-11-23", collected: 1);
-        _posts.SetupRecentPosts(PostFactory.Scored("late", score: 9, hoursAgo: 12));
+        _posts.SetupRecentPosts(PostFactory.Scored("late", hoursAgo: 12));
 
         // Act
         await Job().RunAsync(Ct);

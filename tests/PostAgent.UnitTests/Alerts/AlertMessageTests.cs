@@ -9,26 +9,30 @@ public sealed class AlertMessageTests
     public void Format_WhenPostIsBundle_ShowsMessageCountInsteadOfAuthor()
     {
         // Arrange
-        var post = PostFactory.FromGroup("a", messages: 23);
-        post.Author = "ann";
+        var messages = Any.Int(2, 1000);
+        var post = PostFactory.FromGroup(messages: messages);
+        post.Author = Any.String("author");
 
         // Act
         var html = AlertMessage.Format([post]);
 
         // Assert
-        Assert.Contains("@chat · 23 повідомлень", html);
-        Assert.DoesNotContain("ann", html);
+        Assert.Contains($"@{post.Source} · {messages} повідомлень", html);
+        Assert.DoesNotContain(post.Author, html);
     }
 
     [Fact]
     public void Format_Always_StartsWithSirenAndShowsTopicAndLink()
     {
+        // Arrange
+        var post = PostFactory.FromGroup();
+
         // Act
-        var html = AlertMessage.Format([PostFactory.FromGroup("a", source: "src")]);
+        var html = AlertMessage.Format([post]);
 
         // Assert
         Assert.StartsWith("🚨", html);
-        Assert.Contains("<b>Тема</b>", html);
-        Assert.Contains("<a href=\"https://t.me/src/1\">Читати</a>", html);
+        Assert.Contains($"<b>{post.Topic}</b>", html);
+        Assert.Contains($"<a href=\"{post.Url}\">Читати</a>", html);
     }
 }

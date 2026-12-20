@@ -1,4 +1,5 @@
 using PostAgent.Shared.Chat;
+using PostAgent.TestKit;
 using PostAgent.TestKit.Chat;
 
 namespace PostAgent.UnitTests.Shared.Chat;
@@ -40,14 +41,16 @@ public sealed class ChatStateTests
     {
         // Arrange
         var state = ChatStateFactory.Conversation(withSession: false);
+        var handled = state.ProcessedUpdateIds.Single();
+        var updateId = Any.Except(handled);
 
         // Act
-        var next = state.WithProcessed(8, ChatStateFactory.Session("""{"a":1}"""));
+        var next = state.WithProcessed(updateId, ChatStateFactory.Session("""{"a":1}"""));
 
         // Assert
         Assert.Null(state.Session);
-        Assert.Equal([7L], state.ProcessedUpdateIds);
-        Assert.Equal([7L, 8L], next.ProcessedUpdateIds);
+        Assert.Equal([handled], state.ProcessedUpdateIds);
+        Assert.Equal([handled, updateId], next.ProcessedUpdateIds);
         Assert.Equal("""{"a":1}""", next.Session?.GetRawText());
     }
 
@@ -55,28 +58,30 @@ public sealed class ChatStateTests
     public void WithProcessed_WhenAlbumsWereAnswered_KeepsThem()
     {
         // Arrange
-        var state = ChatStateFactory.Conversation(albums: "album-1");
+        var album = Any.String("album-");
+        var state = ChatStateFactory.Conversation(albums: album);
 
         // Act
-        var next = state.WithProcessed(8, ChatStateFactory.Session());
+        var next = state.WithProcessed(Any.Of<long>(), ChatStateFactory.Session());
 
         // Assert
-        Assert.True(next.HasAlbum("album-1"));
+        Assert.True(next.HasAlbum(album));
     }
 
     [Fact]
     public void WithoutSession_WhenCalled_DropsSessionAndKeepsDigestIdsAndAlbums()
     {
         // Arrange
-        var state = ChatStateFactory.Conversation("r1", albums: "album-1");
+        var album = Any.String("album-");
+        var state = ChatStateFactory.Conversation(albums: album);
 
         // Act
         var next = state.WithoutSession();
 
         // Assert
         Assert.Null(next.Session);
-        Assert.Equal("r1", next.Report.ReportId);
-        Assert.Equal([7L], next.ProcessedUpdateIds);
-        Assert.True(next.HasAlbum("album-1"));
+        Assert.Equal(state.Report, next.Report);
+        Assert.Equal(state.ProcessedUpdateIds, next.ProcessedUpdateIds);
+        Assert.True(next.HasAlbum(album));
     }
 }

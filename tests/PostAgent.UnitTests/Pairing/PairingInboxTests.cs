@@ -12,8 +12,8 @@ namespace PostAgent.UnitTests.Pairing;
 // Whether a chat is added, already bound or over the limit is decided by the binding store (its integration test); this tests what the inbox does with it.
 public sealed class PairingInboxTests
 {
-    private const string Key = "pairing-key-0123456789";
-    private const long Owner = TestChats.Owner;
+    private static readonly string Key = Any.String("pairing-key-");
+    private static readonly long Owner = TestChats.Owner;
     private const int MaxChats = 5;
 
     private readonly Mock<IChatBindingStore> _store = new();
@@ -36,8 +36,8 @@ public sealed class PairingInboxTests
         })),
         NullLogger<PairingInbox>.Instance);
 
-    private static Update Start(string key = Key, long chatId = Owner, ChatType type = ChatType.Private) =>
-        TelegramUpdateFactory.Text($"/start {key}", chatId, type);
+    private static Update Start(string? key = null, long? chatId = null, ChatType type = ChatType.Private) =>
+        TelegramUpdateFactory.Text($"/start {key ?? Key}", chatId ?? Owner, type);
 
     private void VerifyNothingBound() => _store.Verify(s => s.TryBindAsync(It.IsAny<long>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
 
@@ -64,7 +64,7 @@ public sealed class PairingInboxTests
     {
         // The bot is not an oracle for guessing the key.
         // Act
-        var claimed = await Inbox().HandleAsync(Start(key: "guess"), Ct);
+        var claimed = await Inbox().HandleAsync(Start(key: Any.String("guess")), Ct);
 
         // Assert
         Assert.True(claimed);

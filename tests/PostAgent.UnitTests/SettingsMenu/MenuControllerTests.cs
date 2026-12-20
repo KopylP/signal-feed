@@ -11,7 +11,7 @@ namespace PostAgent.UnitTests.SettingsMenu;
 // The controller drives the real editor and proposals; the store holds the state before, its saves are the state after.
 public sealed class MenuControllerTests
 {
-    private const long Owner = TestChats.Owner;
+    private static readonly long Owner = TestChats.Owner;
     private const int MenuMessage = 7;
 
     private readonly Mock<IOverridesStore> _store = new();
@@ -26,8 +26,8 @@ public sealed class MenuControllerTests
 
     private Task PressAsync(MenuAction action, AgentOptions? options = null) => Controller(options).HandleCallbackAsync(Owner, MenuMessage, action, Ct);
 
-    private static PendingInput Question(string key, string action = "set", long chatId = Owner) =>
-        new(key, action, MenuMessage, TestClock.Now.AddMinutes(10), chatId);
+    private static PendingInput Question(string key, string action = "set", long? chatId = null) =>
+        new(key, action, MenuMessage, TestClock.Now.AddMinutes(10), chatId ?? Owner);
 
     private void SetupQuestion(PendingInput question) => _store.SetupStored(SettingsOverrides.Empty with { Pending = question });
 
@@ -181,7 +181,7 @@ public sealed class MenuControllerTests
     public async Task HandleCallbackAsync_WhenMessageCannotBeEdited_SendsScreenAsNewMessage()
     {
         // Arrange
-        _panel.SetupEditFailure(new InvalidOperationException("message to edit not found"));
+        _panel.SetupEditFailure(new InvalidOperationException(Any.String()));
 
         // Act
         await PressAsync(MenuAction.OpenGroup(SettingGroup.Digest));

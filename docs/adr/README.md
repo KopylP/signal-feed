@@ -55,3 +55,4 @@ If a future maintainer would ask "why on earth is it done like this?", write it 
 | [0030](0030-let-the-reader-send-an-image-to-the-chat-for-one-turn.md) | Let the reader send an image to the chat for one turn | Accepted |
 | [0031](0031-test-with-moq-and-emulators.md) | Test with Moq and emulators | Accepted |
 | [0032](0032-send-telemetry-through-opentelemetry-with-application-insights-3.md) | Send telemetry through OpenTelemetry with Application Insights 3 | Accepted |
+| [0033](0033-generate-values-a-test-does-not-depend-on-with-autofixture.md) | Generate the values a test does not depend on with AutoFixture | Accepted |

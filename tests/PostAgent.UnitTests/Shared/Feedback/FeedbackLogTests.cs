@@ -5,16 +5,22 @@ namespace PostAgent.UnitTests.Shared.Feedback;
 
 public sealed class FeedbackLogTests
 {
-    private static FeedbackItem Item(string id, FeedbackVote vote = FeedbackVote.Up) => new(id, "src", "Тема", vote, TestClock.Now);
+    private static readonly string Source = Any.String("src");
+    private static readonly string Topic = Any.String("Тема");
+
+    private static FeedbackItem Item(string id, FeedbackVote vote = FeedbackVote.Up) => new(id, Source, Topic, vote, TestClock.Now);
 
     [Fact]
     public void Add_WhenPostWasVotedOn_ReplacesOldVoteAtEnd()
     {
+        // Arrange
+        var (a, b) = (Any.String("a"), Any.String("b"));
+
         // Act
-        var log = FeedbackLog.Add([Item("a"), Item("b")], Item("a", FeedbackVote.Down));
+        var log = FeedbackLog.Add([Item(a), Item(b)], Item(a, FeedbackVote.Down));
 
         // Assert
-        Assert.Equal([Item("b"), Item("a", FeedbackVote.Down)], log);
+        Assert.Equal([Item(b), Item(a, FeedbackVote.Down)], log);
     }
 
     [Fact]

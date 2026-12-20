@@ -153,7 +153,7 @@ public sealed class DigestReportTests
         // Assert
         Assert.Null(report.Overview);
         Assert.Equal(4, report.Headlines.Count);
-        Assert.Equivalent(new { Title = "Тема", Text = "Причина" }, report.Headlines[0]);
+        Assert.Equivalent(new { Title = _items[0].Post.Topic, Text = _items[0].Post.Reason }, report.Headlines[0]);
         Assert.Equal(DigestSkipped.None, report.Skipped);
     }
 
@@ -162,13 +162,14 @@ public sealed class DigestReportTests
     {
         // Arrange
         var report = DigestReport.Plain(_items);
+        var skipped = new DigestSkipped(Duplicates: Any.Int(0, 100), Other: Any.Int(0, 100));
 
         // Act
-        var withSkipped = report.WithSkipped(new DigestSkipped(Duplicates: 2, Other: 3));
+        var withSkipped = report.WithSkipped(skipped);
 
         // Assert
-        Assert.Equal(new DigestSkipped(2, 3), withSkipped.Skipped);
-        Assert.Equal(5, withSkipped.Skipped.Total);
+        Assert.Equal(skipped, withSkipped.Skipped);
+        Assert.Equal(skipped.Duplicates + skipped.Other, withSkipped.Skipped.Total);
     }
 
     [Fact]

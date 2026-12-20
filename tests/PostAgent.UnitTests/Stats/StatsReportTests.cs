@@ -1,5 +1,6 @@
 using PostAgent.Shared.Stats;
 using PostAgent.Stats;
+using PostAgent.TestKit;
 
 namespace PostAgent.UnitTests.Stats;
 
@@ -11,11 +12,23 @@ public sealed class StatsReportTests
     [Fact]
     public void Build_WithSeveralDays_SumsThemAndWeightsAverageByScoredPosts()
     {
+        // Arrange
+        var first = Day(Any.String(), Any.Int(0, 500), Any.Int(1, 500), Any.Int(0, 100), Any.Double(0, 10), []);
+        var second = Day(Any.String(), Any.Int(0, 500), Any.Int(1, 500), Any.Int(0, 100), Any.Double(0, 10), []);
+
         // Act
-        var report = StatsReport.Build([Day("a", 10, 10, 2, 4.0, []), Day("b", 30, 30, 9, 6.0, [])], []);
+        var report = StatsReport.Build([first, second], []);
 
         // Assert
-        Assert.Equivalent(new { Days = 2, Collected = 40, Scored = 40, Interesting = 11, AverageScore = 5.5 }, report);
+        Assert.Equivalent(new
+        {
+            Days = 2,
+            Collected = first.Collected + second.Collected,
+            Scored = first.Scored + second.Scored,
+            Interesting = first.Interesting + second.Interesting,
+        }, report);
+        var weighted = ((first.AverageScore * first.Scored) + (second.AverageScore * second.Scored)) / (first.Scored + second.Scored);
+        Assert.Equal(weighted, report.AverageScore, precision: 9);
     }
 
     [Fact]
@@ -51,11 +64,18 @@ public sealed class StatsReportTests
     [Fact]
     public void Build_WithUsage_SumsTokensPerPurpose()
     {
+        // Arrange
+        UsageDay first = new(Any.String(), "chat", Any.Int(0, 100), Any.Int(0, 100_000), Any.Int(0, 10_000));
+        UsageDay second = new(Any.String(), "chat", Any.Int(0, 100), Any.Int(0, 100_000), Any.Int(0, 10_000));
+        UsageDay other = new(Any.String(), "scoring", Any.Int(0, 100), Any.Int(0, 100_000), Any.Int(0, 10_000));
+
         // Act
-        var report = StatsReport.Build([], [new("a", "chat", 2, 100, 10), new("b", "chat", 1, 50, 5), new("a", "scoring", 4, 1000, 100)]);
+        var report = StatsReport.Build([], [first, second, other]);
 
         // Assert
         Assert.Equal(2, report.Usage.Count);
-        Assert.Equal(new UsageTotal("chat", 3, 150, 15), report.Usage.Single(u => u.Purpose == "chat"));
+        Assert.Equal(
+            new UsageTotal("chat", first.Calls + second.Calls, first.InputTokens + second.InputTokens, first.OutputTokens + second.OutputTokens),
+            report.Usage.Single(u => u.Purpose == "chat"));
     }
 }

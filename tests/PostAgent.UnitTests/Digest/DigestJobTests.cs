@@ -13,7 +13,7 @@ namespace PostAgent.UnitTests.Digest;
 
 public sealed class DigestJobTests
 {
-    private const long OtherChat = 43;
+    private static readonly long OtherChat = TestChats.Other();
 
     private readonly Mock<IPostRepository> _posts = new();
     private readonly Mock<IDigestSummarizer> _summarizer = new();
@@ -22,14 +22,18 @@ public sealed class DigestJobTests
     private readonly Mock<IPoisonQueues> _poisonQueues = new();
     private readonly CallOrder _order = new();
 
-    public DigestJobTests() => _summarizer.SetupOverview("Огляд дня");
+    // Any overview the summarizer writes.
+    private readonly string _overview = Any.String("Огляд");
+
+    public DigestJobTests() => _summarizer.SetupOverview(_overview);
 
     [Fact]
     public async Task RunAsync_Always_ReadsEffectiveOptionsOnceAndUsesTheirDigestSize()
     {
         // Arrange
-        var best = PostFactory.Scored("a", score: 9, hoursAgo: 2);
-        _posts.SetupRecentPosts(best, PostFactory.Scored("b", score: 8, hoursAgo: 2));
+        var score = Any.Int(1, 10);
+        var best = PostFactory.Scored(score: score, hoursAgo: 2);
+        _posts.SetupRecentPosts(best, PostFactory.Scored(score: Any.Int(0, score - 1), hoursAgo: 2));
         var options = EffectiveOptionsFactory.From(OptionsFactory.Default(o => o.DigestSize = 1));
         var job = CreateJob(options.Object);
 
@@ -89,8 +93,9 @@ public sealed class DigestJobTests
     public async Task RunAsync_WhenPostsAreSelected_SendsOverviewWithEntriesAndMarksPostsSentOnce()
     {
         // Arrange
-        var first = PostFactory.Scored("a", score: 9, hoursAgo: 2);
-        var second = PostFactory.Scored("b", score: 4, hoursAgo: 3);
+        var score = Any.Int(1, 10);
+        var first = PostFactory.Scored(score: score, hoursAgo: 2);
+        var second = PostFactory.Scored(score: Any.Int(0, score - 1), hoursAgo: 3);
         _posts.SetupRecentPosts(first, second);
         var job = CreateJob();
 
@@ -99,7 +104,7 @@ public sealed class DigestJobTests
 
         // Assert
         var digest = Assert.Single(_notifier.Broadcasts());
-        Assert.Contains("Огляд дня", digest, StringComparison.Ordinal);
+        Assert.Contains(_overview, digest, StringComparison.Ordinal);
         Assert.Contains("Пояснення", digest, StringComparison.Ordinal);
         _posts.VerifyMarkedSent(first, second);
     }
@@ -108,7 +113,7 @@ public sealed class DigestJobTests
     public async Task RunAsync_WhenDigestIsSent_SendsNoRatingKeyboardAfterIt()
     {
         // Arrange
-        _posts.SetupRecentPosts(PostFactory.Scored("a", score: 9, hoursAgo: 2));
+        _posts.SetupRecentPosts(PostFactory.Scored(hoursAgo: 2));
         var job = CreateJob();
 
         // Act
@@ -123,7 +128,8 @@ public sealed class DigestJobTests
     public async Task RunAsync_WhenPostsWereLeftOut_TellsHowManyCanBeSkipped()
     {
         // Arrange
-        _posts.SetupRecentPosts(PostFactory.Scored("a", score: 9, hoursAgo: 2), PostFactory.Duplicate("copy", of: "a", score: 4, hoursAgo: 3));
+        var original = PostFactory.Scored(hoursAgo: 2);
+        _posts.SetupRecentPosts(original, PostFactory.Duplicate(null, of: original.RowKey, score: Any.Int(0, 10), hoursAgo: 3));
         var job = CreateJob();
 
         // Act
@@ -139,16 +145,16 @@ public sealed class DigestJobTests
     public async Task RunAsync_WhenSummarizerFails_SendsPlainDigestWithScoringReasonAndMarksPostsSent()
     {
         // Arrange
-        var post = PostFactory.Scored("a", score: 9, hoursAgo: 2);
+        var post = PostFactory.Scored(hoursAgo: 2);
         _posts.SetupRecentPosts(post);
-        _summarizer.SetupFailure(new InvalidOperationException("model is down"));
+        _summarizer.SetupFailure(new InvalidOperationException(Any.String()));
         var job = CreateJob();
 
         // Act
         await job.RunAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Contains("Причина", Assert.Single(_notifier.Broadcasts()), StringComparison.Ordinal);
+        Assert.Contains(post.Reason ?? string.Empty, Assert.Single(_notifier.Broadcasts()), StringComparison.Ordinal);
         _posts.VerifyMarkedSent(post);
     }
 
@@ -177,7 +183,7 @@ public sealed class DigestJobTests
         // Arrange
         _posts.SetupRecentPosts(SevenTopPosts());
         _summarizer.SetupOverview("Огляд", text: new string('с', 700));
-        _notifier.SetupBroadcastFailure(new InvalidOperationException("telegram is down"), onCall: 2);
+        _notifier.SetupBroadcastFailure(new InvalidOperationException(Any.String()), onCall: 2);
         var job = CreateJob();
 
         // Act
@@ -192,7 +198,7 @@ public sealed class DigestJobTests
     public async Task RunAsync_WhenOnlyUnscoredPostsExist_SendsUnscoredWarningInsteadOfNoPosts()
     {
         // Arrange
-        _posts.SetupRecentPosts(PostFactory.Unscored("stuck", hoursAgo: 3));
+        _posts.SetupRecentPosts(PostFactory.Unscored(hoursAgo: 3));
         var job = CreateJob();
 
         // Act
@@ -207,8 +213,8 @@ public sealed class DigestJobTests
     public async Task RunAsync_WhenSomePostsAreUnscored_WarnsAfterDigest()
     {
         // Arrange
-        var post = PostFactory.Scored("a", score: 9, hoursAgo: 2);
-        _posts.SetupRecentPosts(post, PostFactory.Unscored("stuck", hoursAgo: 3));
+        var post = PostFactory.Scored(hoursAgo: 2);
+        _posts.SetupRecentPosts(post, PostFactory.Unscored(hoursAgo: 3));
         var job = CreateJob();
 
         // Act
@@ -217,7 +223,7 @@ public sealed class DigestJobTests
         // Assert
         var messages = _notifier.Broadcasts();
         Assert.Equal(2, messages.Count);
-        Assert.Contains("Огляд дня", messages[0], StringComparison.Ordinal);
+        Assert.Contains(_overview, messages[0], StringComparison.Ordinal);
         Assert.Equal(DigestMessage.Unscored(1), messages[1]);
         _posts.VerifyMarkedSent(post);
     }
@@ -226,7 +232,7 @@ public sealed class DigestJobTests
     public async Task RunAsync_WhenDigestIsSent_StartsConversationWithSnapshotAfterMarkingPosts()
     {
         // Arrange
-        _posts.SetupRecentPosts(PostFactory.Scored("a", score: 9, hoursAgo: 2));
+        _posts.SetupRecentPosts(PostFactory.Scored(hoursAgo: 2));
         _posts.RecordMarksIn(_order);
         _chatState.RecordStartsIn(_order);
         var job = CreateJob();
@@ -237,7 +243,7 @@ public sealed class DigestJobTests
         // Assert
         _chatState.Verify(s => s.StartNewAsync(
             TestChats.Owner,
-            It.Is<ReportSnapshot>(r => r.Overview == "Огляд дня" && r.ReportId == "20261124080000" && r.Entries.Single().Section == "Headlines"),
+            It.Is<ReportSnapshot>(r => r.Overview == _overview && r.ReportId == "20261124080000" && r.Entries.Single().Section == "Headlines"),
             It.IsAny<CancellationToken>()), Times.Once);
         Assert.Equal(["mark", "start conversation"], _order.Calls);
     }
@@ -246,7 +252,7 @@ public sealed class DigestJobTests
     public async Task RunAsync_WhenSeveralChatsAreBound_StartsSameConversationInEach()
     {
         // Arrange
-        _posts.SetupRecentPosts(PostFactory.Scored("a", score: 9, hoursAgo: 2));
+        _posts.SetupRecentPosts(PostFactory.Scored(hoursAgo: 2));
         var job = CreateJob(chats: ChatResolverFactory.For(TestChats.Owner, OtherChat));
 
         // Act
@@ -262,9 +268,9 @@ public sealed class DigestJobTests
     public async Task RunAsync_WhenSnapshotCannotBeSaved_StillSendsDigestAndMarksPosts()
     {
         // Arrange
-        var post = PostFactory.Scored("a", score: 9, hoursAgo: 2);
+        var post = PostFactory.Scored(hoursAgo: 2);
         _posts.SetupRecentPosts(post);
-        _chatState.SetupStartFailure(new InvalidOperationException("blob is down"));
+        _chatState.SetupStartFailure(new InvalidOperationException(Any.String()));
         var job = CreateJob();
 
         // Act
@@ -279,8 +285,8 @@ public sealed class DigestJobTests
     public async Task RunAsync_WhenSummarizerFails_StillStartsConversationWithPlainSnapshot()
     {
         // Arrange
-        _posts.SetupRecentPosts(PostFactory.Scored("a", score: 9, hoursAgo: 2));
-        _summarizer.SetupFailure(new InvalidOperationException("model is down"));
+        _posts.SetupRecentPosts(PostFactory.Scored(hoursAgo: 2));
+        _summarizer.SetupFailure(new InvalidOperationException(Any.String()));
         var job = CreateJob();
 
         // Act
@@ -296,8 +302,10 @@ public sealed class DigestJobTests
     public async Task RunAsync_WhenPoisonQueuesHoldMessages_WarnsAfterDigest()
     {
         // Arrange
-        _posts.SetupRecentPosts(PostFactory.Scored("a", score: 9, hoursAgo: 2));
-        _poisonQueues.SetupCounts(new PoisonQueueCount("to-score", 3), new PoisonQueueCount("to-alert", 1));
+        _posts.SetupRecentPosts(PostFactory.Scored(hoursAgo: 2));
+        var toScore = Any.Int(1, 100);
+        var toAlert = Any.Int(1, 100);
+        _poisonQueues.SetupCounts(new PoisonQueueCount("to-score", toScore), new PoisonQueueCount("to-alert", toAlert));
         var job = CreateJob();
 
         // Act
@@ -306,8 +314,8 @@ public sealed class DigestJobTests
         // Assert
         var messages = _notifier.Broadcasts();
         Assert.Equal(2, messages.Count);
-        Assert.Contains("to-score-poison: 3", messages[1], StringComparison.Ordinal);
-        Assert.Contains("to-alert-poison: 1", messages[1], StringComparison.Ordinal);
+        Assert.Contains($"to-score-poison: {toScore}", messages[1], StringComparison.Ordinal);
+        Assert.Contains($"to-alert-poison: {toAlert}", messages[1], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -315,7 +323,7 @@ public sealed class DigestJobTests
     {
         // Arrange
         _posts.SetupRecentPosts();
-        var poisoned = new PoisonQueueCount("chat-messages", 2);
+        var poisoned = new PoisonQueueCount("chat-messages", Any.Int(1, 100));
         _poisonQueues.SetupCounts(poisoned);
         var job = CreateJob();
 
@@ -330,9 +338,9 @@ public sealed class DigestJobTests
     public async Task RunAsync_WhenPoisonQueueCheckFails_StillSendsDigestAndMarksPosts()
     {
         // Arrange
-        var post = PostFactory.Scored("a", score: 9, hoursAgo: 2);
+        var post = PostFactory.Scored(hoursAgo: 2);
         _posts.SetupRecentPosts(post);
-        _poisonQueues.SetupFailure(new InvalidOperationException("storage down"));
+        _poisonQueues.SetupFailure(new InvalidOperationException(Any.String()));
         var job = CreateJob();
 
         // Act
@@ -344,7 +352,7 @@ public sealed class DigestJobTests
     }
 
     private static PostEntity[] SevenTopPosts() =>
-        [.. Enumerable.Range(0, 7).Select(i => PostFactory.Scored($"p{i}", score: 9, hoursAgo: 2 + i))];
+        [.. Enumerable.Range(0, 7).Select(i => PostFactory.Scored(hoursAgo: 2 + i))];
 
     private DigestJob CreateJob(IEffectiveOptions? options = null, ChatResolver? chats = null) => new(
         _posts.Object,

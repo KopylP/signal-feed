@@ -47,28 +47,42 @@ public sealed class SearchPostsToolTests
     public async Task SearchPosts_WhenManyPostsMatch_ReturnsAtMostConfiguredHits()
     {
         // Arrange
-        var services = Services(o => o.ChatSearchMaxHits = 2, Enumerable.Range(1, 5).Select(i => Found("p" + i, "seo news " + i, hoursAgo: i)).ToArray());
+        var maxHits = Any.Int(1, 10);
+        var matching = Enumerable.Range(1, maxHits + Any.Int(1, 10)).Select(i => Found("p" + i, "seo news " + i, hoursAgo: i / 10.0)).ToArray();
+        var services = Services(o => o.ChatSearchMaxHits = maxHits, matching);
 
         // Act
         var result = await Tools(services).SearchPosts("seo", 1, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(2, result.Split("<post>").Length - 1);
+        Assert.Equal(maxHits, result.Split("<post>").Length - 1);
     }
 
-    [Theory]
-    [InlineData(1, 30, 1)] // never further back than the retention
-    [InlineData(5, 0, 1)]  // at least one day
-    public async Task SearchPosts_WhenDaysAreOutOfBounds_ClampsThePeriod(int retentionDays, int days, int expectedDays)
+    [Fact]
+    public async Task SearchPosts_WhenDaysExceedRetention_SearchesOnlyTheRetention()
     {
         // Arrange
+        var retentionDays = Any.Int(1, 30);
         var services = Services(o => o.RetentionDays = retentionDays);
 
         // Act
-        await Tools(services).SearchPosts("seo", days, TestContext.Current.CancellationToken);
+        await Tools(services).SearchPosts("seo", Any.Int(retentionDays + 1, 365), TestContext.Current.CancellationToken);
 
         // Assert
-        VerifyQueriedSince(services, TestClock.Now.AddDays(-expectedDays));
+        VerifyQueriedSince(services, TestClock.Now.AddDays(-retentionDays));
+    }
+
+    [Fact]
+    public async Task SearchPosts_WhenDaysAreNotPositive_SearchesOneDay()
+    {
+        // Arrange
+        var services = Services(o => o.RetentionDays = Any.Int(1, 30));
+
+        // Act
+        await Tools(services).SearchPosts("seo", Any.Int(-30, 0), TestContext.Current.CancellationToken);
+
+        // Assert
+        VerifyQueriedSince(services, TestClock.Now.AddDays(-1));
     }
 
     [Fact]

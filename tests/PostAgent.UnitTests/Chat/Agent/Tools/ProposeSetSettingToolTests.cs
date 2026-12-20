@@ -1,4 +1,6 @@
+using System.Globalization;
 using PostAgent.Shared.Settings;
+using PostAgent.TestKit;
 using PostAgent.TestKit.Chat;
 
 namespace PostAgent.UnitTests.Chat.Agent.Tools;
@@ -7,18 +9,21 @@ public sealed class ProposeSetSettingToolTests
 {
     private readonly ChatToolServices _services = new();
 
+    private static string AnyDigestSize() => Any.Int(1, AgentOptions.MaxDigestItems).ToString(CultureInfo.InvariantCulture);
+
     [Fact]
     public async Task ProposeSet_WhenValueIsValid_AddsStepToPlanWithoutSaving()
     {
         // Arrange
+        var size = AnyDigestSize();
         var (turn, tools) = _services.Turn();
 
         // Act
-        var answer = await new ToolShim(tools).ProposeSet("DigestSize", "8", TestContext.Current.CancellationToken);
+        var answer = await new ToolShim(tools).ProposeSet("DigestSize", size, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Contains("Nothing is changed yet", answer);
-        Assert.Equal([new SettingChange(SettingChangeKind.Set, "DigestSize", "8")], turn.Plan.Changes);
+        Assert.Equal([new SettingChange(SettingChangeKind.Set, "DigestSize", size)], turn.Plan.Changes);
         _services.VerifyNothingSaved();
     }
 
@@ -44,13 +49,14 @@ public sealed class ProposeSetSettingToolTests
         // Arrange
         var (turn, tools) = _services.Turn();
         var shim = new ToolShim(tools);
-        await shim.ProposeSet("DigestSize", "8", TestContext.Current.CancellationToken);
+        await shim.ProposeSet("DigestSize", AnyDigestSize(), TestContext.Current.CancellationToken);
+        var last = AnyDigestSize();
 
         // Act
-        await shim.ProposeSet("DigestSize", "6", TestContext.Current.CancellationToken);
+        await shim.ProposeSet("DigestSize", last, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal([new SettingChange(SettingChangeKind.Set, "DigestSize", "6")], turn.Plan.Changes);
+        Assert.Equal([new SettingChange(SettingChangeKind.Set, "DigestSize", last)], turn.Plan.Changes);
     }
 
     [Fact]

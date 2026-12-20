@@ -3,6 +3,7 @@ using PostAgent.Alerts;
 using PostAgent.Alerts.Infrastructure;
 using PostAgent.IntegrationTests.Azurite;
 using PostAgent.Shared.Infrastructure;
+using PostAgent.TestKit;
 
 namespace PostAgent.IntegrationTests.Alerts.Infrastructure;
 
@@ -24,7 +25,7 @@ public sealed class AlertQueueTests(AzuriteFixture azurite) : IAsyncLifetime
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var request = new AlertRequest(AlertKind.Topic, [new AlertedPost("20261124", "w1", "google core update")]);
+        var request = new AlertRequest(Any.Of<AlertKind>(), [new AlertedPost(Any.String(), Any.String("w"), Any.String("topic "))]);
 
         // Act
         await new AlertQueue(_queue).EnqueueAsync(request, ct);

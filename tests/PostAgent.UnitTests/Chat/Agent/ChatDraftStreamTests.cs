@@ -8,8 +8,8 @@ namespace PostAgent.UnitTests.Chat.Agent;
 
 public sealed class ChatDraftStreamTests
 {
-    private const long Owner = TestChats.Owner;
-    private const long DraftId = 7;
+    private static readonly long Owner = TestChats.Owner;
+    private static readonly long DraftId = Any.Of<long>();
 
     private readonly Mock<IChatDrafts> _drafts = new();
     private readonly FakeTimeProvider _time = new(TestClock.Now);
@@ -17,6 +17,9 @@ public sealed class ChatDraftStreamTests
     private ChatDraftStream Create() => new(_drafts.Object, _time, NullLogger<ChatDraftStream>.Instance, Owner, DraftId);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    // Any gap shorter than the spacing between two drafts.
+    private static TimeSpan TooSoon() => TimeSpan.FromMilliseconds(Any.Int(1, (int)ChatDraftStream.MinInterval.TotalMilliseconds - 1));
 
     // A started stream whose spacing window has passed.
     private async Task<ChatDraftStream> StartedAsync()
@@ -69,7 +72,7 @@ public sealed class ChatDraftStreamTests
         var stream = Create();
         await stream.StartAsync(Ct);
         await stream.OnTextAsync("a b c", Ct);
-        _time.Advance(TimeSpan.FromMilliseconds(100));
+        _time.Advance(TooSoon());
         await stream.OnTextAsync("a b c d", Ct);
         _time.Advance(ChatDraftStream.MinInterval);
 
@@ -86,7 +89,7 @@ public sealed class ChatDraftStreamTests
         // Arrange
         var stream = await StartedAsync();
         await stream.OnTextAsync("a b c", Ct);
-        _time.Advance(TimeSpan.FromMilliseconds(100));
+        _time.Advance(TooSoon());
         await stream.OnTextAsync("a b c d", Ct);
         _time.Advance(ChatDraftStream.MinInterval);
 
@@ -157,8 +160,8 @@ public sealed class ChatDraftStreamTests
 
     public static TheoryData<Exception> SendFailures => new()
     {
-        new IOException("telegram is down"),
-        new OperationCanceledException("timeout"), // a client reports its own timeout as a cancellation
+        new IOException(Any.String()),
+        new OperationCanceledException(Any.String()), // a client reports its own timeout as a cancellation
     };
 
     [Theory]

@@ -73,7 +73,7 @@ public sealed class EffectiveOptionsTests
     public async Task GetAsync_WhenStoreFails_ReturnsAppSettings()
     {
         // Arrange
-        _store.SetupLoadFailure(new InvalidOperationException("storage down"));
+        _store.SetupLoadFailure(new InvalidOperationException(Any.String()));
 
         // Act
         var options = await Effective(OptionsFactory.Valid(o => o.DigestSize = 4)).GetAsync(Ct);

@@ -71,7 +71,7 @@ public sealed class UsageRecordingChatClientTests
         // Arrange
         _inner.SetupReply(Usage(1, 1));
         _store.Setup(s => s.RecordAsync(It.IsAny<DateOnly>(), It.IsAny<string>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("storage down"));
+            .ThrowsAsync(new InvalidOperationException(Any.String()));
 
         // Act
         var response = await Client().GetResponseAsync(Question, cancellationToken: Ct);

@@ -10,7 +10,7 @@ namespace PostAgent.UnitTests.Digest;
 
 public sealed class DigestInboxTests
 {
-    private const long StrangerChat = 99;
+    private static readonly long StrangerChat = TestChats.Other();
 
     private readonly Mock<IDigestRequestQueue> _queue = new();
     private readonly Mock<ITelegramNotifier> _notifier = new();
@@ -86,11 +86,12 @@ public sealed class DigestInboxTests
     }
 
     [Theory]
-    [InlineData(StrangerChat, ChatType.Private)]
-    [InlineData(TestChats.Owner, ChatType.Group)]
-    public async Task HandleAsync_WhenChatIsNotBoundOrIsGroup_LeavesItToOthers(long chatId, ChatType type)
+    [InlineData(false, ChatType.Private)] // a chat that is not bound
+    [InlineData(true, ChatType.Group)]    // the bound id, but a group
+    public async Task HandleAsync_WhenChatIsNotBoundOrIsGroup_LeavesItToOthers(bool fromOwner, ChatType type)
     {
         // Arrange
+        var chatId = fromOwner ? TestChats.Owner : StrangerChat;
         var inbox = CreateInbox();
 
         // Act
@@ -107,7 +108,7 @@ public sealed class DigestInboxTests
     {
         // Arrange
         _queue.Setup(q => q.EnqueueAsync(It.IsAny<DigestRequest>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("queue is down"));
+            .ThrowsAsync(new InvalidOperationException(Any.String()));
         var inbox = CreateInbox();
 
         // Act

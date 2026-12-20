@@ -10,7 +10,7 @@ namespace PostAgent.UnitTests.Login;
 
 public sealed class LoginInboxTests
 {
-    private const long Owner = TestChats.Owner;
+    private static readonly long Owner = TestChats.Owner;
 
     private readonly Mock<ILoginAttemptStore> _attempts = new();
     private readonly Mock<ILoginQueue> _queue = new();
@@ -62,11 +62,14 @@ public sealed class LoginInboxTests
     }
 
     [Theory]
-    [InlineData(99, ChatType.Private)]
-    [InlineData(Owner, ChatType.Group)]
-    public async Task HandleAsync_WhenChatMayNotSignIn_HandlesItSilently(long chatId, ChatType type)
+    [InlineData(false, ChatType.Private)] // a chat that is not bound
+    [InlineData(true, ChatType.Group)]    // the bound id, but a group
+    public async Task HandleAsync_WhenChatMayNotSignIn_HandlesItSilently(bool fromOwner, ChatType type)
     {
         // The bot is not an oracle for who may sign in.
+        // Arrange
+        var chatId = fromOwner ? Owner : TestChats.Other();
+
         // Act
         var handled = await Inbox().HandleAsync(TelegramUpdateFactory.Text("/login", chatId, type), Ct);
 
@@ -117,7 +120,7 @@ public sealed class LoginInboxTests
     {
         // Without a queued worker the attempt would block the next /login until it expires.
         // Arrange
-        _queue.Setup(q => q.EnqueueAsync(It.IsAny<LoginRequest>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("queue down"));
+        _queue.Setup(q => q.EnqueueAsync(It.IsAny<LoginRequest>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException(Any.String()));
 
         // Act
         var error = await Record.ExceptionAsync(() => Inbox().HandleAsync(TelegramUpdateFactory.Text("/login"), Ct));

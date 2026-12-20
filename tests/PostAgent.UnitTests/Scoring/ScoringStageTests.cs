@@ -23,7 +23,7 @@ public sealed class ScoringStageTests
                 foreach (var post in batch.Where(p => !skipped.Contains(p.RowKey)))
                 {
                     post.Status = PostStatus.Scored;
-                    post.Score = 5;
+                    post.Score = Any.Int(0, 10);
                 }
 
                 return skipped;
@@ -37,8 +37,8 @@ public sealed class ScoringStageTests
     public async Task ScoreAsync_WhenPostsAreNew_ScoresSavesAndDecidesTheirAlerts()
     {
         // Arrange
-        var a = PostFactory.Unscored("a");
-        var b = PostFactory.Unscored("b");
+        var a = PostFactory.Unscored();
+        var b = PostFactory.Unscored();
         _posts.SetupStoredPosts(a, b);
         SetupScorer();
 
@@ -55,7 +55,7 @@ public sealed class ScoringStageTests
     public async Task ScoreAsync_WhenPostIsAlreadyScored_DoesNothing()
     {
         // Arrange
-        var scored = PostFactory.Scored("a", score: 8);
+        var scored = PostFactory.Scored();
         _posts.SetupStoredPosts(scored);
 
         // Act
@@ -71,17 +71,17 @@ public sealed class ScoringStageTests
     public async Task ScoreAsync_WhenModelSkipsPost_SavesTheOthersThenThrowsSoOnlySkippedOneIsRetried()
     {
         // Arrange
-        var a = PostFactory.Unscored("a");
-        var b = PostFactory.Unscored("b");
+        var a = PostFactory.Unscored();
+        var b = PostFactory.Unscored();
         _posts.SetupStoredPosts(a, b);
-        SetupScorer(skipped: "b");
+        SetupScorer(skipped: b.RowKey);
 
         // Act
         var error = await Record.ExceptionAsync(() => CreateStage().ScoreAsync([a.ToRef(), b.ToRef()], TestContext.Current.CancellationToken));
 
         // Assert
         Assert.IsType<InvalidOperationException>(error);
-        Assert.Contains("b", error.Message);
+        Assert.Contains(b.RowKey, error.Message);
         VerifyScoresSaved(a);
     }
 
@@ -89,10 +89,10 @@ public sealed class ScoringStageTests
     public async Task ScoreAsync_WhenAlertDecisionFails_StillSucceeds()
     {
         // Arrange
-        var a = PostFactory.Unscored("a");
+        var a = PostFactory.Unscored();
         _posts.SetupStoredPosts(a);
         SetupScorer();
-        _alerts.Setup(d => d.DecideAsync(It.IsAny<IReadOnlyList<PostEntity>>(), It.IsAny<CancellationToken>())).ThrowsAsync(new TimeoutException("lock busy"));
+        _alerts.Setup(d => d.DecideAsync(It.IsAny<IReadOnlyList<PostEntity>>(), It.IsAny<CancellationToken>())).ThrowsAsync(new TimeoutException(Any.String()));
 
         // Act
         var error = await Record.ExceptionAsync(() => CreateStage().ScoreAsync([a.ToRef()], TestContext.Current.CancellationToken));

@@ -10,8 +10,8 @@ public sealed class CleanupRunnerTests
 {
     private static readonly CleanupRequest Through23 = CleanupRequest.For(new DateOnly(2026, 11, 23));
 
-    private readonly Mock<ICleanupTask> _first = Task("one", removed: 3);
-    private readonly Mock<ICleanupTask> _second = Task("two", removed: 0);
+    private readonly Mock<ICleanupTask> _first = Task(Any.String("first"), removed: Any.Int(0, 1000));
+    private readonly Mock<ICleanupTask> _second = Task(Any.String("second"), removed: Any.Int(0, 1000));
 
     private static Mock<ICleanupTask> Task(string name, int removed)
     {
@@ -39,7 +39,7 @@ public sealed class CleanupRunnerTests
     {
         // The tasks are idempotent: a retry repeats them all.
         // Arrange
-        _first.Setup(t => t.RunAsync(It.IsAny<CleanupRequest>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("boom"));
+        _first.Setup(t => t.RunAsync(It.IsAny<CleanupRequest>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException(Any.String()));
 
         // Act
         var error = await Record.ExceptionAsync(() => Runner().RunAsync(Through23, TestContext.Current.CancellationToken));

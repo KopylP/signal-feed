@@ -9,8 +9,8 @@ namespace PostAgent.UnitTests.Shared.Settings;
 
 public sealed class SettingsProposalsTests
 {
-    private const long Chat = TestChats.Owner;
-    private const long OtherChat = 77;
+    private static readonly long Chat = TestChats.Owner;
+    private static readonly long OtherChat = TestChats.Other();
 
     private readonly Mock<IOverridesStore> _store = new();
     private readonly Mock<IChatStateStore> _chats = new();

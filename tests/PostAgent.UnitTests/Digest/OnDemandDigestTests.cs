@@ -15,13 +15,16 @@ public sealed class OnDemandDigestTests
     private readonly Mock<IDigestSummarizer> _summarizer = new();
     private readonly Mock<ITelegramNotifier> _notifier = new();
 
-    public OnDemandDigestTests() => _summarizer.SetupOverview("Огляд");
+    // Any overview the summarizer writes.
+    private readonly string _overview = Any.String("Огляд");
+
+    public OnDemandDigestTests() => _summarizer.SetupOverview(_overview);
 
     [Fact]
     public async Task RunAsync_WhenPeriodHasPosts_SendsDigestOnlyToAskingChatAndMarksNothing()
     {
         // Arrange
-        _posts.SetupRecentPosts(PostFactory.Scored("a", score: 9, hoursAgo: 2));
+        _posts.SetupRecentPosts(PostFactory.Scored(hoursAgo: 2));
         var digest = CreateDigest();
 
         // Act
@@ -31,7 +34,7 @@ public sealed class OnDemandDigestTests
         Assert.Empty(_notifier.Broadcasts());
         var (chatId, html) = Assert.Single(_notifier.Replies());
         Assert.Equal(TestChats.Owner, chatId);
-        Assert.Contains("Огляд", html, StringComparison.Ordinal);
+        Assert.Contains(_overview, html, StringComparison.Ordinal);
         _posts.VerifyNeverMarkedSent();
     }
 
@@ -53,7 +56,7 @@ public sealed class OnDemandDigestTests
     public async Task RunAsync_WhenPostsWereSentOrAreDuplicatesOrUnscored_SummarizesOnlySentAndScoredOnes()
     {
         // Arrange
-        _posts.SetupRecentPosts(PostFactory.Sent("sent", score: 9, hoursAgo: 2), PostFactory.Duplicate("dup", of: "sent", score: 9, hoursAgo: 2), PostFactory.Unscored("new"));
+        _posts.SetupRecentPosts(PostFactory.Sent("sent", hoursAgo: 2), PostFactory.Duplicate("dup", of: "sent", score: Any.Int(0, 10), hoursAgo: 2), PostFactory.Unscored("new"));
         var digest = CreateDigest();
 
         // Act
@@ -67,7 +70,7 @@ public sealed class OnDemandDigestTests
     public async Task RunAsync_WhenPostIsOutsidePeriod_LeavesItOut()
     {
         // Arrange
-        _posts.SetupRecentPosts(PostFactory.Scored("in", score: 7, hoursAgo: 2), PostFactory.Scored("out", score: 9, hoursAgo: 30));
+        _posts.SetupRecentPosts(PostFactory.Scored("in", hoursAgo: 2), PostFactory.Scored("out", hoursAgo: 30));
         var digest = CreateDigest();
 
         // Act
@@ -95,22 +98,23 @@ public sealed class OnDemandDigestTests
     public async Task RunAsync_WhenSummarizerFails_SendsPostsWithScoringReason()
     {
         // Arrange
-        _posts.SetupRecentPosts(PostFactory.Scored("a", score: 9, hoursAgo: 2));
-        _summarizer.SetupFailure(new InvalidOperationException("model is down"));
+        var post = PostFactory.Scored(hoursAgo: 2);
+        _posts.SetupRecentPosts(post);
+        _summarizer.SetupFailure(new InvalidOperationException(Any.String()));
         var digest = CreateDigest();
 
         // Act
         await digest.RunAsync(LastDay, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Contains("Причина", Assert.Single(_notifier.Replies()).Html, StringComparison.Ordinal);
+        Assert.Contains(post.Reason ?? string.Empty, Assert.Single(_notifier.Replies()).Html, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task RunAsync_WhenStorageFails_TellsReaderAndDoesNotThrow()
     {
         // Arrange
-        _posts.SetupReadFailure(new InvalidOperationException("storage is down"));
+        _posts.SetupReadFailure(new InvalidOperationException(Any.String()));
         var digest = CreateDigest();
 
         // Act

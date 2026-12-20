@@ -13,7 +13,7 @@ namespace PostAgent.UnitTests.Stats;
 // TestClock.Now is 2026-11-24: "/stats 3" covers the 22nd to the 24th.
 public sealed class StatsInboxTests
 {
-    private const long Owner = TestChats.Owner;
+    private static readonly long Owner = TestChats.Owner;
 
     private readonly Mock<IDailyStatsStore> _store = new();
     private readonly Mock<IUsageStore> _usage = new();
@@ -114,7 +114,7 @@ public sealed class StatsInboxTests
     public async Task HandleAsync_WhenStoreFails_SaysStatisticsFailed()
     {
         // Arrange
-        _store.Setup(s => s.LoadAsync(It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("storage is down"));
+        _store.Setup(s => s.LoadAsync(It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException(Any.String()));
 
         // Act
         var handled = await Inbox().HandleAsync(TelegramUpdateFactory.Text("/stats"), Ct);
@@ -165,10 +165,13 @@ public sealed class StatsInboxTests
     }
 
     [Theory]
-    [InlineData(99L, ChatType.Private)]
-    [InlineData(Owner, ChatType.Group)]
-    public async Task HandleAsync_WhenChatIsNotServed_LeavesItToOthers(long chatId, ChatType type)
+    [InlineData(false, ChatType.Private)] // a chat that is not bound
+    [InlineData(true, ChatType.Group)]    // the bound id, but a group
+    public async Task HandleAsync_WhenChatIsNotServed_LeavesItToOthers(bool fromOwner, ChatType type)
     {
+        // Arrange
+        var chatId = fromOwner ? Owner : TestChats.Other();
+
         // Act
         var handled = await Inbox().HandleAsync(TelegramUpdateFactory.Text("/stats", chatId, type), Ct);
 

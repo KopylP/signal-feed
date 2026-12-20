@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using PostAgent.SettingsMenu;
@@ -14,8 +15,8 @@ namespace PostAgent.UnitTests.SettingsMenu;
 // The inbox decides what is the menu's: what the menu then does is MenuControllerTests.
 public sealed class SettingsInboxTests
 {
-    private const long Owner = TestChats.Owner;
-    private const long SecondChat = 43;
+    private static readonly long Owner = TestChats.Owner;
+    private static readonly long SecondChat = TestChats.Other();
 
     private readonly Mock<IOverridesStore> _store = new();
     private readonly Mock<ITelegramPanel> _panel = new();
@@ -34,8 +35,8 @@ public sealed class SettingsInboxTests
         return inbox.HandleAsync(update, Ct);
     }
 
-    private static PendingInput Question(long chatId = Owner, int minutesLeft = 10) =>
-        new("AlertQuietHours", "set", 7, TestClock.Now.AddMinutes(minutesLeft), chatId);
+    private static PendingInput Question(long? chatId = null, int minutesLeft = 10) =>
+        new("AlertQuietHours", "set", 7, TestClock.Now.AddMinutes(minutesLeft), chatId ?? Owner);
 
     private void SetupStored(PendingInput? question = null, params long[] handled) =>
         _store.SetupStored(SettingsOverrides.Empty with { Pending = question, HandledUpdateIds = handled.ToList() });
@@ -69,25 +70,32 @@ public sealed class SettingsInboxTests
     [Fact]
     public async Task HandleAsync_WhenButtonIsPressed_AnswersPressAndActsOnIt()
     {
+        // Arrange
+        var size = Any.Int(1, AgentOptions.MaxDigestItems).ToString(CultureInfo.InvariantCulture);
+        var press = TelegramUpdateFactory.Callback($"n:DigestSize:{size}");
+
         // Act
-        var handled = await HandleAsync(TelegramUpdateFactory.Callback("n:DigestSize:9", updateId: 2));
+        var handled = await HandleAsync(press);
 
         // Assert
         Assert.True(handled);
-        Assert.Equal(["cb2"], _panel.AnsweredCallbacks());
-        Assert.Equal("9", _store.Saved()[^1].Values["DigestSize"]);
-        Assert.Equal(7, Assert.Single(_panel.Edited()).MessageId);
+        Assert.Equal(press.CallbackQuery?.Id, Assert.Single(_panel.AnsweredCallbacks()));
+        Assert.Equal(size, _store.Saved()[^1].Values["DigestSize"]);
+        Assert.Equal(press.CallbackQuery?.Message?.Id, Assert.Single(_panel.Edited()).MessageId);
     }
 
     [Fact]
     public async Task HandleAsync_WhenButtonDataIsUnknown_AnswersPressAndChangesNothing()
     {
+        // Arrange
+        var press = TelegramUpdateFactory.Callback(Any.String("garbage"));
+
         // Act
-        var handled = await HandleAsync(TelegramUpdateFactory.Callback("garbage"));
+        var handled = await HandleAsync(press);
 
         // Assert
         Assert.True(handled);
-        Assert.Equal(["cb1"], _panel.AnsweredCallbacks());
+        Assert.Equal(press.CallbackQuery?.Id, Assert.Single(_panel.AnsweredCallbacks()));
         Assert.Empty(Assert.Single(_store.Saved()).Values);
         Assert.Empty(_panel.Edited());
     }
@@ -96,7 +104,7 @@ public sealed class SettingsInboxTests
     public async Task HandleAsync_WhenButtonIsPressedInUnboundChat_SwallowsItSilently()
     {
         // Act
-        var handled = await HandleAsync(TelegramUpdateFactory.Callback("n:DigestSize:9", chatId: 99));
+        var handled = await HandleAsync(TelegramUpdateFactory.Callback("n:DigestSize:9", chatId: Any.Except(Owner, SecondChat)));
 
         // Assert
         Assert.True(handled);
@@ -310,7 +318,7 @@ public sealed class SettingsInboxTests
     {
         // The chat must keep working when the settings storage is down.
         // Arrange
-        _store.SetupLoadFailure(new InvalidOperationException("storage down"));
+        _store.SetupLoadFailure(new InvalidOperationException(Any.String()));
 
         // Act
         var handled = await HandleAsync(TelegramUpdateFactory.Text("/settings"));

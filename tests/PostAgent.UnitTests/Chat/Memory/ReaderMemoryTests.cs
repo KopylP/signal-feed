@@ -8,7 +8,7 @@ namespace PostAgent.UnitTests.Chat.Memory;
 
 public sealed class ReaderMemoryTests
 {
-    private const long Owner = TestChats.Owner;
+    private static readonly long Owner = TestChats.Owner;
 
     private static readonly string[] FullMemory =
         Enumerable.Range(0, MemoryNoteFormat.MaxNotes).Select(i => $"2026-11-0{i % 9 + 1}-n{i}.md").ToArray();
@@ -260,7 +260,7 @@ public sealed class ReaderMemoryTests
     {
         // Arrange
         _store.SetupNotes(Owner);
-        _store.Setup(s => s.LoadLegacyProfileAsync(Owner, It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("storage down"));
+        _store.Setup(s => s.LoadLegacyProfileAsync(Owner, It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException(Any.String()));
 
         // Act
         var notes = await _memory.ListAsync(Owner, TestContext.Current.CancellationToken);

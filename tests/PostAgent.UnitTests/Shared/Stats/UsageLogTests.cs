@@ -1,4 +1,5 @@
 using PostAgent.Shared.Stats;
+using PostAgent.TestKit;
 
 namespace PostAgent.UnitTests.Shared.Stats;
 
@@ -10,13 +11,19 @@ public sealed class UsageLogTests
     public void Add_ForSameDayAndPurpose_SumsAndKeepsOtherPurposesApart()
     {
         // Arrange
-        var rows = UsageLog.Add(UsageLog.Add([], Day, "chat", 100, 10), Day, "scoring", 7, 1);
+        var (chatIn, chatOut, scoringIn, scoringOut, moreIn, moreOut) =
+            (Any.Long(0, 100_000), Any.Long(0, 10_000), Any.Long(0, 100_000), Any.Long(0, 10_000), Any.Long(0, 100_000), Any.Long(0, 10_000));
+        var rows = UsageLog.Add(UsageLog.Add([], Day, "chat", chatIn, chatOut), Day, "scoring", scoringIn, scoringOut);
 
         // Act
-        rows = UsageLog.Add(rows, Day, "chat", 50, 5);
+        rows = UsageLog.Add(rows, Day, "chat", moreIn, moreOut);
 
         // Assert
-        Assert.Equivalent(new[] { new UsageDay("2026-11-24", "chat", 2, 150, 15), new UsageDay("2026-11-24", "scoring", 1, 7, 1) }, rows);
+        Assert.Equivalent(new[]
+        {
+            new UsageDay("2026-11-24", "chat", 2, chatIn + moreIn, chatOut + moreOut),
+            new UsageDay("2026-11-24", "scoring", 1, scoringIn, scoringOut),
+        }, rows);
     }
 
     [Fact]

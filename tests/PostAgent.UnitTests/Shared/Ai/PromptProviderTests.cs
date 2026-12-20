@@ -88,7 +88,7 @@ public sealed class PromptProviderTests
     public async Task GetAsync_WhenStoreFails_ReturnsShippedPromptAndReadsAgainAfterFiveSeconds()
     {
         // Arrange
-        _store.SetupLoadFailure(new InvalidOperationException("storage down"));
+        _store.SetupLoadFailure(new InvalidOperationException(Any.String()));
         var provider = Provider();
         var whileFailing = await provider.GetAsync("scoring.md", Ct);
         _store.SetupStored(EditedScoring);

@@ -21,7 +21,7 @@ public sealed class AlertSenderTests
     public async Task SendAsync_WhenGroupAlertIsDecided_SendsItAndMarksPostsSentWithoutAlertTime()
     {
         // Arrange
-        var post = PostFactory.FromGroup("chat_1");
+        var post = PostFactory.FromGroup();
         _posts.SetupStoredPosts(post);
 
         // Act
@@ -36,26 +36,27 @@ public sealed class AlertSenderTests
     public async Task SendAsync_WhenTopicAlertIsDecided_SendsTopicEachPostMatched()
     {
         // Arrange
-        var post = PostFactory.Scored("w1");
+        var post = PostFactory.Scored();
+        var topic = Any.String("topic");
         _posts.SetupStoredPosts(post);
 
         // Act
-        await CreateSender().SendAsync(Request(AlertKind.Topic, post, "google core update"), TestContext.Current.CancellationToken);
+        await CreateSender().SendAsync(Request(AlertKind.Topic, post, topic), TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Contains("Тема: «google core update»", Assert.Single(_notifier.Broadcasts()));
+        Assert.Contains($"Тема: «{topic}»", Assert.Single(_notifier.Broadcasts()));
     }
 
     [Fact]
     public async Task SendAsync_WhenSendFails_ThrowsAndMarksNothingSoQueueRetries()
     {
         // Arrange
-        var post = PostFactory.Scored("w1");
+        var post = PostFactory.Scored();
         _posts.SetupStoredPosts(post);
-        _notifier.SetupBroadcastFailure(new InvalidOperationException("telegram is down"));
+        _notifier.SetupBroadcastFailure(new InvalidOperationException(Any.String()));
 
         // Act
-        var error = await Record.ExceptionAsync(() => CreateSender().SendAsync(Request(AlertKind.Topic, post, "x"), TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(() => CreateSender().SendAsync(Request(AlertKind.Topic, post, Any.String("topic")), TestContext.Current.CancellationToken));
 
         // Assert
         Assert.IsType<InvalidOperationException>(error);
@@ -66,12 +67,12 @@ public sealed class AlertSenderTests
     public async Task SendAsync_WhenDeliveredPostsCannotBeMarked_DoesNotThrowSoAlertIsNotSentAgain()
     {
         // Arrange
-        var post = PostFactory.Scored("w1");
+        var post = PostFactory.Scored();
         _posts.SetupStoredPosts(post);
-        _posts.SetupMarkSentFailure(new InvalidOperationException("storage is down"));
+        _posts.SetupMarkSentFailure(new InvalidOperationException(Any.String()));
 
         // Act
-        var error = await Record.ExceptionAsync(() => CreateSender().SendAsync(Request(AlertKind.Topic, post, "x"), TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(() => CreateSender().SendAsync(Request(AlertKind.Topic, post, Any.String("topic")), TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Null(error);
@@ -85,7 +86,7 @@ public sealed class AlertSenderTests
         _posts.SetupStoredPosts();
 
         // Act
-        await CreateSender().SendAsync(Request(AlertKind.Group, PostFactory.Scored("gone")), TestContext.Current.CancellationToken);
+        await CreateSender().SendAsync(Request(AlertKind.Group, PostFactory.Scored()), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(_notifier.Broadcasts());

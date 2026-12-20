@@ -7,8 +7,8 @@ namespace PostAgent.UnitTests.Shared.Notifications;
 
 public sealed class ChatResolverTests
 {
-    private const long Owner = TestChats.Owner;
-    private const long SecondChat = 43;
+    private static readonly long Owner = TestChats.Owner;
+    private static readonly long SecondChat = TestChats.Other();
 
     private readonly Mock<IChatBindingStore> _bindings = new();
 
@@ -33,24 +33,35 @@ public sealed class ChatResolverTests
     [Fact]
     public async Task GetChatIdsAsync_WhenChatIsConfigured_ReturnsOnlyItWithoutReadingBindings()
     {
+        // Arrange
+        var configured = Any.Of<long>();
+
         // Act
-        var chats = await Resolver(configured: 7, Owner, SecondChat).GetChatIdsAsync(Ct);
+        var chats = await Resolver(configured, Owner, SecondChat).GetChatIdsAsync(Ct);
 
         // Assert
-        Assert.Equal([7L], chats);
+        Assert.Equal([configured], chats);
         _bindings.Verify(b => b.GetAllAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Theory]
-    [InlineData(SecondChat, true)]
-    [InlineData(44, false)]
-    public async Task IsBoundAsync_ForChat_TellsWhetherItIsInList(long chatId, bool expected)
+    [Fact]
+    public async Task IsBoundAsync_WhenChatIsInList_ReturnsTrue()
     {
         // Act
-        var bound = await Resolver(bound: [Owner, SecondChat]).IsBoundAsync(chatId, Ct);
+        var bound = await Resolver(bound: [Owner, SecondChat]).IsBoundAsync(SecondChat, Ct);
 
         // Assert
-        Assert.Equal(expected, bound);
+        Assert.True(bound);
+    }
+
+    [Fact]
+    public async Task IsBoundAsync_WhenChatIsNotInList_ReturnsFalse()
+    {
+        // Act
+        var bound = await Resolver(bound: [Owner]).IsBoundAsync(SecondChat, Ct);
+
+        // Assert
+        Assert.False(bound);
     }
 
     [Fact]
@@ -64,12 +75,15 @@ public sealed class ChatResolverTests
     }
 
     [Theory]
-    [InlineData(Owner, ChatType.Private, true)]
-    [InlineData(SecondChat, ChatType.Private, false)]
-    [InlineData(Owner, ChatType.Group, false)]
-    [InlineData(Owner, ChatType.Supergroup, false)]
-    public async Task ServesAsync_ForChat_ServesOnlyBoundPrivateChat(long chatId, ChatType type, bool expected)
+    [InlineData(true, ChatType.Private, true)]
+    [InlineData(false, ChatType.Private, false)]
+    [InlineData(true, ChatType.Group, false)]
+    [InlineData(true, ChatType.Supergroup, false)]
+    public async Task ServesAsync_ForChat_ServesOnlyBoundPrivateChat(bool boundChat, ChatType type, bool expected)
     {
+        // Arrange
+        var chatId = boundChat ? Owner : SecondChat;
+
         // Act
         var serves = await Resolver(bound: [Owner]).ServesAsync(new Telegram.Bot.Types.Chat { Id = chatId, Type = type }, Ct);
 

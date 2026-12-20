@@ -158,7 +158,7 @@ public sealed class SettingsEditorTests
     {
         // Arrange
         _store.SetupStored(null);
-        _topics.Setup(q => q.EnqueueAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("queue down"));
+        _topics.Setup(q => q.EnqueueAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException(Any.String()));
 
         // Act
         var result = await Editor().AddWatchAsync(Topic, Ct);
