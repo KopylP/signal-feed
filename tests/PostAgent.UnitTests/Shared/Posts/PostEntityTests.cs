@@ -18,12 +18,14 @@ public sealed class PostEntityTests
         Assert.Equal("2026-11-23", partition);
     }
 
+    // TestClock.Now is 08:00 UTC, so the cutoff day (yesterday) starts 32 hours before it.
     [Theory]
-    [InlineData(48, true)]
-    [InlineData(20, false)]
-    public void PartitionFor_WithOneDayRetention_PutsOnlyOlderDaysBeforeCutoff(int hoursAgo, bool deleted)
+    [InlineData(33, 24 * 30, true)]
+    [InlineData(0, 32, false)]
+    public void PartitionFor_WithOneDayRetention_PutsOnlyOlderDaysBeforeCutoff(int minHoursAgo, int maxHoursAgo, bool deleted)
     {
         // Arrange
+        var hoursAgo = Any.Int(minHoursAgo, maxHoursAgo);
         var cutoff = PostEntity.PartitionFor(TestClock.Now.AddDays(-1));
 
         // Act
@@ -38,12 +40,13 @@ public sealed class PostEntityTests
     {
         // Arrange
         var post = PostFactory.Unscored("src_1");
+        var (topic, reason) = (Any.String("Тема"), Any.String("Причина"));
 
         // Act
-        post.ApplyScore(new PostScore("src_1", 42, "T", "R", null), Batch);
+        post.ApplyScore(new PostScore("src_1", Any.Int(11, 1000), topic, reason, null), Batch);
 
         // Assert
-        Assert.Equivalent(new { Score = (int?)10, Status = PostStatus.Scored, Topic = "T", Reason = "R" }, post);
+        Assert.Equivalent(new { Score = (int?)10, Status = PostStatus.Scored, Topic = topic, Reason = reason }, post);
     }
 
     [Theory]
@@ -58,7 +61,7 @@ public sealed class PostEntityTests
         var post = PostFactory.Unscored("src_1");
 
         // Act
-        post.ApplyScore(new PostScore("src_1", 5, "T", "R", duplicateOf), Batch);
+        post.ApplyScore(new PostScore("src_1", Any.Int(0, 10), Any.String(), Any.String(), duplicateOf), Batch);
 
         // Assert
         Assert.Equal(expected, post.DuplicateOf);

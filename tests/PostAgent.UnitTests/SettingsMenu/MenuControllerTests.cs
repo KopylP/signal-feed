@@ -181,7 +181,7 @@ public sealed class MenuControllerTests
     public async Task HandleCallbackAsync_WhenMessageCannotBeEdited_SendsScreenAsNewMessage()
     {
         // Arrange
-        _panel.SetupEditFailure(new InvalidOperationException("message to edit not found"));
+        _panel.SetupEditFailure(new InvalidOperationException(Any.String()));
 
         // Act
         await PressAsync(MenuAction.OpenGroup(SettingGroup.Digest));

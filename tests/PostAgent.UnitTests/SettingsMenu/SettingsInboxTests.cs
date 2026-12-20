@@ -318,7 +318,7 @@ public sealed class SettingsInboxTests
     {
         // The chat must keep working when the settings storage is down.
         // Arrange
-        _store.SetupLoadFailure(new InvalidOperationException("storage down"));
+        _store.SetupLoadFailure(new InvalidOperationException(Any.String()));
 
         // Act
         var handled = await HandleAsync(TelegramUpdateFactory.Text("/settings"));

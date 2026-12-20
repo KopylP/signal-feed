@@ -14,18 +14,19 @@ public sealed class DigestMessageTests
     public void Format_Always_ShowsChannelDateAndLinkFromStoredPost()
     {
         // Arrange
-        var post = PostFactory.Scored("a", source: "badseo", hoursAgo: 2, url: "https://t.me/badseo/77");
-        var report = DigestReportFactory.Create(headlines: [new DigestEntry(post, "Заголовок", "Суть новини", "Чому важливо")]);
+        var post = PostFactory.Scored(hoursAgo: 2);
+        var (text, why) = (Any.String("Суть"), Any.String("Чому"));
+        var report = DigestReportFactory.Create(headlines: [new DigestEntry(post, Any.String("Заголовок"), text, why)]);
 
         // Act
         var html = Assert.Single(DigestMessage.Format(report));
 
         // Assert
-        Assert.Contains("@badseo", html, StringComparison.Ordinal);
+        Assert.Contains($"@{post.Source}", html, StringComparison.Ordinal);
         Assert.Contains("24.11", html, StringComparison.Ordinal);
-        Assert.Contains("href=\"https://t.me/badseo/77\"", html, StringComparison.Ordinal);
-        Assert.Contains("Суть новини", html, StringComparison.Ordinal);
-        Assert.Contains("Чому важливо", html, StringComparison.Ordinal);
+        Assert.Contains($"href=\"{post.Url}\"", html, StringComparison.Ordinal);
+        Assert.Contains(text, html, StringComparison.Ordinal);
+        Assert.Contains(why, html, StringComparison.Ordinal);
     }
 
     [Theory]

@@ -26,9 +26,10 @@ public sealed class PostScorerTests
         new(_chat.Object, PromptsFactory.Default(), _feedback.Object, EffectiveOptionsFactory.From(OptionsFactory.Default(configure)).Object,
             NullLogger<PostScorer>.Instance);
 
+    private readonly FeedbackItem _vote = new(Any.String("d/"), Any.String("chan"), Any.String("Тема"), FeedbackVote.Up, TestClock.Now);
+
     private void SetupOneVote() =>
-        _feedback.Setup(f => f.LoadAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync([new FeedbackItem("d/a", "chan", "Оновлення Google", FeedbackVote.Up, TestClock.Now)]);
+        _feedback.Setup(f => f.LoadAsync(It.IsAny<CancellationToken>())).ReturnsAsync([_vote]);
 
     private string UserMessage() => _chat.SingleRequest().Messages[1].Text;
 
@@ -43,7 +44,7 @@ public sealed class PostScorerTests
 
         // Assert
         var user = UserMessage();
-        Assert.StartsWith("<reader_feedback>\n+ Оновлення Google (@chan)\n</reader_feedback>", user);
+        Assert.StartsWith($"<reader_feedback>\n+ {_vote.Topic} (@{_vote.Source})\n</reader_feedback>", user);
         Assert.True(user.IndexOf("src_1", StringComparison.Ordinal) > user.IndexOf("</reader_feedback>", StringComparison.Ordinal));
     }
 
@@ -75,7 +76,7 @@ public sealed class PostScorerTests
     public async Task ScoreAsync_WhenVotesCannotBeRead_StillScoresPosts()
     {
         // Arrange
-        _feedback.Setup(f => f.LoadAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("storage down"));
+        _feedback.Setup(f => f.LoadAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException(Any.String()));
         PostEntity[] posts = [PostFactory.Unscored("src_1"), PostFactory.Unscored("src_2")];
 
         // Act
@@ -104,18 +105,22 @@ public sealed class PostScorerTests
     [Fact]
     public async Task ScoreAsync_WhenModelSkipsPost_ReportsIt()
     {
+        // Arrange
+        var skipped = Any.String("src_");
+
         // Act
-        var missing = await CreateScorer().ScoreAsync([PostFactory.Unscored("src_1"), PostFactory.Unscored("src_9")], TestContext.Current.CancellationToken);
+        var missing = await CreateScorer().ScoreAsync([PostFactory.Unscored("src_1"), PostFactory.Unscored(skipped)], TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(["src_9"], missing);
+        Assert.Equal([skipped], missing);
     }
 
     [Fact]
     public async Task ScoreAsync_Always_SendsSystemPromptFirstAndAsksForStrictStructuredOutput()
     {
         // Arrange
-        var post = PostFactory.Unscored("src_1", text: "Текст посту");
+        var text = Any.String("Текст посту ");
+        var post = PostFactory.Unscored("src_1", text: text);
 
         // Act
         await CreateScorer().ScoreAsync([post], TestContext.Current.CancellationToken);
@@ -125,7 +130,7 @@ public sealed class PostScorerTests
         Assert.Equal([ChatRole.System, ChatRole.User], messages.Select(m => m.Role));
         Assert.Contains("## Scale", messages[0].Text);
         Assert.Contains("src_1", messages[1].Text);
-        Assert.Contains("Текст посту", messages[1].Text); // Cyrillic, not \uXXXX
+        Assert.Contains(text, messages[1].Text); // Cyrillic, not \uXXXX
         Assert.Equal(true, options?.AdditionalProperties?["strict"]);
         Assert.NotNull(options?.ResponseFormat);
     }

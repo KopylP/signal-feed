@@ -160,8 +160,8 @@ public sealed class ChatDraftStreamTests
 
     public static TheoryData<Exception> SendFailures => new()
     {
-        new IOException("telegram is down"),
-        new OperationCanceledException("timeout"), // a client reports its own timeout as a cancellation
+        new IOException(Any.String()),
+        new OperationCanceledException(Any.String()), // a client reports its own timeout as a cancellation
     };
 
     [Theory]

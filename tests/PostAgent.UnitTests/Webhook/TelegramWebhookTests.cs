@@ -197,7 +197,7 @@ public sealed class TelegramWebhookTests
     public async Task HandleAsync_WhenHandlerFails_AnswersOkSoTelegramDoesNotResend()
     {
         // Arrange
-        _first.Setup(h => h.HandleAsync(It.IsAny<Update>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("storage is down"));
+        _first.Setup(h => h.HandleAsync(It.IsAny<Update>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException(Any.String()));
 
         // Act
         var status = await Webhook().HandleAsync(Secret, Body(TextUpdate), Ct);

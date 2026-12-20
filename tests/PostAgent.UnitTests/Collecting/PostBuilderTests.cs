@@ -7,7 +7,7 @@ namespace PostAgent.UnitTests.Collecting;
 
 public sealed class PostBuilderTests
 {
-    private static readonly SourceInfo Channel = new("news", SourceType.Channel);
+    private static readonly SourceInfo Channel = new(Any.String("news"), SourceType.Channel);
     private static readonly SourceInfo Group = new("chat", SourceType.Group);
 
     [Fact]
@@ -27,14 +27,17 @@ public sealed class PostBuilderTests
         var posts = PostBuilder.Build(Channel, messages, OptionsFactory.Default());
 
         // Assert
-        Assert.Equal("news_5", Assert.Single(posts).RowKey);
+        Assert.Equal($"{Channel.Username}_5", Assert.Single(posts).RowKey);
     }
 
     [Fact]
     public void Build_WhenMessageIsExactlyMinPostChars_KeepsIt()
     {
+        // Arrange
+        var min = Any.Int(1, 4000);
+
         // Act
-        var posts = PostBuilder.Build(Channel, [TgMessageFactory.Text(1, new string('x', 80))], OptionsFactory.Default(o => o.MinPostChars = 80));
+        var posts = PostBuilder.Build(Channel, [TgMessageFactory.Text(1, Any.Text(min))], OptionsFactory.Default(o => o.MinPostChars = min));
 
         // Assert
         Assert.Single(posts);
@@ -43,24 +46,30 @@ public sealed class PostBuilderTests
     [Fact]
     public void Build_WhenMessageIsLongerThanMaxPostChars_TruncatesText()
     {
+        // Arrange
+        var max = Any.Int(80, 4000);
+
         // Act
-        var posts = PostBuilder.Build(Channel, [TgMessageFactory.Text(1, new string('x', 3000))], OptionsFactory.Default(o => o.MaxPostChars = 1500));
+        var posts = PostBuilder.Build(Channel, [TgMessageFactory.Text(1, Any.Text(Any.Int(max + 1, max + 5000)))], OptionsFactory.Default(o => o.MaxPostChars = max));
 
         // Assert
-        Assert.Equal(1500, Assert.Single(posts).Text.Length);
+        Assert.Equal(max, Assert.Single(posts).Text.Length);
     }
 
     [Fact]
     public void Build_WhenSourceIsChannel_SetsUrlKeysAndNewStatusWithoutAuthor()
     {
+        // Arrange: message N is N minutes old, so any id below 480 keeps it on the day of TestClock.Now (08:00)
+        var id = Any.Int(1, 479);
+
         // Act
-        var post = Assert.Single(PostBuilder.Build(Channel, [TgMessageFactory.Text(7, author: "someone")], OptionsFactory.Default()));
+        var post = Assert.Single(PostBuilder.Build(Channel, [TgMessageFactory.Text(id, author: Any.String("author"))], OptionsFactory.Default()));
 
         // Assert
         Assert.Equivalent(new
         {
-            Url = "https://t.me/news/7",
-            RowKey = "news_7",
+            Url = $"https://t.me/{Channel.Username}/{id}",
+            RowKey = $"{Channel.Username}_{id}",
             PartitionKey = "2026-11-24",
             SourceType = SourceType.Channel,
             MessageCount = 1,
@@ -72,11 +81,14 @@ public sealed class PostBuilderTests
     [Fact]
     public void Build_WhenSourceIsChannel_NeverBundlesMessages()
     {
+        // Arrange
+        var count = Any.Int(1, 100);
+
         // Act
-        var posts = PostBuilder.Build(Channel, TgMessageFactory.Many(50), OptionsFactory.Default());
+        var posts = PostBuilder.Build(Channel, TgMessageFactory.Many(count), OptionsFactory.Default());
 
         // Assert
-        Assert.Equal(50, posts.Count);
+        Assert.Equal(count, posts.Count);
         Assert.All(posts, p => Assert.Equal(1, p.MessageCount));
     }
 
@@ -84,14 +96,15 @@ public sealed class PostBuilderTests
     public void Build_WhenGroupIsQuiet_KeepsMessagesSeparateWithTheirAuthor()
     {
         // Arrange
-        var messages = Enumerable.Range(1, 5).Select(i => TgMessageFactory.Text(i, author: "ann"));
+        var author = Any.String("author");
+        var messages = Enumerable.Range(1, 5).Select(i => TgMessageFactory.Text(i, author: author));
 
         // Act
         var posts = PostBuilder.Build(Group, messages, OptionsFactory.Default(o => o.MaxItemsPerGroup = 5));
 
         // Assert
         Assert.Equal(5, posts.Count);
-        Assert.All(posts, p => Assert.Equivalent(new { Author = "ann", MessageCount = 1 }, p));
+        Assert.All(posts, p => Assert.Equivalent(new { Author = author, MessageCount = 1 }, p));
     }
 
     [Fact]

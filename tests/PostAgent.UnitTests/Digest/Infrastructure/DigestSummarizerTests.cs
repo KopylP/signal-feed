@@ -36,7 +36,7 @@ public sealed class DigestSummarizerTests
     {
         // Arrange
         _chat.SetupAnswer("Responses/OpenAI/digest-summary.empty.json");
-        var post = PostFactory.Scored("src_1", source: "badseo", hoursAgo: 2, text: new string('я', 5000));
+        var post = PostFactory.Scored(hoursAgo: 2, text: Any.Text(Any.Int(1501, 10_000)));
 
         // Act
         await CreateSummarizer().SummarizeAsync([new DigestItem(post, IsInteresting: true)], TestContext.Current.CancellationToken);
@@ -45,8 +45,8 @@ public sealed class DigestSummarizerTests
         var (messages, options) = _chat.SingleRequest();
         using var json = System.Text.Json.JsonDocument.Parse(messages[1].Text);
         var sent = json.RootElement[0];
-        Assert.Equal("src_1", sent.GetProperty("id").GetString());
-        Assert.Equal("badseo", sent.GetProperty("source").GetString());
+        Assert.Equal(post.RowKey, sent.GetProperty("id").GetString());
+        Assert.Equal(post.Source, sent.GetProperty("source").GetString());
         Assert.Equal("2026-11-24", sent.GetProperty("published").GetString());
         Assert.True(sent.GetProperty("interesting").GetBoolean());
         Assert.Equal(1500, sent.GetProperty("text").GetString()?.Length);

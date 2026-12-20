@@ -120,7 +120,7 @@ public sealed class LoginInboxTests
     {
         // Without a queued worker the attempt would block the next /login until it expires.
         // Arrange
-        _queue.Setup(q => q.EnqueueAsync(It.IsAny<LoginRequest>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("queue down"));
+        _queue.Setup(q => q.EnqueueAsync(It.IsAny<LoginRequest>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException(Any.String()));
 
         // Act
         var error = await Record.ExceptionAsync(() => Inbox().HandleAsync(TelegramUpdateFactory.Text("/login"), Ct));

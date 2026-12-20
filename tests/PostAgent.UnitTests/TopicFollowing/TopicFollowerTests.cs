@@ -11,7 +11,8 @@ namespace PostAgent.UnitTests.TopicFollowing;
 
 public sealed class TopicFollowerTests
 {
-    private const string Topic = "google core update";
+    private static readonly string Topic = Any.String("topic ");
+    private static readonly float Vector = Any.Of<float>();
 
     private readonly Mock<IFollowedTopicStore> _topics = new();
     private readonly Mock<IEmbeddingGenerator<string, Embedding<float>>> _embeddings = new();
@@ -20,7 +21,7 @@ public sealed class TopicFollowerTests
     public TopicFollowerTests()
     {
         SetupStored(new Dictionary<string, float[]> { ["ai search"] = [1] });
-        _embeddings.SetupVectors(new Dictionary<string, float[]> { [Topic] = [0.25f] });
+        _embeddings.SetupVectors(new Dictionary<string, float[]> { [Topic] = [Vector] });
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -28,8 +29,8 @@ public sealed class TopicFollowerTests
     private void SetupStored(Dictionary<string, float[]> vectors) =>
         _topics.Setup(t => t.LoadAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new Dictionary<string, float[]>(vectors, StringComparer.OrdinalIgnoreCase));
 
-    private TopicFollower Follower(string watches = Topic + ";ai search") =>
-        new(_topics.Object, _embeddings.Object, _alerts.Object, EffectiveOptionsFactory.From(OptionsFactory.Valid(o => o.Watches = watches)).Object,
+    private TopicFollower Follower(string? watches = null) =>
+        new(_topics.Object, _embeddings.Object, _alerts.Object, EffectiveOptionsFactory.From(OptionsFactory.Valid(o => o.Watches = watches ?? Topic + ";ai search")).Object,
             NullLogger<TopicFollower>.Instance);
 
     [Fact]
@@ -40,15 +41,15 @@ public sealed class TopicFollowerTests
 
         // Assert
         _embeddings.Verify(e => e.GenerateAsync(It.Is<IEnumerable<string>>(t => t.SequenceEqual(new[] { Topic })), It.IsAny<EmbeddingGenerationOptions?>(), It.IsAny<CancellationToken>()), Times.Once);
-        _topics.Verify(t => t.SaveAsync(Topic, It.Is<float[]>(v => v.Length == PostVectors.Dimensions && v[0] == 0.25f), It.IsAny<CancellationToken>()), Times.Once);
-        _alerts.Verify(a => a.DecideTopicAsync(Topic, It.Is<float[]>(v => v[0] == 0.25f), It.IsAny<CancellationToken>()), Times.Once);
+        _topics.Verify(t => t.SaveAsync(Topic, It.Is<float[]>(v => v.Length == PostVectors.Dimensions && v[0] == Vector), It.IsAny<CancellationToken>()), Times.Once);
+        _alerts.Verify(a => a.DecideTopicAsync(Topic, It.Is<float[]>(v => v[0] == Vector), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
     public async Task FollowAsync_WhenVectorIsStored_UsesItWithoutEmbedding()
     {
         // Arrange
-        float[] stored = [0.5f];
+        float[] stored = [Any.Of<float>()];
         SetupStored(new Dictionary<string, float[]> { [Topic] = stored });
 
         // Act
@@ -91,7 +92,7 @@ public sealed class TopicFollowerTests
     public async Task FollowAsync_WhenEmbeddingFails_ThrowsSoQueueRetriesAndSavesNothing()
     {
         // Arrange
-        _embeddings.SetupFailure(new InvalidOperationException("OpenAI is down"));
+        _embeddings.SetupFailure(new InvalidOperationException(Any.String()));
 
         // Act
         var error = await Record.ExceptionAsync(() => Follower().FollowAsync(Topic, Ct));

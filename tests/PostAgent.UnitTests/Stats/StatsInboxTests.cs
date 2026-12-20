@@ -114,7 +114,7 @@ public sealed class StatsInboxTests
     public async Task HandleAsync_WhenStoreFails_SaysStatisticsFailed()
     {
         // Arrange
-        _store.Setup(s => s.LoadAsync(It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("storage is down"));
+        _store.Setup(s => s.LoadAsync(It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException(Any.String()));
 
         // Act
         var handled = await Inbox().HandleAsync(TelegramUpdateFactory.Text("/stats"), Ct);

@@ -88,7 +88,7 @@ public sealed class PostDeduplicatorTests
     public async Task DeduplicateAsync_Always_EmbedsOutsideLockAndChecksAndSavesInsideIt()
     {
         // Arrange
-        var a = PostFactory.Unscored("a", text: "text");
+        var a = PostFactory.Unscored("a", text: Any.String());
         _posts.SetupStoredPosts(a);
         var order = new CallOrder();
         _embeddings.Setup(e => e.GenerateAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<EmbeddingGenerationOptions?>(), It.IsAny<CancellationToken>()))
@@ -114,10 +114,10 @@ public sealed class PostDeduplicatorTests
     public async Task DeduplicateAsync_WhenSaveFails_ThrowsReleasesLockAndQueuesNothing()
     {
         // Arrange
-        var a = PostFactory.Unscored("a", text: "text");
+        var a = PostFactory.Unscored("a", text: Any.String());
         _posts.SetupStoredPosts(a);
         _posts.Setup(p => p.SaveEmbeddingsAsync(It.IsAny<IEnumerable<PostEntity>>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("storage is down"));
+            .ThrowsAsync(new InvalidOperationException(Any.String()));
 
         // Act
         var error = await Record.ExceptionAsync(() => CreateDeduplicator().DeduplicateAsync([a.ToRef()], TestContext.Current.CancellationToken));
@@ -132,9 +132,9 @@ public sealed class PostDeduplicatorTests
     public async Task DeduplicateAsync_WhenEmbeddingFails_QueuesPostsWithoutVectorsAndTakesNoLock()
     {
         // Arrange
-        var a = PostFactory.Unscored("a", text: "text");
+        var a = PostFactory.Unscored("a", text: Any.String());
         _posts.SetupStoredPosts(a);
-        _embeddings.SetupFailure(new InvalidOperationException("OpenAI is down"));
+        _embeddings.SetupFailure(new InvalidOperationException(Any.String()));
 
         // Act
         await CreateDeduplicator().DeduplicateAsync([a.ToRef()], TestContext.Current.CancellationToken);

@@ -112,7 +112,7 @@ public sealed class LoginProcessorTests
     {
         // The session is saved: the sign-in succeeded even if not every chat heard of it.
         // Arrange
-        _notifier.SetupBroadcastFailure(new InvalidOperationException("telegram down"));
+        _notifier.SetupBroadcastFailure(new InvalidOperationException(Any.String()));
         _attempts.SetupForms(PhoneForm(), CodeForm());
 
         // Act
@@ -327,7 +327,7 @@ public sealed class LoginProcessorTests
     public async Task RunAsync_WhenUnexpectedErrorOccurs_HidesItsText()
     {
         // Arrange
-        _login.Setup(l => l.StartAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("details that may be private"));
+        _login.Setup(l => l.StartAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException(Any.String()));
         _attempts.SetupForms(PhoneForm());
 
         // Act

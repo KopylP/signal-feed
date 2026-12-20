@@ -108,7 +108,7 @@ public sealed class DigestInboxTests
     {
         // Arrange
         _queue.Setup(q => q.EnqueueAsync(It.IsAny<DigestRequest>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("queue is down"));
+            .ThrowsAsync(new InvalidOperationException(Any.String()));
         var inbox = CreateInbox();
 
         // Act

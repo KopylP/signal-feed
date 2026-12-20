@@ -260,7 +260,7 @@ public sealed class ReaderMemoryTests
     {
         // Arrange
         _store.SetupNotes(Owner);
-        _store.Setup(s => s.LoadLegacyProfileAsync(Owner, It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("storage down"));
+        _store.Setup(s => s.LoadLegacyProfileAsync(Owner, It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException(Any.String()));
 
         // Act
         var notes = await _memory.ListAsync(Owner, TestContext.Current.CancellationToken);

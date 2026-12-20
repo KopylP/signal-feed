@@ -6,11 +6,9 @@ namespace PostAgent.UnitTests.Scoring;
 
 public sealed class ScoreApplierTests
 {
-    private static readonly PostScore[] TwoScores =
-    [
-        new("src_1", 9, "AI", "Нові цифри", null),
-        new("src_2", 3, "AI", "Те саме", "src_1"),
-    ];
+    private static readonly PostScore First = new("src_1", Any.Int(0, 10), Any.String("Тема"), Any.String("Причина"), null);
+    private static readonly PostScore Second = new("src_2", Any.Int(0, 10), Any.String("Тема"), Any.String("Причина"), "src_1");
+    private static readonly PostScore[] TwoScores = [First, Second];
 
     [Fact]
     public void Apply_WhenEveryPostHasScore_FillsPostsAndMarksThemScored()
@@ -24,8 +22,8 @@ public sealed class ScoreApplierTests
 
         // Assert
         Assert.Empty(missing);
-        Assert.Equivalent(new { Status = PostStatus.Scored, Score = (int?)9, Topic = "AI", Reason = "Нові цифри", DuplicateOf = (string?)null }, posts[0]);
-        Assert.Equivalent(new { Status = PostStatus.Scored, Score = (int?)3, DuplicateOf = "src_1" }, posts[1]);
+        Assert.Equivalent(new { Status = PostStatus.Scored, Score = (int?)First.Score, First.Topic, First.Reason, DuplicateOf = (string?)null }, posts[0]);
+        Assert.Equivalent(new { Status = PostStatus.Scored, Score = (int?)Second.Score, DuplicateOf = "src_1" }, posts[1]);
     }
 
     [Fact]
@@ -63,7 +61,7 @@ public sealed class ScoreApplierTests
         var post = PostFactory.Unscored("src_1");
 
         // Act
-        ScoreApplier.Apply([post], [new PostScore("src_1", 42, "T", "R", "src_1")]);
+        ScoreApplier.Apply([post], [new PostScore("src_1", Any.Int(11, 1000), Any.String(), Any.String(), "src_1")]);
 
         // Assert
         Assert.Equivalent(new { Score = (int?)10, DuplicateOf = (string?)null }, post);
