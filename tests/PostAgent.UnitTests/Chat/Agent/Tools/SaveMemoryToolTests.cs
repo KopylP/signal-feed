@@ -15,14 +15,15 @@ public sealed class SaveMemoryToolTests
     public async Task SaveMemory_WhenNoteIsValid_WritesAtOnceAndRecordsLineForReader()
     {
         // Arrange
+        var title = Any.String("Робота");
         var (turn, tools) = _services.Turn();
 
         // Act
-        var answer = await new ToolShim(tools).SaveMemory(null, "Робота", ["work"], ["Веде маркетплейс"], TestContext.Current.CancellationToken);
+        var answer = await new ToolShim(tools).SaveMemory(null, title, ["work"], [Any.String("факт")], TestContext.Current.CancellationToken);
 
         // Assert
         Assert.StartsWith("Saved as 2026-11-24-work.md", answer);
-        Assert.Equal(["🧠 Запам'ятав: «Робота»"], turn.MemoryNotices);
+        Assert.Equal([$"🧠 Запам'ятав: «{title}»"], turn.MemoryNotices);
         Assert.Empty(turn.Plan.Changes);
         Assert.Equal("2026-11-24-work.md", Assert.Single(_services.Memory.Created()).FileName);
     }
@@ -34,7 +35,7 @@ public sealed class SaveMemoryToolTests
         var (turn, tools) = _services.Turn();
 
         // Act
-        var answer = await new ToolShim(tools).SaveMemory(null, "", ["work"], ["x"], TestContext.Current.CancellationToken);
+        var answer = await new ToolShim(tools).SaveMemory(null, "", ["work"], [Any.String("факт")], TestContext.Current.CancellationToken);
 
         // Assert
         Assert.StartsWith("Not saved", answer);

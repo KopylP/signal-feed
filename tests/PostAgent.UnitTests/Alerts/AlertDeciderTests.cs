@@ -13,6 +13,9 @@ public sealed class AlertDeciderTests
 {
     private const string Topic = "google core update";
 
+    // The group in AlertSources; any name.
+    private static readonly string Group = Any.String("group");
+
     private readonly Mock<IPostRepository> _posts = new();
     private readonly Mock<IFollowedTopicStore> _topics = new();
     private readonly Mock<IAlertDecisionLock> _lock = new();
@@ -30,7 +33,7 @@ public sealed class AlertDeciderTests
     {
         var options = OptionsFactory.Default(o =>
         {
-            o.AlertSources = "chat";
+            o.AlertSources = Group;
             o.AlertTimeZone = "UTC";
             o.Watches = Topic;
             configure?.Invoke(o);
@@ -39,8 +42,14 @@ public sealed class AlertDeciderTests
             new FakeTimeProvider(TestClock.Now), NullLogger<AlertDecider>.Instance);
     }
 
-    private static PostEntity WatchedPost(string rowKey = "w1", int score = 2, double hoursAgo = 1, string text = "Google core update is out") =>
-        PostFactory.Scored(rowKey, score, hoursAgo, source: "seo_news", text: text);
+    // A channel post whose words match Topic; any score, since a topic alert does not look at it.
+    private static PostEntity WatchedPost(string? rowKey = null, double hoursAgo = 1, string text = "Google core update is out") =>
+        PostFactory.Scored(rowKey, Any.Int(0, 10), hoursAgo, text: text);
+
+    // An important post of the alerted group.
+    private static PostEntity HotPost(string? rowKey = null, double hoursAgo = 1, PostStatus status = PostStatus.Scored, DateTimeOffset? alertedAt = null,
+        string? text = null) =>
+        PostFactory.FromGroup(rowKey, score: Any.Int(9, 10), hoursAgo, Group, status: status, alertedAt: alertedAt, text: text);
 
     // A post vector whose first values are these and the rest zero.
     private static byte[] Embedding(params float[] head) => PostVectors.ToBytes([.. head, .. new float[512 - head.Length]]);
@@ -58,7 +67,7 @@ public sealed class AlertDeciderTests
     public async Task DecideAsync_WhenGroupPostIsImportant_MarksItAlertedBeforeQueueingGroupAlert()
     {
         // Arrange
-        var hot = PostFactory.FromGroup("chat_1");
+        var hot = HotPost();
         _posts.SetupStoredPosts(hot);
         var order = new CallOrder();
         _posts.Setup(p => p.MarkAlertDecidedAsync(It.IsAny<IEnumerable<PostEntity>>(), It.IsAny<CancellationToken>()))
@@ -73,14 +82,14 @@ public sealed class AlertDeciderTests
         Assert.Equal(["mark", "enqueue"], order.Calls);
         _posts.Verify(p => p.MarkAlertDecidedAsync(
             It.Is<IEnumerable<PostEntity>>(marked => marked.Single() == hot && hot.AlertedAt == TestClock.Now), It.IsAny<CancellationToken>()), Times.Once);
-        VerifyQueued(AlertKind.Group, new AlertedPost(hot.PartitionKey, "chat_1"));
+        VerifyQueued(AlertKind.Group, new AlertedPost(hot.PartitionKey, hot.RowKey));
     }
 
     [Fact]
     public async Task DecideAsync_WhenPostMatchesFollowedTopicByWords_QueuesTopicAlertWhateverItsScore()
     {
         // Arrange
-        var post = WatchedPost(score: 1);
+        var post = WatchedPost();
         _posts.SetupStoredPosts(post);
         Assert.Equivalent(new { WatchAlertedAt = (DateTimeOffset?)null, AlertedAt = (DateTimeOffset?)null }, post);
 
@@ -88,7 +97,7 @@ public sealed class AlertDeciderTests
         await CreateDecider().DecideAsync([post], TestContext.Current.CancellationToken);
 
         // Assert
-        VerifyQueued(AlertKind.Topic, new AlertedPost(post.PartitionKey, "w1", Topic));
+        VerifyQueued(AlertKind.Topic, new AlertedPost(post.PartitionKey, post.RowKey, Topic));
         Assert.Equivalent(new { WatchAlertedAt = (DateTimeOffset?)TestClock.Now, AlertedAt = (DateTimeOffset?)null }, post);
     }
 
@@ -106,7 +115,7 @@ public sealed class AlertDeciderTests
         await CreateDecider().DecideAsync([post], TestContext.Current.CancellationToken);
 
         // Assert
-        VerifyQueued(AlertKind.Topic, new AlertedPost(post.PartitionKey, "w1", Topic));
+        VerifyQueued(AlertKind.Topic, new AlertedPost(post.PartitionKey, post.RowKey, Topic));
     }
 
     [Fact]
@@ -133,20 +142,20 @@ public sealed class AlertDeciderTests
         // Arrange
         var post = WatchedPost();
         _posts.SetupStoredPosts(post);
-        _topics.Setup(t => t.LoadAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("storage is down"));
+        _topics.Setup(t => t.LoadAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException(Any.String()));
 
         // Act
         await CreateDecider().DecideAsync([post], TestContext.Current.CancellationToken);
 
         // Assert
-        VerifyQueued(AlertKind.Topic, new AlertedPost(post.PartitionKey, "w1", Topic));
+        VerifyQueued(AlertKind.Topic, new AlertedPost(post.PartitionKey, post.RowKey, Topic));
     }
 
     [Fact]
     public async Task DecideAsync_DuringQuietHours_TakesNoLockAndQueuesNothing()
     {
         // Arrange
-        var hot = PostFactory.FromGroup();
+        var hot = HotPost();
         _posts.SetupStoredPosts(hot);
 
         // Act
@@ -162,11 +171,11 @@ public sealed class AlertDeciderTests
     public async Task DecideAsync_WhenAnotherDecisionAlreadyMarkedPosts_QueuesNothingAndReleasesLock()
     {
         // Arrange: the batch still holds the posts as they were, but they are read again under the lock
-        var hot = PostFactory.FromGroup();
+        var hot = HotPost();
         var watched = WatchedPost();
-        var storedHot = PostFactory.FromGroup(alertedAt: TestClock.Now.AddMinutes(-1));
+        var storedHot = HotPost(alertedAt: TestClock.Now.AddMinutes(-Any.Int(1, 60)));
         var storedWatched = WatchedPost();
-        storedWatched.WatchAlertedAt = TestClock.Now.AddMinutes(-1);
+        storedWatched.WatchAlertedAt = TestClock.Now.AddMinutes(-Any.Int(1, 60));
         _posts.SetupStoredPosts(storedHot, storedWatched);
 
         // Act
@@ -182,26 +191,30 @@ public sealed class AlertDeciderTests
     public async Task DecideAsync_Always_ReadsRecentPostsOfAlertWindowPlusCooldown()
     {
         // Arrange
-        var hot = PostFactory.FromGroup();
+        var hot = HotPost();
         _posts.SetupStoredPosts(hot);
 
-        // Act
-        await CreateDecider(o =>
+        var window = Any.Int(1, 24);
+        var cooldown = Any.Int(0, 24);
+        var decider = CreateDecider(o =>
         {
-            o.AlertWindowHours = 3;
-            o.AlertCooldownHours = 2;
-        }).DecideAsync([hot], TestContext.Current.CancellationToken);
+            o.AlertWindowHours = window;
+            o.AlertCooldownHours = cooldown;
+        });
+
+        // Act
+        await decider.DecideAsync([hot], TestContext.Current.CancellationToken);
 
         // Assert
-        _posts.Verify(p => p.GetSinceAsync(TestClock.Now.AddHours(-5), TestClock.Now, PostFields.Metadata, It.IsAny<CancellationToken>()), Times.Once);
+        _posts.Verify(p => p.GetSinceAsync(TestClock.Now.AddHours(-(window + cooldown)), TestClock.Now, PostFields.Metadata, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
     public async Task DecideAsync_WhenGroupWasAlertedWithinCooldown_QueuesNothing()
     {
-        // Arrange: chat_0 was published before the cooldown began but alerted inside it, so the cooldown holds
-        var earlier = PostFactory.FromGroup("chat_0", hoursAgo: 3.5, status: PostStatus.Sent, alertedAt: TestClock.Now.AddHours(-1));
-        var hot = PostFactory.FromGroup("chat_1");
+        // Arrange: the earlier post was published before the cooldown (3 hours) began but alerted inside it, so the cooldown holds
+        var earlier = HotPost(hoursAgo: 3.5, status: PostStatus.Sent, alertedAt: TestClock.Now.AddHours(-Any.Double(0, 3)));
+        var hot = HotPost();
         _posts.SetupStoredPosts(hot);
         _posts.SetupRecentPosts(earlier, hot);
 
@@ -216,7 +229,7 @@ public sealed class AlertDeciderTests
     public async Task DecideAsync_WhenGroupPostAlsoMatchesTopic_QueuesOnlyGroupAlert()
     {
         // Arrange
-        var hot = PostFactory.FromGroup(text: "Google core update is out");
+        var hot = HotPost(text: "Google core update is out");
         _posts.SetupStoredPosts(hot);
 
         // Act
@@ -236,7 +249,7 @@ public sealed class AlertDeciderTests
         var sent = WatchedPost("sent");
         sent.Status = PostStatus.Sent;
         var duplicate = WatchedPost("dup");
-        duplicate.DuplicateOf = "recent";
+        duplicate.DuplicateOf = recent.RowKey;
         _posts.SetupRecentPosts(recent, old, sent, duplicate);
 
         // Act

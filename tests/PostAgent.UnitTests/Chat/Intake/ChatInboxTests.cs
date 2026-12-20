@@ -14,8 +14,8 @@ namespace PostAgent.UnitTests.Chat.Intake;
 
 public sealed class ChatInboxTests
 {
-    private const long Owner = TestChats.Owner;
-    private const long OtherChat = 43;
+    private static readonly long Owner = TestChats.Owner;
+    private static readonly long OtherChat = TestChats.Other();
 
     private static readonly DateTimeOffset SentAt = TelegramUpdateFactory.SentAt;
 
@@ -23,10 +23,15 @@ public sealed class ChatInboxTests
     private readonly Mock<IChatQueue> _queue = new();
     private readonly Mock<ITelegramNotifier> _notifier = new();
 
-    public ChatInboxTests() => _state.SetupConversation(TestChats.Owner, ChatStateFactory.Conversation());
+    // The owner's conversation and a question about it: any text, any update.
+    private readonly ChatState _conversation = ChatStateFactory.Conversation();
+    private readonly string _question = Any.String("питання");
+    private readonly int _updateId = Any.Of<int>();
+
+    public ChatInboxTests() => _state.SetupConversation(Owner, _conversation);
 
     private ChatInbox Create(params long[] bound) =>
-        new(ChatResolverFactory.For(bound.Length == 0 ? [TestChats.Owner] : bound), _state.Object, _queue.Object, _notifier.Object,
+        new(ChatResolverFactory.For(bound.Length == 0 ? [Owner] : bound), _state.Object, _queue.Object, _notifier.Object,
             new FakeTimeProvider(TestClock.Now), NullLogger<ChatInbox>.Instance);
 
     private void VerifyQueued(ChatRequest request) =>
@@ -41,11 +46,11 @@ public sealed class ChatInboxTests
     public async Task HandleAsync_WhenTextFromBoundChat_QueuesItWithReportIdAndSentAt()
     {
         // Act
-        var handled = await Create().HandleAsync(TelegramUpdateFactory.Text("Розкажи про пункт 3", updateId: 777), TestContext.Current.CancellationToken);
+        var handled = await Create().HandleAsync(TelegramUpdateFactory.Text(_question, updateId: _updateId), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(handled);
-        VerifyQueued(new ChatRequest(777, "Розкажи про пункт 3", "r1", TestChats.Owner, SentAt));
+        VerifyQueued(new ChatRequest(_updateId, _question, _conversation.Report.ReportId, Owner, SentAt));
         Assert.Empty(_notifier.Invocations);
     }
 
@@ -53,11 +58,11 @@ public sealed class ChatInboxTests
     public async Task HandleAsync_WhenPhotoHasCaption_QueuesCaptionWithImage()
     {
         // Act
-        var handled = await Create().HandleAsync(TelegramUpdateFactory.Photo("що на графіку?", updateId: 7), TestContext.Current.CancellationToken);
+        var handled = await Create().HandleAsync(TelegramUpdateFactory.Photo(_question, updateId: _updateId), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(handled);
-        VerifyQueued(new ChatRequest(7, "що на графіку?", "r1", TestChats.Owner, SentAt, new QuestionImage("photo-7", "image/jpeg")));
+        VerifyQueued(new ChatRequest(_updateId, _question, _conversation.Report.ReportId, Owner, SentAt, new QuestionImage($"photo-{_updateId}", "image/jpeg")));
         Assert.Empty(_notifier.Invocations);
     }
 
@@ -86,12 +91,12 @@ public sealed class ChatInboxTests
     public async Task HandleAsync_WhenImageIsTooLarge_RefusesWithReply()
     {
         // Act
-        var handled = await Create().HandleAsync(TelegramUpdateFactory.Photo("що тут?", bytes: 6 * 1024 * 1024), TestContext.Current.CancellationToken);
+        var handled = await Create().HandleAsync(TelegramUpdateFactory.Photo(_question, bytes: Any.Long(ImageAttachment.MaxBytes + 1, 20 * 1024 * 1024)), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(handled);
         VerifyNothingQueued();
-        Assert.Equal([(TestChats.Owner, ChatTexts.ImageTooLarge)], _notifier.Replies());
+        Assert.Equal([(Owner, ChatTexts.ImageTooLarge)], _notifier.Replies());
     }
 
     [Fact]
@@ -99,7 +104,7 @@ public sealed class ChatInboxTests
     {
         // Arrange
         var update = TelegramUpdateFactory.Text(null);
-        update.Message!.Document = new Document { FileId = "heic", FileUniqueId = "heic", MimeType = "image/heic", FileSize = 100_000 };
+        update.Message!.Document = new Document { FileId = Any.String(), FileUniqueId = Any.String(), MimeType = "image/heic", FileSize = Any.Long(1, ImageAttachment.MaxBytes) };
 
         // Act
         var handled = await Create().HandleAsync(update, TestContext.Current.CancellationToken);
@@ -107,31 +112,35 @@ public sealed class ChatInboxTests
         // Assert
         Assert.True(handled);
         VerifyNothingQueued();
-        Assert.Equal([(TestChats.Owner, ChatTexts.ImageUnsupported)], _notifier.Replies());
+        Assert.Equal([(Owner, ChatTexts.ImageUnsupported)], _notifier.Replies());
     }
 
     [Fact]
     public async Task HandleAsync_WhenFirstPhotoOfAlbum_ClaimsAlbumAndQueuesIt()
     {
+        // Arrange
+        var album = Any.String("album-");
+
         // Act
-        var handled = await Create().HandleAsync(TelegramUpdateFactory.Photo("порівняй", updateId: 1, album: "album-1"), TestContext.Current.CancellationToken);
+        var handled = await Create().HandleAsync(TelegramUpdateFactory.Photo(_question, updateId: _updateId, album: album), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(handled);
         var (chatId, saved) = Assert.Single(_state.Saves());
-        Assert.Equal(TestChats.Owner, chatId);
-        Assert.Equal(["album-1"], saved.AlbumIds);
-        Assert.Equal(1, Queued().UpdateId);
+        Assert.Equal(Owner, chatId);
+        Assert.Equal([album], saved.AlbumIds);
+        Assert.Equal(_updateId, Queued().UpdateId);
     }
 
     [Fact]
     public async Task HandleAsync_WhenAlbumIsAlreadyAnswered_SkipsPhotoWithoutReply()
     {
         // Arrange
-        _state.SetupConversation(TestChats.Owner, ChatStateFactory.Conversation(albums: "album-1"));
+        var album = Any.String("album-");
+        _state.SetupConversation(Owner, ChatStateFactory.Conversation(albums: album));
 
         // Act
-        var handled = await Create().HandleAsync(TelegramUpdateFactory.Photo(null, updateId: 2, album: "album-1"), TestContext.Current.CancellationToken);
+        var handled = await Create().HandleAsync(TelegramUpdateFactory.Photo(null, album: album), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(handled);
@@ -143,64 +152,69 @@ public sealed class ChatInboxTests
     public async Task HandleAsync_WhenTextRepliesToPhoto_TakesPhotoAlong()
     {
         // Arrange
-        var update = TelegramUpdateFactory.Text("а тут що?");
-        update.Message!.ReplyToMessage = TelegramUpdateFactory.Photo(null, updateId: 9).Message;
+        var photoUpdate = Any.Of<int>();
+        var update = TelegramUpdateFactory.Text(_question);
+        update.Message!.ReplyToMessage = TelegramUpdateFactory.Photo(null, updateId: photoUpdate).Message;
 
         // Act
         await Create().HandleAsync(update, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(new QuestionImage("photo-9", "image/jpeg"), Queued().Image);
+        Assert.Equal(new QuestionImage($"photo-{photoUpdate}", "image/jpeg"), Queued().Image);
     }
 
     [Fact]
     public async Task HandleAsync_WhenPartIsQuoted_SendsEscapedQuoteWithQuestion()
     {
         // Arrange
-        var update = TelegramUpdateFactory.Text("expand on this");
+        var update = TelegramUpdateFactory.Text(_question);
         update.Message!.Quote = new TextQuote { Text = "AI authorship <b>Google</b>" };
 
         // Act
         await Create().HandleAsync(update, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal("<quote>AI authorship &lt;b>Google&lt;/b></quote>\nexpand on this", Queued().Text);
+        Assert.Equal($"<quote>AI authorship &lt;b>Google&lt;/b></quote>\n{_question}", Queued().Text);
     }
 
     [Fact]
     public async Task HandleAsync_WhenReplyWithoutQuote_UsesRepliedMessageAsQuote()
     {
         // Arrange
-        var update = TelegramUpdateFactory.Text("expand on this");
-        update.Message!.ReplyToMessage = new Message { Text = "AI authorship Google" };
+        var replied = Any.String("replied");
+        var update = TelegramUpdateFactory.Text(_question);
+        update.Message!.ReplyToMessage = new Message { Text = replied };
 
         // Act
         await Create().HandleAsync(update, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal("<quote>AI authorship Google</quote>\nexpand on this", Queued().Text);
+        Assert.Equal($"<quote>{replied}</quote>\n{_question}", Queued().Text);
     }
 
     [Fact]
     public async Task HandleAsync_WhenTextIsLong_CutsItTo2000Characters()
     {
         // Act
-        await Create().HandleAsync(TelegramUpdateFactory.Text(new string('я', 5000)), TestContext.Current.CancellationToken);
+        await Create().HandleAsync(TelegramUpdateFactory.Text(Any.Text(Any.Int(2001, 10_000))), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(2000, Queued().Text.Length);
     }
 
     [Theory]
-    [InlineData(99L, ChatType.Private, "hello")]          // another chat
-    [InlineData(Owner, ChatType.Group, "hello")] // the bound id, but a group
-    [InlineData(Owner, ChatType.Private, null)]  // a sticker has neither text nor an image
-    [InlineData(Owner, ChatType.Private, "   ")]
-    [InlineData(Owner, ChatType.Private, "/start some-key")]
-    [InlineData(Owner, ChatType.Private, "/start")]
-    [InlineData(Owner, ChatType.Private, "/help")]
-    public async Task HandleAsync_WhenNotAQuestionFromServedChat_IgnoresItWithoutReply(long chatId, ChatType type, string? text)
+    [InlineData(false, ChatType.Private, "питання")] // another chat
+    [InlineData(true, ChatType.Group, "питання")]    // the bound id, but a group
+    [InlineData(true, ChatType.Private, null)]     // a sticker has neither text nor an image
+    [InlineData(true, ChatType.Private, "   ")]
+    [InlineData(true, ChatType.Private, "/start some-key")]
+    [InlineData(true, ChatType.Private, "/start")]
+    [InlineData(true, ChatType.Private, "/help")]
+    public async Task HandleAsync_WhenNotAQuestionFromServedChat_IgnoresItWithoutReply(bool fromOwner, ChatType type, string? text)
     {
+        // Arrange
+        var chatId = fromOwner ? Owner : OtherChat;
+
         // Act
         var handled = await Create().HandleAsync(TelegramUpdateFactory.Text(text, chatId, type), TestContext.Current.CancellationToken);
 
@@ -214,7 +228,7 @@ public sealed class ChatInboxTests
     public async Task HandleAsync_WhenCallbackQuery_DoesNotHandleIt()
     {
         // Arrange
-        var update = new Update { Id = 6, CallbackQuery = new CallbackQuery { Id = "cb", Data = "m" } };
+        var update = TelegramUpdateFactory.Callback(Any.String());
 
         // Act
         var handled = await Create().HandleAsync(update, TestContext.Current.CancellationToken);
@@ -232,7 +246,7 @@ public sealed class ChatInboxTests
             new FakeTimeProvider(TestClock.Now), NullLogger<ChatInbox>.Instance);
 
         // Act
-        var handled = await inbox.HandleAsync(TelegramUpdateFactory.Text("hello"), TestContext.Current.CancellationToken);
+        var handled = await inbox.HandleAsync(TelegramUpdateFactory.Text(_question), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(handled);
@@ -244,13 +258,13 @@ public sealed class ChatInboxTests
     public async Task HandleAsync_WhenNoDigestYet_StartsEmptyConversationAndQueuesQuestion()
     {
         // Arrange
-        _state.SetupConversationStartedOnFirstQuestion(TestChats.Owner, ChatStateFactory.BeforeAnyDigest());
+        _state.SetupConversationStartedOnFirstQuestion(Owner, ChatStateFactory.BeforeAnyDigest());
 
         // Act
-        await Create().HandleAsync(TelegramUpdateFactory.Text("hello"), TestContext.Current.CancellationToken);
+        await Create().HandleAsync(TelegramUpdateFactory.Text(_question), TestContext.Current.CancellationToken);
 
         // Assert
-        _state.Verify(s => s.TryStartAsync(TestChats.Owner, It.Is<ReportSnapshot>(r => !r.HasDigest && r.CreatedAt == TestClock.Now), It.IsAny<CancellationToken>()), Times.Once);
+        _state.Verify(s => s.TryStartAsync(Owner, It.Is<ReportSnapshot>(r => !r.HasDigest && r.CreatedAt == TestClock.Now), It.IsAny<CancellationToken>()), Times.Once);
         Assert.Equal(string.Empty, Queued().ReportId);
         Assert.Empty(_notifier.Invocations);
     }
@@ -259,7 +273,7 @@ public sealed class ChatInboxTests
     public async Task HandleAsync_WhenConversationExists_DoesNotStartAnother()
     {
         // Act
-        await Create().HandleAsync(TelegramUpdateFactory.Text("hello"), TestContext.Current.CancellationToken);
+        await Create().HandleAsync(TelegramUpdateFactory.Text(_question), TestContext.Current.CancellationToken);
 
         // Assert
         _state.Verify(s => s.TryStartAsync(It.IsAny<long>(), It.IsAny<ReportSnapshot>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -269,25 +283,25 @@ public sealed class ChatInboxTests
     public async Task HandleAsync_WhenConversationCannotBeRead_RepliesFailed()
     {
         // Arrange
-        _state.SetupConversationStartedOnFirstQuestion(TestChats.Owner, started: null);
+        _state.SetupConversationStartedOnFirstQuestion(Owner, started: null);
 
         // Act
-        var handled = await Create().HandleAsync(TelegramUpdateFactory.Text("hello"), TestContext.Current.CancellationToken);
+        var handled = await Create().HandleAsync(TelegramUpdateFactory.Text(_question), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(handled);
         VerifyNothingQueued();
-        Assert.Equal([(TestChats.Owner, ChatTexts.Failed)], _notifier.Replies());
+        Assert.Equal([(Owner, ChatTexts.Failed)], _notifier.Replies());
     }
 
     [Fact]
     public async Task HandleAsync_WhenQueueFails_SwallowsFailure()
     {
         // Arrange
-        _queue.Setup(q => q.EnqueueAsync(It.IsAny<ChatRequest>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("queue down"));
+        _queue.Setup(q => q.EnqueueAsync(It.IsAny<ChatRequest>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException(Any.String()));
 
         // Act
-        var handled = await Create().HandleAsync(TelegramUpdateFactory.Text("hello"), TestContext.Current.CancellationToken);
+        var handled = await Create().HandleAsync(TelegramUpdateFactory.Text(_question), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(handled);
@@ -298,13 +312,14 @@ public sealed class ChatInboxTests
     public async Task HandleAsync_WhenAnotherBoundChatAsks_QueuesItWithThatChatsDigest()
     {
         // Arrange
-        _state.SetupConversation(OtherChat, ChatStateFactory.Conversation("r2"));
+        var other = ChatStateFactory.Conversation();
+        _state.SetupConversation(OtherChat, other);
 
         // Act
-        await Create(TestChats.Owner, OtherChat).HandleAsync(TelegramUpdateFactory.Text("питання", OtherChat, updateId: 5), TestContext.Current.CancellationToken);
+        await Create(Owner, OtherChat).HandleAsync(TelegramUpdateFactory.Text(_question, OtherChat, updateId: _updateId), TestContext.Current.CancellationToken);
 
         // Assert
-        VerifyQueued(new ChatRequest(5, "питання", "r2", OtherChat, SentAt));
+        VerifyQueued(new ChatRequest(_updateId, _question, other.Report.ReportId, OtherChat, SentAt));
     }
 
     [Fact]
@@ -314,11 +329,11 @@ public sealed class ChatInboxTests
         _state.SetupConversationStartedOnFirstQuestion(OtherChat, ChatStateFactory.BeforeAnyDigest());
 
         // Act
-        await Create(TestChats.Owner, OtherChat).HandleAsync(TelegramUpdateFactory.Text("питання", OtherChat), TestContext.Current.CancellationToken);
+        await Create(Owner, OtherChat).HandleAsync(TelegramUpdateFactory.Text(_question, OtherChat), TestContext.Current.CancellationToken);
 
         // Assert
         _state.Verify(s => s.TryStartAsync(OtherChat, It.IsAny<ReportSnapshot>(), It.IsAny<CancellationToken>()), Times.Once);
-        _state.Verify(s => s.TryStartAsync(TestChats.Owner, It.IsAny<ReportSnapshot>(), It.IsAny<CancellationToken>()), Times.Never);
+        _state.Verify(s => s.TryStartAsync(Owner, It.IsAny<ReportSnapshot>(), It.IsAny<CancellationToken>()), Times.Never);
         Assert.Equal((OtherChat, string.Empty), (Queued().ChatId, Queued().ReportId));
     }
 }

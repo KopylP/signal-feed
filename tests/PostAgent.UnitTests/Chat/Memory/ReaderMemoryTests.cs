@@ -8,7 +8,7 @@ namespace PostAgent.UnitTests.Chat.Memory;
 
 public sealed class ReaderMemoryTests
 {
-    private const long Owner = TestChats.Owner;
+    private static readonly long Owner = TestChats.Owner;
 
     private static readonly string[] FullMemory =
         Enumerable.Range(0, MemoryNoteFormat.MaxNotes).Select(i => $"2026-11-0{i % 9 + 1}-n{i}.md").ToArray();

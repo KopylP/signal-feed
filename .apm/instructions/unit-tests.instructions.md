@@ -17,6 +17,7 @@ Run: `dotnet test --project tests/PostAgent.UnitTests`. The full standard with e
 - A handler (job, inbox, processor) is tested by its mocks: `Verify` with exact arguments and `Times.Once` / `Times.Never`. Order across mocks: `CallOrder` callbacks, never `MockSequence`.
 - Logic that changes a domain object Moq cannot stand in for is tested by state: the state before in Arrange, the state after with `Assert.Equivalent` on an anonymous object.
 - An object built more than once comes from a factory in `tests/PostAgent.TestKit` (`PostFactory`, `OptionsFactory`, `ChatResolverFactory`, ...); add one there rather than a private builder copied between classes.
+- A value the behavior does not depend on comes from `Any` (AutoFixture, ADR-0033): `Any.String("source")`, `Any.Of<long>()`; a behavior that holds over a range draws from it (`Any.Int(threshold, 10)`). Literals only for what the test is about; edges as `[Theory]` rows.
 - A repeated mock setup or check is an extension in `Mocks/` (`PostRepositoryMock.SetupRecentPosts`, `NotifierMock.Broadcasts`).
 - Model answers are JSON files in `tests/PostAgent.TestKit/TestFiles/Responses/`, read with `TestFiles.Read`.
 - Time: `TestClock.Now` and `FakeTimeProvider`, never `DateTime.Now`. Loggers: `NullLogger<T>.Instance`. Tokens: `TestContext.Current.CancellationToken`.

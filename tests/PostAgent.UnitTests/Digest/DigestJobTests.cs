@@ -13,7 +13,7 @@ namespace PostAgent.UnitTests.Digest;
 
 public sealed class DigestJobTests
 {
-    private const long OtherChat = 43;
+    private static readonly long OtherChat = TestChats.Other();
 
     private readonly Mock<IPostRepository> _posts = new();
     private readonly Mock<IDigestSummarizer> _summarizer = new();

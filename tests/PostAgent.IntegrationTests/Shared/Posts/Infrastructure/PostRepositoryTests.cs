@@ -92,7 +92,7 @@ public sealed class PostRepositoryTests(AzuriteFixture azurite) : IAsyncLifetime
     public async Task GetSinceAsync_ForMetadata_LeavesOutTextAndVector()
     {
         // Arrange
-        var post = PostFactory.Scored("a", text: "текст поста");
+        var post = PostFactory.Scored();
         post.Embedding = [1, 2, 3, 4];
         await StoreAsync(post);
 
@@ -100,7 +100,7 @@ public sealed class PostRepositoryTests(AzuriteFixture azurite) : IAsyncLifetime
         var read = Assert.Single(await Repository().GetSinceAsync(TestClock.Now.AddHours(-2), TestClock.Now, PostFields.Metadata, Ct));
 
         // Assert
-        Assert.Equivalent(new { Text = string.Empty, Embedding = (byte[]?)null, Score = (int?)5, Topic = "Тема", Url = "https://t.me/src/1" }, read);
+        Assert.Equivalent(new { Text = string.Empty, Embedding = (byte[]?)null, post.Score, post.Topic, post.Url }, read);
     }
 
     [Fact]

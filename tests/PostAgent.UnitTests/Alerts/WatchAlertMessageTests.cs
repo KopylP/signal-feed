@@ -9,7 +9,7 @@ public sealed class WatchAlertMessageTests
     public void Format_WhenTopicOrPostHoldsHtml_EscapesIt()
     {
         // Arrange
-        var post = PostFactory.Scored("w1");
+        var post = PostFactory.Scored();
         post.Topic = "<b>evil</b>";
 
         // Act

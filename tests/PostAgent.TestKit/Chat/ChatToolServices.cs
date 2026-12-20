@@ -85,10 +85,10 @@ public sealed class ChatToolServices
         Overrides.Setup(s => s.LoadAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new OverridesHandle(current, "1", Unreadable: false));
 
     // The tools of one question of this chat, and the turn they write into.
-    public (ChatTurn Turn, IReadOnlyList<AIFunction> Tools) Turn(long chatId = TestChats.Owner)
+    public (ChatTurn Turn, IReadOnlyList<AIFunction> Tools) Turn(long? chatId = null)
     {
         var factory = Factory();
-        var turn = factory.NewTurn(chatId);
+        var turn = factory.NewTurn(chatId ?? TestChats.Owner);
         return (turn, factory.Create(turn));
     }
 }

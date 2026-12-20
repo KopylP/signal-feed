@@ -10,7 +10,7 @@ namespace PostAgent.IntegrationTests.Shared.Notifications.Infrastructure;
 [Collection(AzuriteCollection.Name)]
 public sealed class ChatBindingStoreTests(AzuriteFixture azurite) : IAsyncLifetime
 {
-    private const long Owner = TestChats.Owner;
+    private static readonly long Owner = TestChats.Owner;
     private const long SecondChat = 43;
 
     private readonly TableServiceClient _tables = azurite.CreateTableServiceClient();

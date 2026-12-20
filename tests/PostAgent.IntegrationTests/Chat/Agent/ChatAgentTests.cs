@@ -17,7 +17,7 @@ namespace PostAgent.IntegrationTests.Chat.Agent;
 [Collection(OpenAIApiCollection.Name)]
 public sealed class ChatAgentTests(OpenAIApiStub openAI) : IAsyncLifetime
 {
-    private const long Owner = TestChats.Owner;
+    private static readonly long Owner = TestChats.Owner;
 
     private readonly RecordingDrafts _drafts = new();
 

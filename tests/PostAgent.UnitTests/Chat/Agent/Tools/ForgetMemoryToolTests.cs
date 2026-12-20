@@ -6,7 +6,7 @@ namespace PostAgent.UnitTests.Chat.Agent.Tools;
 
 public sealed class ForgetMemoryToolTests
 {
-    private const long OtherChat = 77;
+    private static readonly long OtherChat = TestChats.Other();
 
     private readonly ChatToolServices _services = new();
 

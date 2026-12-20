@@ -7,8 +7,8 @@ public static class LoginAttemptFactory
 {
     public const string Id = "attempt-0123456789abcdef0123456789abcdef";
 
-    public static LoginAttempt Running(long chatId = TestChats.Owner, string id = Id) =>
-        new(id, chatId, TestClock.Now + LoginInbox.AttemptLifetime);
+    public static LoginAttempt Running(long? chatId = null, string id = Id) =>
+        new(id, chatId ?? TestChats.Owner, TestClock.Now + LoginInbox.AttemptLifetime);
 
     // A proof of the sizes the page sends; "good" decides which one the scripted Telegram accepts.
     public static PasswordProof Proof(bool good = true) =>

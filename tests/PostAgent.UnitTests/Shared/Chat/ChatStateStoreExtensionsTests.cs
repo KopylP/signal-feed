@@ -7,9 +7,13 @@ namespace PostAgent.UnitTests.Shared.Chat;
 
 public sealed class ChatStateStoreExtensionsTests
 {
-    private const long Chat = TestChats.Owner;
+    private static readonly long Chat = TestChats.Owner;
 
     private readonly Mock<IChatStateStore> _store = new();
+
+    // A stored conversation with a session; any digest, any handled update, any albums.
+    private readonly ChatState _conversation = ChatStateFactory.Conversation();
+    private readonly string _album = Any.String("album-");
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -17,7 +21,7 @@ public sealed class ChatStateStoreExtensionsTests
     public async Task ClearConversationAsync_WhenConversationHasSession_SavesItWithoutSession()
     {
         // Arrange
-        _store.SetupConversation(Chat, ChatStateFactory.Conversation("r1"));
+        _store.SetupConversation(Chat, _conversation);
 
         // Act
         var cleared = await _store.Object.ClearConversationAsync(Chat, Ct);
@@ -26,8 +30,8 @@ public sealed class ChatStateStoreExtensionsTests
         Assert.True(cleared);
         var saved = Assert.Single(_store.Saves()).State;
         Assert.Null(saved.Session);
-        Assert.Equal("r1", saved.Report.ReportId);
-        Assert.Equal([7L], saved.ProcessedUpdateIds);
+        Assert.Equal(_conversation.Report, saved.Report);
+        Assert.Equal(_conversation.ProcessedUpdateIds, saved.ProcessedUpdateIds);
     }
 
     [Theory]
@@ -50,8 +54,8 @@ public sealed class ChatStateStoreExtensionsTests
     public async Task ClearConversationAsync_WhenAnotherTurnSavesMeanwhile_ClearsReloadedConversation()
     {
         // Arrange
-        var meanwhile = ChatStateFactory.Conversation().WithProcessed(8, ChatStateFactory.Session());
-        _store.SetupChangedMeanwhile(Chat, ChatStateFactory.Conversation(), meanwhile);
+        var meanwhile = _conversation.WithProcessed(Any.Of<long>(), ChatStateFactory.Session());
+        _store.SetupChangedMeanwhile(Chat, _conversation, meanwhile);
 
         // Act
         var cleared = await _store.Object.ClearConversationAsync(Chat, Ct);
@@ -60,14 +64,14 @@ public sealed class ChatStateStoreExtensionsTests
         Assert.True(cleared);
         var saved = _store.Saves()[^1].State;
         Assert.Null(saved.Session);
-        Assert.Equal([7L, 8L], saved.ProcessedUpdateIds);
+        Assert.Equal(meanwhile.ProcessedUpdateIds, saved.ProcessedUpdateIds);
     }
 
     [Fact]
     public async Task ClearConversationAsync_WhenConversationKeepsChanging_ReturnsFalseAfterThreeAttempts()
     {
         // Arrange
-        _store.SetupConversation(Chat, ChatStateFactory.Conversation());
+        _store.SetupConversation(Chat, _conversation);
         _store.SetupSaveConflict(Chat);
 
         // Act
@@ -82,27 +86,29 @@ public sealed class ChatStateStoreExtensionsTests
     public async Task TryClaimAlbumAsync_WhenAlbumIsNew_SavesItAndKeepsConversation()
     {
         // Arrange
-        _store.SetupConversation(Chat, ChatStateFactory.Conversation(albums: "album-1"));
+        var earlier = Any.String("album-");
+        var conversation = ChatStateFactory.Conversation(albums: earlier);
+        _store.SetupConversation(Chat, conversation);
 
         // Act
-        var claimed = await _store.Object.TryClaimAlbumAsync(Chat, "album-2", Ct);
+        var claimed = await _store.Object.TryClaimAlbumAsync(Chat, _album, Ct);
 
         // Assert
         Assert.True(claimed);
         var saved = Assert.Single(_store.Saves()).State;
-        Assert.Equal(["album-1", "album-2"], saved.AlbumIds);
+        Assert.Equal([earlier, _album], saved.AlbumIds);
         Assert.NotNull(saved.Session);
-        Assert.Equal([7L], saved.ProcessedUpdateIds);
+        Assert.Equal(conversation.ProcessedUpdateIds, saved.ProcessedUpdateIds);
     }
 
     [Fact]
     public async Task TryClaimAlbumAsync_WhenAlbumIsClaimed_ReturnsFalseAndSavesNothing()
     {
         // Arrange
-        _store.SetupConversation(Chat, ChatStateFactory.Conversation(albums: "album-1"));
+        _store.SetupConversation(Chat, ChatStateFactory.Conversation(albums: _album));
 
         // Act
-        var claimed = await _store.Object.TryClaimAlbumAsync(Chat, "album-1", Ct);
+        var claimed = await _store.Object.TryClaimAlbumAsync(Chat, _album, Ct);
 
         // Assert
         Assert.False(claimed);
@@ -116,7 +122,7 @@ public sealed class ChatStateStoreExtensionsTests
         _store.SetupConversation(Chat, null);
 
         // Act
-        var claimed = await _store.Object.TryClaimAlbumAsync(Chat, "album-1", Ct);
+        var claimed = await _store.Object.TryClaimAlbumAsync(Chat, _album, Ct);
 
         // Assert
         Assert.False(claimed);
@@ -127,10 +133,10 @@ public sealed class ChatStateStoreExtensionsTests
     public async Task TryClaimAlbumAsync_WhenParallelUpdateClaimsItMeanwhile_ReturnsFalse()
     {
         // Arrange
-        _store.SetupChangedMeanwhile(Chat, ChatStateFactory.Conversation(), ChatStateFactory.Conversation(albums: "album-1"));
+        _store.SetupChangedMeanwhile(Chat, _conversation, _conversation with { AlbumIds = [_album] });
 
         // Act
-        var claimed = await _store.Object.TryClaimAlbumAsync(Chat, "album-1", Ct);
+        var claimed = await _store.Object.TryClaimAlbumAsync(Chat, _album, Ct);
 
         // Assert
         Assert.False(claimed);
@@ -141,11 +147,11 @@ public sealed class ChatStateStoreExtensionsTests
     public async Task TryClaimAlbumAsync_WhenConversationKeepsChanging_ReturnsFalseAfterThreeAttempts()
     {
         // Arrange
-        _store.SetupConversation(Chat, ChatStateFactory.Conversation());
+        _store.SetupConversation(Chat, _conversation);
         _store.SetupSaveConflict(Chat);
 
         // Act
-        var claimed = await _store.Object.TryClaimAlbumAsync(Chat, "album-1", Ct);
+        var claimed = await _store.Object.TryClaimAlbumAsync(Chat, _album, Ct);
 
         // Assert
         Assert.False(claimed);

@@ -12,7 +12,7 @@ namespace PostAgent.IntegrationTests.Chat.Infrastructure;
 [Collection(AzuriteCollection.Name)]
 public sealed class BlobChatStateStoreTests(AzuriteFixture azurite) : IAsyncLifetime
 {
-    private const long Owner = TestChats.Owner;
+    private static readonly long Owner = TestChats.Owner;
 
     private BlobContainerClient _container = null!;
 
@@ -140,24 +140,26 @@ public sealed class BlobChatStateStoreTests(AzuriteFixture azurite) : IAsyncLife
     public async Task TrySaveAsync_WhenConversationChangedSinceLoad_ReturnsFalseAndKeepsNewerOne()
     {
         // Arrange
-        await PutAsync(Owner, ChatStateFactory.Conversation("r1"));
+        var conversation = ChatStateFactory.Conversation();
+        var newer = ChatStateFactory.Report();
+        await PutAsync(Owner, conversation);
         var store = Store();
         var loaded = await store.LoadAsync(Owner, Ct);
-        await store.StartNewAsync(Owner, ChatStateFactory.Report("r2"), Ct);
+        await store.StartNewAsync(Owner, newer, Ct);
 
         // Act
-        var saved = await store.TrySaveAsync(Owner, loaded!, ChatStateFactory.Conversation("r1", albums: "album-1"), Ct);
+        var saved = await store.TrySaveAsync(Owner, loaded!, conversation.WithAlbum(Any.String("album-")), Ct);
 
         // Assert
         Assert.False(saved);
-        Assert.Equal(ChatStateJson.Write(new ChatState(ChatStateFactory.Report("r2"), [], null)), await StoredAsync(Owner));
+        Assert.Equal(ChatStateJson.Write(new ChatState(newer, [], null)), await StoredAsync(Owner));
     }
 
     [Fact]
     public async Task DeleteOlderThanAsync_WhenDigestsAreOfDifferentAge_DeletesOnlyConversationsAboutOlderOnes()
     {
         // Arrange
-        const long otherChat = 43;
+        var otherChat = TestChats.Other();
         await PutAsync(Owner, new ChatState(ReportOf(TestClock.Now.AddDays(-10)), [], null));
         await PutAsync(otherChat, new ChatState(ReportOf(TestClock.Now), [], null));
 

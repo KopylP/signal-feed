@@ -18,7 +18,7 @@ public sealed class BlobDailyStatsStoreTests(AzuriteFixture azurite) : IAsyncLif
 
     private BlobDailyStatsStore Store() => new(azurite.CreateBlobServiceClient());
 
-    private static DailyStats Stats(DateOnly day) => DailyStatsBuilder.Build(day.ToString("yyyy-MM-dd"), [PostFactory.Scored("a", 8)], 7)!;
+    private static DailyStats Stats(DateOnly day) => DailyStatsBuilder.Build(day.ToString("yyyy-MM-dd"), [PostFactory.Scored()], 7)!;
 
     private Task PutAsync(string day, string json) =>
         _container.GetBlobClient(StorageNames.DailyStatsBlobName(day)).UploadAsync(BinaryData.FromString(json), overwrite: true, Ct);
@@ -35,15 +35,16 @@ public sealed class BlobDailyStatsStoreTests(AzuriteFixture azurite) : IAsyncLif
     public async Task LoadAsync_ForSavedDays_ReturnsThemInOrderAndSkipsMissingDays()
     {
         // Arrange
+        var latest = Stats(Day);
         await Store().SaveAsync(Stats(Day.AddDays(-2)), Ct);
-        await Store().SaveAsync(Stats(Day), Ct);
+        await Store().SaveAsync(latest, Ct);
 
         // Act
         var days = await Store().LoadAsync(Day.AddDays(-3), Day, Ct);
 
         // Assert
         Assert.Equal(["2026-11-21", "2026-11-23"], days.Select(d => d.Day));
-        Assert.Equivalent(Stats(Day), days[^1]);
+        Assert.Equivalent(latest, days[^1]);
     }
 
     [Theory]

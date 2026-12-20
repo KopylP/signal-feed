@@ -11,17 +11,17 @@ public static class OptionsFactory
         return options;
     }
 
-    // Options the host would start with: two sources (news, chat) and every required key set to a test value.
+    // Options the host would start with: two sources (news, chat) and every required key set to any valid value.
     public static AgentOptions Valid(Action<AgentOptions>? configure = null) =>
         Default(o =>
         {
             o.Sources = "news,chat";
-            o.OpenAIApiKey = "sk-test";
-            o.TelegramBotToken = "bot-token";
-            o.TelegramPairingKey = "pairing-key-0123456789";
-            o.TelegramWebhookSecret = "webhook_secret-token";
-            o.TelegramApiId = 1;
-            o.TelegramApiHash = "hash";
+            o.OpenAIApiKey = Any.String("sk-");
+            o.TelegramBotToken = Any.String("bot-token-");
+            o.TelegramPairingKey = Any.String("pairing-key-");
+            o.TelegramWebhookSecret = Any.String("webhook_secret-");
+            o.TelegramApiId = Any.Of<int>();
+            o.TelegramApiHash = Any.String("hash-");
             configure?.Invoke(o);
         });
 }

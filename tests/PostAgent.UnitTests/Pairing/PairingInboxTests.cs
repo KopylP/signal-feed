@@ -13,7 +13,7 @@ namespace PostAgent.UnitTests.Pairing;
 public sealed class PairingInboxTests
 {
     private const string Key = "pairing-key-0123456789";
-    private const long Owner = TestChats.Owner;
+    private static readonly long Owner = TestChats.Owner;
     private const int MaxChats = 5;
 
     private readonly Mock<IChatBindingStore> _store = new();
@@ -36,8 +36,8 @@ public sealed class PairingInboxTests
         })),
         NullLogger<PairingInbox>.Instance);
 
-    private static Update Start(string key = Key, long chatId = Owner, ChatType type = ChatType.Private) =>
-        TelegramUpdateFactory.Text($"/start {key}", chatId, type);
+    private static Update Start(string key = Key, long? chatId = null, ChatType type = ChatType.Private) =>
+        TelegramUpdateFactory.Text($"/start {key}", chatId ?? Owner, type);
 
     private void VerifyNothingBound() => _store.Verify(s => s.TryBindAsync(It.IsAny<long>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
 

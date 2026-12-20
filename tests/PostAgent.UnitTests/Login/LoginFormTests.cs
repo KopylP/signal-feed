@@ -14,8 +14,8 @@ namespace PostAgent.UnitTests.Login;
 
 public sealed class LoginFormTests
 {
-    private const long Owner = TestChats.Owner;
-    private const long OtherUser = 7;
+    private static readonly long Owner = TestChats.Owner;
+    private static readonly long OtherUser = TestChats.Other();
     private const string AttemptId = LoginAttemptFactory.Id;
 
     private readonly Mock<ILoginAttemptStore> _attempts = new();

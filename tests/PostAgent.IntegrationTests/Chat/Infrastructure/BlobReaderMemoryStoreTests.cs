@@ -10,7 +10,7 @@ namespace PostAgent.IntegrationTests.Chat.Infrastructure;
 [Collection(AzuriteCollection.Name)]
 public sealed class BlobReaderMemoryStoreTests(AzuriteFixture azurite) : IAsyncLifetime
 {
-    private const long Owner = TestChats.Owner;
+    private static readonly long Owner = TestChats.Owner;
     private const long OtherChat = 43;
 
     private BlobContainerClient _container = null!;

@@ -13,7 +13,7 @@ namespace PostAgent.UnitTests.Login;
 
 public sealed class LoginProcessorTests
 {
-    private const long Owner = TestChats.Owner;
+    private static readonly long Owner = TestChats.Owner;
     private const string Host = "func-signal.azurewebsites.net";
     private const string Phone = "+380671234567";
     private const string MaskedPhone = "+380•••••••67";
