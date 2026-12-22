@@ -29,8 +29,8 @@
     <PackageVersion Include="OpenTelemetry" Version="1.22.0" />
     <PackageVersion Include="Telegram.Bot" Version="22.10.5.2" />
     <PackageVersion Include="Testcontainers.Azurite" Version="4.17.0" />
-    <PackageVersion Include="WireMock.Net" Version="2.37.0" />
-    <PackageVersion Include="WTelegramClient" Version="4.4.13" />
+    <PackageVersion Include="WireMock.Net" Version="2.38.0" />
+    <PackageVersion Include="WTelegramClient" Version="4.4.14" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 </Project>
