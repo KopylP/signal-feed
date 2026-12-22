@@ -15,6 +15,16 @@ public sealed class ArchitectureTests
     private static bool IsFunction(Type type) =>
         type.GetMethods().Any(m => m.GetCustomAttributes().Any(a => a.GetType().FullName == "Microsoft.Azure.Functions.Worker.FunctionAttribute"));
 
+    private static IEnumerable<string> CoreFiles() =>
+        Directory.EnumerateFiles(CoreRoot, "*.cs", SearchOption.AllDirectories)
+            .Where(file => Path.GetRelativePath(CoreRoot, file).Split(Path.DirectorySeparatorChar)[0] is not ("bin" or "obj"));
+
+    private static IEnumerable<string> LinesMatching(string file, Regex pattern) =>
+        File.ReadLines(file)
+            .Select((line, index) => (line, number: index + 1))
+            .Where(entry => !entry.line.TrimStart().StartsWith("//", StringComparison.Ordinal) && pattern.IsMatch(entry.line))
+            .Select(entry => $"{Path.GetRelativePath(CoreRoot, file)}:{entry.number}: {entry.line.Trim()}");
+
     [Fact]
     public void Shared_ReferencesNoFeature()
     {
@@ -24,15 +34,29 @@ public sealed class ArchitectureTests
 
         // Act
         var violations = Directory.EnumerateFiles(Path.Combine(CoreRoot, "Shared"), "*.cs", SearchOption.AllDirectories)
-            .SelectMany(file => File.ReadLines(file)
-                .Select((line, index) => (file, line, number: index + 1))
-                .Where(entry => reference.IsMatch(entry.line)))
-            .Select(entry => $"{Path.GetRelativePath(CoreRoot, entry.file)}:{entry.number}: {entry.line.Trim()}")
+            .SelectMany(file => LinesMatching(file, reference))
             .ToList();
 
         // Assert
         Assert.NotEmpty(features);
         Assert.True(violations.Count == 0, "Shared/ must not depend on a feature:\n" + string.Join('\n', violations));
+    }
+
+    // Feature logic and the models it works with never name a storage or model SDK: only an adapter does, so replacing one touches only its folder.
+    [Fact]
+    public void AzureAndOpenAISdks_AreUsedOnlyInInfrastructure()
+    {
+        // Arrange
+        var sdk = new Regex(@"^\s*(global\s+)?using\s+(static\s+)?(\w+\s*=\s*)?(Azure|OpenAI)\b|(?<![\w.])(Azure|OpenAI)\.[A-Z]");
+        var infrastructure = $"{Path.DirectorySeparatorChar}Infrastructure{Path.DirectorySeparatorChar}";
+        var files = CoreFiles().Where(file => !file.Contains(infrastructure, StringComparison.Ordinal)).ToList();
+
+        // Act
+        var violations = files.SelectMany(file => LinesMatching(file, sdk)).ToList();
+
+        // Assert
+        Assert.NotEmpty(files);
+        Assert.True(violations.Count == 0, "Move the code that uses the Azure or OpenAI SDK to Infrastructure/:\n" + string.Join('\n', violations));
     }
 
     [Fact]

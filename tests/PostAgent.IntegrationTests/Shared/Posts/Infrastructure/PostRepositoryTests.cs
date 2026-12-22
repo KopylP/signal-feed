@@ -32,13 +32,14 @@ public sealed class PostRepositoryTests(AzuriteFixture azurite) : IAsyncLifetime
     {
         foreach (var post in posts)
         {
-            await Table.AddEntityAsync(post, Ct);
+            await Table.AddEntityAsync(PostRow.From(post), Ct);
         }
 
         return [.. await Repository().GetAsync(posts.Select(p => new PostRef(p.PartitionKey, p.RowKey)), Ct)];
     }
 
-    private async Task<PostEntity> ReadAsync(PostEntity post) => (await Table.GetEntityAsync<PostEntity>(post.PartitionKey, post.RowKey, cancellationToken: Ct)).Value;
+    private async Task<PostEntity> ReadAsync(PostEntity post) =>
+        PostRow.ToPost((await Table.GetEntityAsync<TableEntity>(post.PartitionKey, post.RowKey, cancellationToken: Ct)).Value);
 
     private static PostEntity Scored(PostEntity read, int score)
     {
@@ -143,7 +144,7 @@ public sealed class PostRepositoryTests(AzuriteFixture azurite) : IAsyncLifetime
 
         // Assert
         Assert.Equal(7, (await ReadAsync(read[1])).Score);
-        Assert.False((await Table.GetEntityIfExistsAsync<PostEntity>(read[0].PartitionKey, "a", cancellationToken: Ct)).HasValue);
+        Assert.False((await Table.GetEntityIfExistsAsync<TableEntity>(read[0].PartitionKey, "a", cancellationToken: Ct)).HasValue);
     }
 
     [Fact]

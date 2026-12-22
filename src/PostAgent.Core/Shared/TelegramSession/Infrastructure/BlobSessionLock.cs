@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 using PostAgent.Shared.Infrastructure;
 using PostAgent.Shared.Settings;
 
-namespace PostAgent.Shared.TelegramSession;
+namespace PostAgent.Shared.TelegramSession.Infrastructure;
 
 // The lock of the Telegram session, on a blob next to it: a collection and a sign-in never connect with one auth key at once.
 public sealed class BlobSessionLock(

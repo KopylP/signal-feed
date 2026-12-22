@@ -4,7 +4,7 @@
        ([Function] classes) and the host live in PostAgent.Functions, because the worker finds functions only in its own assembly. -->
   <PropertyGroup>
     <!-- OPENAI001: the OpenAI SDK marks its Responses client experimental. It is the only API that allows function tools together with
-         reasoning (Chat Completions answers HTTP 400), so AiServices.CreateChatClient uses it knowingly; ADR-0011 records the decision. -->
+         reasoning (Chat Completions answers HTTP 400), so OpenAIClients.CreateChatClient uses it knowingly; ADR-0011 records the decision. -->
     <NoWarn>$(NoWarn);OPENAI001</NoWarn>
     <RootNamespace>PostAgent</RootNamespace>
   </PropertyGroup>

@@ -12,6 +12,7 @@ using Azure.Identity;
 using Azure.Storage.Blobs;
 using PostAgent.Shared.Infrastructure;
 using PostAgent.Shared.TelegramSession;
+using PostAgent.Shared.TelegramSession.Infrastructure;
 using WTelegram;
 
 if (args.Length == 0)

@@ -17,7 +17,7 @@ public sealed class PostRepository(TableServiceClient tables, ILogger<PostReposi
     {
         try
         {
-            await _posts.AddEntityAsync(post, ct);
+            await _posts.AddEntityAsync(PostRow.From(post), ct);
         }
         catch (RequestFailedException ex) when (ex.Status == 409)
         {
@@ -30,12 +30,12 @@ public sealed class PostRepository(TableServiceClient tables, ILogger<PostReposi
         var posts = new List<PostEntity>();
         foreach (var group in refs.Chunk(ReadParallelism))
         {
-            var results = await Task.WhenAll(group.Select(r => _posts.GetEntityIfExistsAsync<PostEntity>(r.PartitionKey, r.RowKey, cancellationToken: ct)));
+            var results = await Task.WhenAll(group.Select(r => _posts.GetEntityIfExistsAsync<TableEntity>(r.PartitionKey, r.RowKey, cancellationToken: ct)));
             foreach (var result in results)
             {
-                if (result.HasValue && result.Value is { } post)
+                if (result.HasValue && result.Value is { } row)
                 {
-                    posts.Add(post);
+                    posts.Add(PostRow.ToPost(row));
                 }
             }
         }
@@ -48,7 +48,7 @@ public sealed class PostRepository(TableServiceClient tables, ILogger<PostReposi
         var (from, to) = (PostEntity.PartitionFor(since), PostEntity.PartitionFor(now));
         // The partitions bound the scan to whole days; PublishedAt cuts the first day down on the server, not after the download.
         var filter = TableClient.CreateQueryFilter($"PartitionKey ge {from} and PartitionKey le {to} and PublishedAt ge {since}");
-        return await _posts.QueryAsync<PostEntity>(filter, select: PostColumns.For(fields), cancellationToken: ct).ToListAsync(ct);
+        return await _posts.QueryAsync<TableEntity>(filter, select: PostColumns.For(fields), cancellationToken: ct).Select(PostRow.ToPost).ToListAsync(ct);
     }
 
     public Task SaveEmbeddingsAsync(IEnumerable<PostEntity> posts, CancellationToken ct) =>
@@ -112,7 +112,7 @@ public sealed class PostRepository(TableServiceClient tables, ILogger<PostReposi
 
             try
             {
-                await _posts.UpdateEntityAsync(columns, ifUnchanged ? post.ETag : ETag.All, TableUpdateMode.Merge, token);
+                await _posts.UpdateEntityAsync(columns, ifUnchanged ? new ETag(post.ETag) : ETag.All, TableUpdateMode.Merge, token);
             }
             catch (RequestFailedException ex) when (ex.Status is 412 or 404)
             {

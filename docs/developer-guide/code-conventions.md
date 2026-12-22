@@ -21,6 +21,7 @@ Sources in parentheses: a project rule (this file is where it lives), an ADR, an
 - Keep the agent in `PostAgent.Core` (no Azure Functions package) and only `Program`, `host.json` and `[Function]` classes in `PostAgent.Functions` (ADR-0020).
 - Organize by feature: a feature is a folder with its logic, interfaces, models and `XxxServices.AddXxx` at the root (`src/PostAgent.Core/AGENTS.md`).
 - Put a feature's adapters (Azure, Telegram, the model) in its `Infrastructure/` subfolder; keep the interface they implement at the feature root (seen in `src/PostAgent.Core/Scoring/IPostScorer.cs` and `Scoring/Infrastructure/PostScorer.cs`).
+- Use the Azure and OpenAI SDKs only in an `Infrastructure/` folder: no `using Azure...` or `using OpenAI...` in logic, models or `XxxServices` (`ArchitectureTests`). A version passes through the logic as a `string ETag`.
 - Split a large feature by stage (`Chat/Intake`, `Answering`, `Agent`); a stage never reaches into another's internals (`src/PostAgent.Core/AGENTS.md`, PR #21).
 - Never let features reference each other; share types through `Shared/`, and never let `Shared/` reference a feature or hold feature logic (project rule, `ArchitectureTests`).
 - Move code that two features copy into one `Shared/` type instead of keeping copies (PR #49: `BotCommandText`, `ChatResolver.ServesAsync`, `ConditionalBlobAccess`).
