@@ -1,7 +1,8 @@
 using Azure.Identity;
 using PostAgent.Shared.TelegramSession;
+using PostAgent.Shared.TelegramSession.Infrastructure;
 
-namespace PostAgent.UnitTests.Shared.TelegramSession;
+namespace PostAgent.UnitTests.Shared.TelegramSession.Infrastructure;
 
 public sealed class KeyVaultKeyWrapperTests
 {

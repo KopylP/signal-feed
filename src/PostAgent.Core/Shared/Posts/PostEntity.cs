@@ -1,16 +1,15 @@
-using Azure;
-using Azure.Data.Tables;
-
 namespace PostAgent.Shared.Posts;
 
-public sealed class PostEntity : ITableEntity
+// A collected post and what the stages decided about it. PostRow maps it to its row in the Posts table.
+public sealed class PostEntity
 {
     private const string PartitionFormat = "yyyy-MM-dd";
 
     public string PartitionKey { get; set; } = string.Empty;
     public string RowKey { get; set; } = string.Empty;
-    public DateTimeOffset? Timestamp { get; set; }
-    public ETag ETag { get; set; }
+
+    // The version of the row the post was read from; empty for a post that was not read from the table.
+    public string ETag { get; set; } = string.Empty;
 
     public string Source { get; set; } = string.Empty;
     public SourceType SourceType { get; set; }

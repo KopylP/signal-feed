@@ -6,7 +6,7 @@
     <Compile Include="..\PostAgent.Core\Shared\Infrastructure\StorageNames.cs" Link="StorageNames.cs" />
     <Compile Include="..\PostAgent.Core\Shared\TelegramSession\IKeyWrapper.cs" Link="IKeyWrapper.cs" />
     <Compile Include="..\PostAgent.Core\Shared\TelegramSession\WrappedKey.cs" Link="WrappedKey.cs" />
-    <Compile Include="..\PostAgent.Core\Shared\TelegramSession\KeyVaultKeyWrapper.cs" Link="KeyVaultKeyWrapper.cs" />
+    <Compile Include="..\PostAgent.Core\Shared\TelegramSession\Infrastructure\KeyVaultKeyWrapper.cs" Link="KeyVaultKeyWrapper.cs" />
     <Compile Include="..\PostAgent.Core\Shared\TelegramSession\SessionEnvelope.cs" Link="SessionEnvelope.cs" />
   </ItemGroup>
   <ItemGroup>

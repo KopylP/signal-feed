@@ -1,5 +1,5 @@
-using Azure.Identity;
 using PostAgent.Shared.Infrastructure;
+using PostAgent.Shared.TelegramSession.Infrastructure;
 
 namespace PostAgent.Shared.TelegramSession;
 
@@ -11,7 +11,7 @@ public static class SessionCipherServices
         var keyId = config["SessionKeyId"];
         if (!string.IsNullOrWhiteSpace(keyId))
         {
-            return services.AddSingleton<ISessionCipher>(new EnvelopeCipher(new KeyVaultKeyWrapper(keyId, new DefaultAzureCredential())));
+            return services.AddSingleton<ISessionCipher>(new EnvelopeCipher(KeyVaultKeyWrapper.WithDefaultCredential(keyId)));
         }
 
         if (StorageServices.IsLocal(config))

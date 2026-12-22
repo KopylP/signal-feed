@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using PostAgent.Chat.Agent;
 using PostAgent.IntegrationTests.OpenAIApi;
-using PostAgent.Shared.Ai;
+using PostAgent.Shared.Ai.Infrastructure;
 using PostAgent.Shared.Chat;
 using PostAgent.Shared.Settings;
 using PostAgent.TestKit;
@@ -11,7 +11,7 @@ using PostAgent.TestKit.Chat;
 
 namespace PostAgent.IntegrationTests.Chat.Agent;
 
-// The real OpenAI client, built as in production (AiServices.CreateChatClient), against the Responses API stub:
+// The real OpenAI client, built as in production (OpenAIClients.CreateChatClient), against the Responses API stub:
 // a mock IChatClient cannot show what OpenAI is actually sent, nor catch a client that breaks on the real stream
 // (a version mismatch of OpenAI and Microsoft.Extensions.AI.OpenAI once threw MissingMethodException there).
 [Collection(OpenAIApiCollection.Name)]
@@ -38,7 +38,7 @@ public sealed class ChatAgentTests(OpenAIApiStub openAI) : IAsyncLifetime
             o.ChatStreamEnabled = stream;
             configure?.Invoke(o);
         }));
-        var chat = AiServices.CreateChatClient(services.Options, openAI.ClientOptions());
+        var chat = OpenAIClients.CreateChatClient(services.Options, openAI.ClientOptions());
         var time = new FakeTimeProvider(TestClock.Now) { AutoAdvanceAmount = TimeSpan.FromSeconds(1) };
         return new ChatAgent(chat, services.Factory(), PromptsFactory.Default(), services.ReaderMemory,
             new ChatDraftStreams(_drafts, time, NullLogger<ChatDraftStream>.Instance), services.Effective, NullLogger<ChatAgent>.Instance);

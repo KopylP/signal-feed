@@ -1,7 +1,8 @@
 using Azure.Core;
+using Azure.Identity;
 using Azure.Security.KeyVault.Keys.Cryptography;
 
-namespace PostAgent.Shared.TelegramSession;
+namespace PostAgent.Shared.TelegramSession.Infrastructure;
 
 // RSA-OAEP-256 wrap and unwrap in Key Vault (ADR-0017). The private key never leaves the vault: whoever can read the blobs
 // but holds no "Key Vault Crypto Service Encryption User" role on the key sees only ciphertext.
@@ -24,6 +25,9 @@ public sealed class KeyVaultKeyWrapper : IKeyWrapper
         _current = new CryptographyClient(uri, credential);
         _keyPrefix = uri.AbsoluteUri + "/";
     }
+
+    // Signs in as whoever runs the process: the managed identity in Azure, the developer or operator elsewhere.
+    public static KeyVaultKeyWrapper WithDefaultCredential(string keyId) => new(keyId, new DefaultAzureCredential());
 
     public async Task<WrappedKey> WrapAsync(byte[] dataKey, CancellationToken ct)
     {

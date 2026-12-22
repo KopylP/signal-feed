@@ -1,12 +1,13 @@
 using PostAgent.IntegrationTests.OpenAIApi;
 using PostAgent.Shared.Ai;
+using PostAgent.Shared.Ai.Infrastructure;
 using PostAgent.TestKit;
 
-namespace PostAgent.IntegrationTests.Shared.Ai;
+namespace PostAgent.IntegrationTests.Shared.Ai.Infrastructure;
 
 // The real scoring client against the Chat Completions stub: only the request body shows whether the effort and the limit reach OpenAI.
 [Collection(OpenAIApiCollection.Name)]
-public sealed class AiServicesTests(OpenAIApiStub openAI) : IAsyncLifetime
+public sealed class OpenAIClientsTests(OpenAIApiStub openAI) : IAsyncLifetime
 {
     private sealed record Answer(int Value);
 
@@ -32,7 +33,7 @@ public sealed class AiServicesTests(OpenAIApiStub openAI) : IAsyncLifetime
         });
         // Wrapped as AiServices.AddAi wraps it.
         var chat = new ModelSelectingChatClient(
-            AiServices.CreateScoringClient(settings, openAI.ClientOptions()), EffectiveOptionsFactory.From(settings).Object, o => o.OpenAIModel, o => o.OpenAIReasoningEffort);
+            OpenAIClients.CreateScoringClient(settings, openAI.ClientOptions()), EffectiveOptionsFactory.From(settings).Object, o => o.OpenAIModel, o => o.OpenAIReasoningEffort);
 
         // Act
         var answer = await chat.AskAsync<Answer>("system", "user", 1234, Ct);

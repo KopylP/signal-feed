@@ -24,6 +24,8 @@ Formatting follows [`.editorconfig`](../../.editorconfig). The build job of `dep
 
 The same build job runs `terraform validate` on `infra/` (no backend, no Azure sign-in), so a broken Terraform change blocks the deploy too. Dependabot opens weekly grouped updates for NuGet, GitHub Actions and Terraform.
 
+Every action is pinned to a commit SHA, with its version in a comment (`WorkflowTests` checks it): a tag can be moved to other code after the review, and the jobs sign in to Azure. Dependabot updates the SHA and the comment together.
+
 ### Azure sign-in
 
 Both pipelines sign in to Azure without passwords (OIDC), each as its own identity ([ADR-0027](../adr/0027-split-azure-access-into-a-platform-layer-and-a-workload-layer.md)).
