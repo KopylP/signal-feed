@@ -173,6 +173,7 @@ The standard of ADR-0031: unit tests in `tests/PostAgent.UnitTests` (Moq), the a
 
 ## Packages and build
 
+- Pin a GitHub Action to a commit SHA with its version in a comment (`.github/AGENTS.md`, `WorkflowTests`).
 - Keep NuGet versions only in `Directory.Packages.props`; reference packages in `.csproj` and `#:package` without a version (project rule, `tools/AGENTS.md`).
 - Build with `TreatWarningsAsErrors`; suppress a warning only in the `.csproj` with a comment naming why and the ADR (`Directory.Build.props`, ADR-0011, `src/PostAgent.Core/PostAgent.Core.csproj`).
 - Prefer a library to custom code (`Microsoft.Extensions.AI`, `Telegram.Bot`, `WTelegramClient`, Azure SDKs, `Microsoft.Extensions.Http.Resilience`) (`docs/developer-guide/code-structure.md`).
